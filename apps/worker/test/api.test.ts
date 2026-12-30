@@ -68,7 +68,7 @@ test("removal needs the operator's token", async () => {
   expect(await remove("wrong", "right")).toBe(401);
   expect(await remove("right", "right")).toBe(200);
   const body = await (await call("/api/history?accounts=talboren")).json();
-  expect(body).toMatchObject({ accounts: [], errors: [{ code: "not_found" }] });
+  expect(body).toMatchObject({ accounts: [], errors: [{ code: "unavailable" }] });
 });
 
 test("one IPv6 customer counts as one client", () => {

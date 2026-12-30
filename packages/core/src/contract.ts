@@ -62,6 +62,8 @@ export type ErrorCode =
   | "not_found"
   | "suspended"
   | "protected"
+  /** Not tracked here, whatever its state on X. The UI gives no reason. */
+  | "unavailable"
   | "rate_limited"
   | "provider_unavailable"
   | "budget_exhausted";
@@ -77,7 +79,8 @@ export interface AccountError {
  * GET /api/history?accounts=talboren,shaharglazner
  * One failing account does not fail the others: it is listed in `errors`.
  * If we hold stored data for it, it is listed in `accounts` as well, except when
- * the code is `suspended`, `protected` or `not_found`: that data is withdrawn.
+ * the code is `suspended`, `protected`, `not_found` or `unavailable`: that data is
+ * withdrawn.
  * See "X data rules" in docs/architecture.md.
  */
 export interface HistoryResponse {

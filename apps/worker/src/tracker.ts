@@ -40,16 +40,13 @@ const ERRORS = {
   not_found: "There is no X account with this name.",
   suspended: "X has suspended this account.",
   protected: "This account is protected.",
+  unavailable: "This account isn't available here.",
   rate_limited: "You have looked up many new accounts today. Try again tomorrow.",
   provider_unavailable: "X cannot be reached right now. Try again shortly.",
   budget_exhausted: "No more live counts today. New counts resume tomorrow (UTC).",
 } satisfies Record<AccountError["code"], string>;
 
 const cached = (code: AccountError["code"]): CachedError => ({ code, message: ERRORS[code] });
-const removed: CachedError = {
-  code: "not_found",
-  message: "This account is not available here.",
-};
 
 export class Tracker {
   private readonly store: Store;
@@ -292,11 +289,16 @@ export class Tracker {
     const outcomes = new Map<string, CachedError>();
     const withdrawn: [id: string, status: WithdrawnStatus][] = [];
     const active: ProviderLookup["profiles"] = [];
-    const blocked = await this.store.removed(result.profiles.map(({ id }) => id));
+    // A refresh names accounts by id even in its errors.
+    const failedIds = method === "refresh" ? result.errors.map(({ username }) => username) : [];
+    const blocked = await this.store.removed([
+      ...result.profiles.map(({ id }) => id),
+      ...failedIds,
+    ]);
     for (const profile of result.profiles) {
       const key = method === "refresh" ? profile.id : profile.username.toLowerCase();
       if (blocked.has(profile.id)) {
-        outcomes.set(key, removed);
+        outcomes.set(key, cached("unavailable"));
       } else if (profile.status === "active") {
         active.push(profile);
       } else {
@@ -305,6 +307,10 @@ export class Tracker {
       }
     }
     for (const { username, code } of result.errors) {
+      if (blocked.has(username)) {
+        outcomes.set(username, cached("unavailable"));
+        continue;
+      }
       outcomes.set(username.toLowerCase(), cached(code));
       if (method === "refresh" && (code === "suspended" || code === "not_found")) {
         withdrawn.push([username, code]);
