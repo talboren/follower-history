@@ -229,7 +229,8 @@ One failing account never hides the others (**ER-1 ★**).
   read at least 24 hours later confirms it. If that read is normal, the history
   returns. An outage, rate limit or spent budget never triggers this.
 - **ER-10 (live)** The site shows how to ask for an account's removal. Requests
-  are completed within 24 hours and the account is not tracked again.
+  are completed within 24 hours and the account is not tracked again. Looking it
+  up then shows "@name isn't available here", without the reason. Otherwise as ER-4.
 
 ### Quality
 
