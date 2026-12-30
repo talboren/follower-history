@@ -50,7 +50,9 @@ after them; a bare `/api` is still a username.
   followers viewed in the last week. X charges once per account per UTC day, so the
   extra reads are free (X calls this a soft guarantee).
 - **Budget.** `DAILY_BUDGET_USD` is split in half between visitors and scheduled
-  reads. If it cannot cover every account, the most recently viewed are read.
+  reads. Withdrawn accounts (X data rules, 2) are read first, and other reads leave
+  room for them. If the rest cannot cover every account, the most recently viewed are
+  read. One not read for a week leaves autocomplete; opening its chart reads it again.
 - **Locks and limits** are single SQL statements, so they hold across Workers on
   either storage option.
 

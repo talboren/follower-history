@@ -247,10 +247,16 @@ export class Tracker {
 
   // Live reads. The only place that calls a provider's `lookup` and `refresh`.
 
-  private async charge(budget: "visitors" | "scheduled", accounts: number): Promise<number> {
+  /** `reserved` accounts' worth of the budget is left for other reads. */
+  private async charge(
+    budget: "visitors" | "scheduled",
+    accounts: number,
+    reserved = 0,
+  ): Promise<number> {
     const { perAccount } = this.options.active.definition.cost;
     if (perAccount === 0) return accounts;
-    return this.store.take(`budget:${budget}`, accounts, perAccount, this.budgets[budget]);
+    const limit = this.budgets[budget] - reserved * perAccount;
+    return this.store.take(`budget:${budget}`, accounts, perAccount, Math.max(0, limit));
   }
 
   /**
@@ -353,13 +359,26 @@ export class Tracker {
       ({ lastObservedAt }) => oncePerDay && lastObservedAt?.startsWith(today),
     );
     const paid = accounts.filter((account) => !free.includes(account));
-    const affordable = await this.charge("scheduled", paid.length);
-    if (affordable < paid.length) {
-      await this.store.postpone(paid.slice(affordable));
-      this.log("budget_exhausted", { postponed: paid.length - affordable });
+    // Withdrawn accounts first. Ordinary reads leave room for those still due today, so
+    // that a busy day cannot put off the read that leads to deletion.
+    const withdrawn = paid.filter(({ status }) => status !== "active");
+    const ordinary = paid.filter(({ status }) => status === "active");
+    const confirming = await this.charge("scheduled", withdrawn.length);
+    const waiting = Math.max(0, (await this.store.withdrawnToday()) - confirming);
+    const reading = await this.charge("scheduled", ordinary.length, waiting);
+    const postponed = [...withdrawn.slice(confirming), ...ordinary.slice(reading)];
+    if (postponed.length > 0) {
+      await this.store.postpone(postponed);
+      this.log("budget_exhausted", { postponed: postponed.length });
     }
-    const ids = [...free, ...paid.slice(0, affordable)].map(({ id }) => id);
-    if (ids.length > 0) await this.readAndSave("refresh", ids, "scheduled", affordable, false);
+    const affordable = [...withdrawn.slice(0, confirming), ...ordinary.slice(0, reading)];
+    const ids = [...free, ...affordable].map(({ id }) => id);
+    if (ids.length > 0) {
+      const failed = await this.readAndSave("refresh", ids, "scheduled", affordable.length, false);
+      // No clear answer for these. Without this they would be charged again every hour.
+      const unclear = accounts.filter(({ id }) => failed.get(id)?.code === "provider_unavailable");
+      await this.store.postpone(unclear);
+    }
 
     if (this.options.active.provider?.backfill) {
       const unfinished = accounts.filter(({ backfill }) => backfill !== "done");

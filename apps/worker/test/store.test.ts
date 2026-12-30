@@ -191,6 +191,26 @@ describe.each([
     expect(await store.claimDue(10, 100, HOUR)).toEqual(["1"]);
   });
 
+  test("withdrawn accounts are due first, whatever the capacity", async () => {
+    await store.saveProfiles([profile("1", "a")], true);
+    await store.withdraw("1", "suspended");
+    expect(await store.withdrawnToday()).toBe(0);
+    now += HOUR;
+    await store.saveProfiles([profile("2", "b"), profile("3", "c")], true);
+    now += 2 * DAY;
+    expect(await store.withdrawnToday()).toBe(1);
+    expect(await store.claimDue(1, 1, HOUR)).toEqual(["1"]);
+    expect(await store.claimDue(10, 1, HOUR)).toHaveLength(1);
+  });
+
+  test("search leaves out accounts not read for a week", async () => {
+    await store.saveProfiles([profile("1", "a")], true);
+    now += 7 * DAY;
+    expect(await store.search("a", 8)).toHaveLength(1);
+    now += 1;
+    expect(await store.search("a", 8)).toEqual([]);
+  });
+
   test("search matches the start of names and treats wildcards as text", async () => {
     await store.saveProfiles(
       [profile("1", "tal_b", 5), profile("2", "talxb", 50), profile("3", "other", 500)],

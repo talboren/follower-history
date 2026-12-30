@@ -251,6 +251,58 @@ test.each(["suspended", "protected", "not_found"] as const)(
   },
 );
 
+test.each([1, 3])(
+  "newer views cannot put off deleting %i withdrawn accounts on one read a day",
+  async (count) => {
+    const small = () => tracker({ dailyBudget: 2 * CENT });
+    const ids = Array.from({ length: count }, (_, i) => `1${i}`);
+    for (const id of ids) {
+      user(id, `gone${id}`);
+      await look(`gone${id}`);
+      user(id, `gone${id}`, 100, "suspended");
+      await store.withdraw(id, "suspended");
+    }
+    user("2", "bob");
+    await look("bob");
+    for (let hour = 0; hour < 24 * (count + 2); hour++) {
+      now += HOUR;
+      await look("bob", small());
+      x.calls = [];
+      await poll(small());
+      expect(x.calls.flat().length).toBeLessThanOrEqual(1);
+    }
+    expect((await store.byId(ids)).size).toBe(0);
+    for (const id of ids) expect((await store.observations([id])).get(id)).toEqual([]);
+    expect((await store.byId(["2"])).size).toBe(1);
+  },
+);
+
+test("an account X gives no clear answer about is not charged every hour", async () => {
+  user("1", "a");
+  await look("a");
+  await store.withdraw("1", "suspended");
+  now += DAY;
+  const unclear: FollowerProvider = {
+    ...provider,
+    refresh: async (ids) => {
+      x.calls.push(ids);
+      const errors = ids.map((username) => ({
+        username,
+        code: "provider_unavailable" as const,
+        message: "",
+      }));
+      return { profiles: [], errors };
+    },
+  };
+  x.calls = [];
+  for (let hour = 0; hour < 23; hour++) {
+    await poll(tracker({}, unclear));
+    now += HOUR;
+  }
+  expect(x.calls).toHaveLength(1);
+  expect((await store.byId(["1"])).get("1")?.status).toBe("suspended");
+});
+
 test("an account that comes back in time keeps its history", async () => {
   user("1", "a", 100);
   await look("a");

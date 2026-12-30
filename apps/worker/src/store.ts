@@ -235,14 +235,18 @@ export class Store {
     ]);
   }
 
+  /**
+   * Suggests accounts read in the last week. One we have not read for longer may have
+   * been suspended since; opening its chart reads it again.
+   */
   async search(query: string, limit: number): Promise<SearchResponse["results"]> {
     const prefix = `${lower(query).replace(/[\\%_]/g, "\\$&")}%`;
     const rows = await this.db.all<AccountRow>(
       `SELECT * FROM accounts
-       WHERE fixture = ?1 AND status = 'active'
+       WHERE fixture = ?1 AND status = 'active' AND last_observed_at >= ?5
          AND (username_key LIKE ?2 ESCAPE '\\' OR display_name LIKE ?2 ESCAPE '\\')
        ORDER BY username_key = ?3 DESC, followers DESC LIMIT ?4`,
-      [this.fixture, prefix, lower(query), limit],
+      [this.fixture, prefix, lower(query), limit, iso(this.now() - 7 * DAY)],
     );
     return rows.map((row) => ({
       id: row.id,
@@ -409,9 +413,10 @@ export class Store {
   // Scheduled work
 
   /**
-   * Takes accounts that are due and hides them from other runs for `leaseMs`. Only the
-   * `capacity` most recently viewed accounts qualify, so a budget that cannot cover
-   * everyone goes to the charts people look at.
+   * Takes accounts that are due and hides them from other runs for `leaseMs`. Withdrawn
+   * accounts come first, because their data must be deleted. Of the others only the
+   * `capacity` most recently viewed qualify, so a budget that cannot cover everyone goes
+   * to the charts people look at.
    */
   async claimDue(limit: number, capacity: number, leaseMs: number): Promise<string[]> {
     const now = this.now();
@@ -419,13 +424,32 @@ export class Store {
     const rows = await this.db.all<{ id: string }>(
       `UPDATE accounts SET next_poll_at = ?1 WHERE id IN (
          SELECT id FROM (
-           SELECT id, next_poll_at, last_requested_at FROM accounts WHERE fixture = ?2
-           ORDER BY last_requested_at DESC, id LIMIT ?4
-         ) WHERE next_poll_at <= ?3 ORDER BY last_requested_at DESC, id LIMIT ?5
+           SELECT * FROM (
+             SELECT id, next_poll_at, last_requested_at, 0 AS turn FROM accounts
+             WHERE fixture = ?2 AND status <> 'active'
+           )
+           UNION ALL
+           SELECT * FROM (
+             SELECT id, next_poll_at, last_requested_at, 1 AS turn FROM accounts
+             WHERE fixture = ?2 AND status = 'active'
+             ORDER BY last_requested_at DESC, id LIMIT ?4
+           )
+         ) WHERE next_poll_at <= ?3 ORDER BY turn, last_requested_at DESC, id LIMIT ?5
        ) RETURNING id`,
       params,
     );
     return rows.map(({ id }) => id);
+  }
+
+  /** How many withdrawn accounts still need their confirming read before midnight UTC. */
+  async withdrawnToday(): Promise<number> {
+    const midnight = iso((Math.floor(this.now() / DAY) + 1) * DAY);
+    const rows = await this.db.all<{ n: number }>(
+      `SELECT COUNT(*) AS n FROM accounts
+       WHERE fixture = ? AND status <> 'active' AND next_poll_at < ?`,
+      [this.fixture, midnight],
+    );
+    return rows[0]?.n ?? 0;
   }
 
   async postpone(accounts: StoredAccount[]): Promise<void> {
