@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Social image</title>
+<link rel="icon" href="../favicon.svg"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&family=Geist+Mono:wght@400..500&display=swap">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/mock.css"></head><body>
+<script src="assets/chart.js"></script><script src="assets/app.js"></script><script src="assets/share.js"></script><script>
+// ?case=one|two|ten|missing&theme=dark
+const CASES = { two: () => socialSvg(pick("ada", "lin")), one: () => socialSvg(pick("mo")), ten: () => socialSvg(pick("rae", "kit", "ola", "ben", "ivy", "noa", "gus", "zed", "ada", "lin")), missing: () => socialSvg([], { error: ["No X account called @sample_gone", "It may have been renamed or deleted."] }) };
+document.body.innerHTML = CASES[q.get("case") || "two"]();
+document.querySelector("svg").style.display = "block";
+</script></body></html>

@@ -33,6 +33,7 @@ const KEY = {
 
 function mountChart(el, s) {
   const st = { hidden: new Set(), mode: "total", range: "all", from: null, to: null, ...s };
+  if (s.hidden) st.hidden = new Set(s.hidden);
   const foot = $(".foot");
   let c, W, H, idx = null;
   const bounds = () => { if (st.from) return [st.from, st.to]; const d = RANGE[st.range]; return [d ? NOW - d * DAY : undefined, NOW]; };
@@ -43,7 +44,7 @@ function mountChart(el, s) {
     el.innerHTML = svgTag(c.svg + '<g class="hov"></g>', W, H, `role="img" aria-label="Line chart, ${MODES[st.mode].toLowerCase()}. Values are in the table below."`) + '<div class="tip" hidden></div>';
     el.classList.toggle("draw", !!anim); if (anim) el.querySelectorAll(".ln").forEach((p) => p.setAttribute("pathLength", 1)), setTimeout(() => el.classList.remove("draw"), 500);
     if (foot) { const P = c.ser.flatMap((x) => x.pts), many = c.ser.length > 1; const ev = many && c.ser.some((x) => x.a.tracking >= c.x0 && x.a.tracking <= c.x1);
-      foot.innerHTML = (c.lone ? "" : KEY.observed + (P.some((p) => p.kind === "estimated") ? KEY.estimated : "") + (c.ser.some((x) => x.pts.some((p, i) => i && !p.join)) ? KEY.gap : "") + (ev && st.mode !== "aligned" ? KEY.started : "")) + (c.cut ? `<span>Axis starts at ${fmtNum(c.lo)}</span>` : "") + `<span>Last reading 30 Dec 2026, 09:00 UTC</span>`; }
+      foot.innerHTML = (c.lone ? "" : KEY.observed + (P.some((p) => p.kind === "estimated") ? KEY.estimated : "") + (c.ser.some((x) => x.pts.some((p, i) => i && !p.join)) ? KEY.gap : "") + (ev && st.mode !== "aligned" ? KEY.started : "")) + (c.cut ? `<span>Axis starts at ${fmtNum(c.lo)}</span>` : "") + `<span>${st.last || "Last reading 30 Dec 2026, 09:00 UTC"}</span>`; }
     const sp = $(".span"); if (sp && !c.lone) sp.textContent = st.mode === "aligned" ? `First ${fmtNum(c.x1 / DAY)} days` : `${fmtDate(c.x0)} to ${fmtDate(c.x1)}`;
     const r = $(".reset"); if (r) r.hidden = !st.from;
   }
@@ -76,7 +77,7 @@ function mountChart(el, s) {
     b.onclick = () => { st.hidden.has(u) ? st.hidden.delete(u) : st.hidden.add(u); b.setAttribute("aria-pressed", !st.hidden.has(u)); draw(); };
     const dim = (on) => el.querySelectorAll("[data-series]").forEach((n) => (n.style.opacity = on && n.dataset.series !== u ? "var(--chart-dimmed)" : "")); b.onpointerenter = () => dim(!st.hidden.has(u)); b.onpointerleave = () => dim(false); });
   new ResizeObserver(() => { if (el.clientWidth !== W || el.clientHeight !== H) draw(); }).observe(el);
-  draw(true); if (st.tip) show(near(c.X(ts(st.tip))));
+  draw(true); if (st.tip && c) show(near(c.X(ts(st.tip))));
   return { draw, show, st };
 }
 function mount(html, s) {

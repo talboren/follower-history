@@ -110,13 +110,13 @@ function renderChart(o) {
   yt.ticks.forEach((t) => {
     const zero = t === 0 && lo < 0;
     if (!(lone)) g += `<path d="M${L} ${Y(t)}H${W - R}" stroke="var(${zero ? "--chart-axis" : "--chart-grid"})"/>`;
-    g += `<text x="${L - 10}" y="${Y(t) + fs * 0.35}" text-anchor="end">${lab(t)}</text>`;
+    if (!o.noY) g += `<text x="${L - 10}" y="${Y(t) + fs * 0.35}" text-anchor="end">${lab(t)}</text>`;
   });
   g += `<path d="M${L} ${H - B}H${W - R}" stroke="var(--chart-axis)"/>`;
   const n = Math.max(3, Math.floor((W - L - R) / (fs * 6.5)));
   const xt = mode === "aligned" ? niceTicks(0, x1 / DAY, n).ticks.filter((d) => d * DAY <= x1).map((d) => [d * DAY, d ? fmtNum(d) : "Day 0"]) : lone ? [[all[0].x, fmtDate(all[0].x)]] : timeTicks(x0, x1, n);
   let lastEnd = -1e9;
-  xt.forEach(([t, s]) => {
+  if (!o.xOff) xt.forEach(([t, s]) => {
     const w = s.length * fs * 0.6; let x = X(t); x = Math.min(x, W - w / 2 - 1); x = Math.max(x, w / 2);
     if (x - w / 2 < lastEnd + 8) return; lastEnd = x + w / 2;
     g += `<path d="M${X(t)} ${H - B}v4" stroke="var(--chart-axis)"/><text x="${x}" y="${H - 4}" text-anchor="middle">${s}</text>`;
@@ -159,7 +159,7 @@ function renderChart(o) {
     dots += dt + "</g>";
   });
   g += lines + dots;
-  if (lone) { const p = all[0], x = X(p.x), y = Y(p.y); g += `<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="var(--chart-${ser[0].a.slot})" stroke-opacity=".35"/>`; }
+  if (lone) { const p = all[0], x = X(p.x), y = Y(p.y); g += `<circle cx="${x}" cy="${y}" r="${13 * (lw / 2)}" fill="none" stroke="var(--chart-${ser[0].a.slot})" stroke-opacity=".35"/>`; }
   if (direct) {
     const ls = ser.map((s) => { const p = s.pts.at(-1); return { s, x: X(p.x), y0: Y(p.y), y: Y(p.y) }; }).sort((a, b) => a.y - b.y);
     const gap = fs + 5; for (let k = 0; k < 20; k++) for (let i = 1; i < ls.length; i++) { const d = gap - (ls[i].y - ls[i - 1].y); if (d > 0) { ls[i].y += d / 2; ls[i - 1].y -= d / 2; } }
