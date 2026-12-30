@@ -426,6 +426,50 @@ test("an outage hides nothing, stores nothing, costs nothing and is not hammered
   expect((await look("new", small)).accounts[0]?.counts).toEqual([1]);
 });
 
+test.each(["lookup", "refresh"] as const)(
+  "a %s that fails unbilled does not use up the client's allowance",
+  async (method) => {
+    const limited = tracker({ clientDailyReads: 2 });
+    user("1", "a");
+    user("2", "b");
+    user("3", "c");
+    if (method === "refresh") {
+      await look("a,b");
+      now += 2 * DAY;
+    }
+    x.calls = [];
+    x.failure = new ProviderFailure("HTTP 503", { retryable: true, unbilled: true });
+    const down = [
+      ["a", "provider_unavailable"],
+      ["b", "provider_unavailable"],
+    ];
+    for (let retry = 0; retry < 3; retry++) {
+      expect((await look("a,b", limited)).errors).toEqual(down);
+      // Within 30 seconds the failure is remembered, and X is not asked again.
+      now += 29_000;
+      expect((await look("a,b", limited)).errors).toEqual(down);
+      expect(x.calls).toHaveLength(retry + 1);
+      now += 2_000;
+    }
+
+    // The whole allowance is left, and no more than that.
+    x.failure = null;
+    expect((await look("a,b", limited)).errors).toEqual([]);
+    expect((await look("c", limited)).errors).toEqual([["c", "rate_limited"]]);
+  },
+);
+
+test("reads that X may have billed use up the client's allowance", async () => {
+  const limited = tracker({ clientDailyReads: 2 });
+  user("1", "a");
+  x.failure = new ProviderFailure("No response", { retryable: true, unbilled: false });
+  expect((await look("a", limited)).errors).toEqual([["a", "provider_unavailable"]]);
+  x.failure = null;
+  expect((await look("missing", limited)).errors).toEqual([["missing", "not_found"]]);
+  now += 31_000;
+  expect((await look("a", limited)).errors).toEqual([["a", "rate_limited"]]);
+});
+
 test("a failed scheduled read is passed back to the queue to retry", async () => {
   user("1", "a", 100);
   await look("a");
