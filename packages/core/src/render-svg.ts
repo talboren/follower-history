@@ -32,6 +32,8 @@ export interface RenderOptions {
    * sample data and which lines are estimates.
    */
   frame?: boolean;
+  /** CSS placed inside the image, for example embedded fonts. Must come from the caller's own code. */
+  css?: string;
   /** Footer text of a framed chart, for example the site's address. */
   credit?: string;
 }
@@ -68,9 +70,9 @@ export const FIRST_OBSERVATION = "First observation \u00b7 no trend yet";
 const NOTES: Record<SeriesNote, string> = {
   no_observations: "No follower counts yet",
   none_in_range: "No data in this range",
-  zero_baseline: "Not available: started from 0 followers",
-  one_reading: "Growth needs a second reading",
-  no_consecutive_days: "Daily change needs readings on two days in a row",
+  zero_baseline: "Not available from 0",
+  one_reading: "Needs more history",
+  no_consecutive_days: "Needs more history",
 };
 
 /** Why an account has no line in this view, in a few words without a full stop. */
@@ -108,7 +110,7 @@ export interface ChartKey {
 
 export function chartKey(model: ChartModel): ChartKey {
   const drawn = drawnSeries(model);
-  const ends = drawn.map((series) => Date.parse(series.points.at(-1)?.at ?? ""));
+  const ends = drawn.map((series) => series.points.at(-1)?.t ?? 0);
   return {
     estimated: drawn.some((series) => series.points.some((p) => p.kind === "estimated")),
     gaps: drawn.some((series) => pairs(series.points).some(([a, b]) => isGap(a, b))),
@@ -178,7 +180,8 @@ export function renderChart(
   const left = pad + Math.max(...yLabels.map((t) => textWidth(t.label, size))) + size;
   const hasEndLabels =
     !isLone && drawn.length > 0 && drawn.length <= 4 && width - pad * 2 >= size * 50;
-  const names = drawn.map((series) => textWidth(`@${series.account.username}`, size));
+  // Names are cut off if this is too small, so allow for wide letters.
+  const names = drawn.map((series) => textWidth(`@${series.account.username}`, size * 1.12));
   const right = width - pad - (hasEndLabels ? Math.max(...names) + size * 1.5 : size * 0.8);
 
   const layout: ChartLayout = {
@@ -198,15 +201,17 @@ export function renderChart(
     parts.push(drawYAxis(pen, yLabels, !isLone), drawXAxis(pen, width - pad, lone));
     // Several accounts get small triangles, which only the page has a key for.
     if (only || !frame) parts.push(drawTrackingStarted(pen, width - pad));
-    if (only && model.mode !== "daily") parts.push(drawGapCaptions(pen, only));
     parts.push(...drawn.map((series) => drawLine(pen, series)));
     parts.push(...drawn.map((series) => drawPoints(pen, series, isLone)));
     if (hasEndLabels) parts.push(drawEndLabels(pen));
-    if (drawn.every((series) => series.isFirstObservation)) parts.push(drawFirstObservation(pen));
+    // Alone on the page, the words are already beside the chart.
+    const saysFirst = drawn.every((series) => series.isFirstObservation);
+    if (saysFirst && (frame || !only)) parts.push(drawFirstObservation(pen));
   }
 
+  // Browsers show a title as a tooltip, which would cover the page's own.
   const title = escapeXml(describeChart(model));
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${title}"><title>${title}</title>${parts.join("")}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${title}">${options.frame ? `<title>${title}</title>` : ""}${options.css ? `<style>${options.css}</style>` : ""}${parts.join("")}</svg>`;
   return { svg, layout };
 }
 
@@ -325,27 +330,13 @@ function drawTrackingStarted(
       }
       const isNearEdge = x + size + textWidth(text, size) > edge;
       return (
-        `<path d="M${num(x)} ${num(plot.y - size * 1.2)}V${num(base)}" stroke="${theme.label}" stroke-dasharray="1 3"/>` +
+        `<path d="M${num(x)} ${num(plot.y - size * 1.2)}V${num(base)}" stroke="${theme.gap}" stroke-dasharray="1 3"/>` +
         svgText(x + (isNearEdge ? -size : size) * 0.7, plot.y - size / 2, text, {
           ...caption,
           anchor: isNearEdge ? "end" : "start",
         })
       );
     })
-    .join("");
-}
-
-function drawGapCaptions({ layout, theme, caption, size }: Pen, series: Series): string {
-  const base = layout.plot.y + layout.plot.height;
-  return pairs(series.points)
-    .filter(([a, b]) => isGap(a, b))
-    .map(([a, b]) => [toX(layout, a.x), toX(layout, b.x)] as const)
-    .filter(([from, to]) => to - from > size * 5.5)
-    .map(
-      ([from, to]) =>
-        `<path d="M${num(from + size / 2)} ${num(base - size * 0.7)}v${num(size / 3)}H${num(to - size / 2)}v${num(-size / 3)}" fill="none" stroke="${theme.axis}"/>` +
-        svgText((from + to) / 2, base - size * 1.1, "No data", { ...caption, anchor: "middle" }),
-    )
     .join("");
 }
 
@@ -370,12 +361,22 @@ function thin(points: SeriesPoint[], px: (p: SeriesPoint) => number): SeriesPoin
   });
 }
 
-/** Lines between neighbouring readings. Nothing is drawn across a gap. */
-function drawLine({ layout, theme, scale }: Pen, series: Series): string {
+/**
+ * Lines between neighbouring readings. A gap gets a thin grey dashed join, which only
+ * helps the eye follow one account. Daily change leaves it empty: a day without a value
+ * is not on the way from one change to the next.
+ */
+function drawLine({ model, layout, theme, scale }: Pen, series: Series): string {
   const px = (p: SeriesPoint) => toX(layout, p.x);
   const runs: { isEstimated: boolean; points: SeriesPoint[] }[] = [];
+  const joins: string[] = [];
   for (const [a, b] of pairs(series.points)) {
-    if (isGap(a, b)) continue;
+    if (isGap(a, b)) {
+      joins.push(
+        `M${num(px(a))} ${num(toY(layout, a.value))}L${num(px(b))} ${num(toY(layout, b.value))}`,
+      );
+      continue;
+    }
     const isEstimated = a.kind === "estimated" || b.kind === "estimated";
     const run = runs.at(-1);
     if (run && run.isEstimated === isEstimated && run.points.at(-1) === a) run.points.push(b);
@@ -391,12 +392,18 @@ function drawLine({ layout, theme, scale }: Pen, series: Series): string {
       : `stroke-width="${num(2 * scale)}"`;
     return `<path data-line="${run.isEstimated ? "estimated" : "observed"}" d="${d}" fill="none" stroke="${color}" ${stroke} stroke-linecap="round" stroke-linejoin="round"/>`;
   });
+  if (joins.length > 0 && model.mode !== "daily") {
+    paths.unshift(
+      `<path data-line="gap" d="${joins.join("")}" fill="none" stroke="${theme.gap}" stroke-width="${num(scale)}" stroke-dasharray="${num(4 * scale)} ${num(4 * scale)}"/>`,
+    );
+  }
   return `<g data-series="${escapeXml(series.account.username)}">${paths.join("")}</g>`;
 }
 
 /**
- * The latest reading always has a point, and so does a reading with a gap on both
- * sides, which no line would show. The rest get one where there is room.
+ * The latest reading always has a point, and so do both ends of every unbroken run,
+ * which is all there is to see of a reading between two gaps. The rest get one where
+ * there is room.
  */
 function drawPoints({ layout, theme, scale }: Pen, series: Series, isLone: boolean): string {
   const { points, slot } = series;
@@ -406,13 +413,13 @@ function drawPoints({ layout, theme, scale }: Pen, series: Series, isLone: boole
     const after = points[i + 1];
     const x = toX(layout, p.x);
     const y = toY(layout, p.value);
-    const isAlone = (!before || isGap(before, p)) && (!after || isGap(p, after));
+    const isEnd = !before || isGap(before, p) || !after || isGap(p, after);
     const space = Math.min(
       before ? x - toX(layout, before.x) : Number.POSITIVE_INFINITY,
       after ? toX(layout, after.x) - x : Number.POSITIVE_INFINITY,
     );
-    if (after && !isAlone && space < 16 * scale) return;
-    const radius = after ? 3 : isLone ? 6 : 4.5;
+    if (!isEnd && space < 16 * scale) return;
+    const radius = after ? (space < 8 * scale ? 2 : 3) : isLone ? 6 : 4.5;
     parts.push(svgMark(theme, slot, x, y, radius * scale, p.kind === "estimated"));
     if (isLone) {
       parts.push(
@@ -452,6 +459,7 @@ function drawEndLabels({ drawn, layout, theme, size }: Pen): string {
         fill: theme.text,
         font: theme.fontSans,
         weight: 500,
+        outline: theme.background,
       });
       return `<g data-series="${escapeXml(series.account.username)}">${text}</g>`;
     })
@@ -500,7 +508,7 @@ function drawFrame(
     const name = `@${series.account.username}`;
     // One date in the footer is enough when every account was last read on the same day.
     const last = series.note === null && days.size > 1 ? series.points.at(-1) : undefined;
-    const date = last ? `, ${formatDate(Date.parse(last.at))}` : "";
+    const date = last ? `, ${formatDate(last.t)}` : "";
     const value = `${latestValue(series, model.mode) ?? "no data"}${date}`;
     const nameWidth = textWidth(name, size);
     const itemWidth = size * 1.8 + nameWidth + size * 0.4 + textWidth(value, size);
@@ -517,8 +525,8 @@ function drawFrame(
 
   const key = chartKey(model);
   const notes: string[] = [];
-  if (key.estimated) notes.push("Dotted lines and hollow points are estimates");
-  if (key.gaps) notes.push("breaks have no data");
+  if (key.estimated) notes.push("dotted lines and hollow points are estimates");
+  if (key.gaps) notes.push("grey dashes have no data");
   if (key.lastReading !== null) notes.push(`last reading ${formatDate(key.lastReading)}`);
   const note = notes.join("; ").replace(/^./, (letter) => letter.toUpperCase());
   const creditWidth = credit ? textWidth(credit, size) + size * 2 : 0;
@@ -558,7 +566,7 @@ function wrap(text: string, width: number, size: number): string[] {
 export function describePoint(p: SeriesPoint, mode: ChartMode): { value: string; date: string } {
   return {
     value: formatValue(p.value, mode),
-    date: mode === "daily" ? formatDate(p.x) : formatDateTime(Date.parse(p.at)),
+    date: mode === "daily" ? formatDate(p.x) : formatDateTime(p.t),
   };
 }
 

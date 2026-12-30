@@ -5,6 +5,8 @@ export interface ChartTheme {
   label: string;
   grid: string;
   axis: string;
+  /** The join across days without a reading, and the "Tracking started" line. */
+  gap: string;
   /** One colour per slot. Slot 0 is the first account in the URL. */
   series: readonly string[];
   fontSans: string;
@@ -24,6 +26,7 @@ export const LIGHT_THEME: ChartTheme = {
   label: "#666666",
   grid: "#eaeaea",
   axis: "#c9c9c9",
+  gap: "#8f8f8f",
   series: [
     "#2867ff",
     "#ff43a9",
@@ -45,6 +48,7 @@ export const DARK_THEME: ChartTheme = {
   label: "#a1a1a1",
   grid: "#1f1f1f",
   axis: "#454545",
+  gap: "#6e6e6e",
   series: [
     "#43a4fc",
     "#cd187c",
