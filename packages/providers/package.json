@@ -1,0 +1,15 @@
+{
+  "name": "@follower-history/providers",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@follower-history/core": "workspace:*"
+  }
+}
