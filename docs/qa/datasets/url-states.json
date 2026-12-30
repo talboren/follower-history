@@ -1,0 +1,207 @@
+{
+  "description": "Addresses, the chart each one means, and the address the page should then show. `invalid` lists parts that need a message instead of being dropped silently.",
+  "required": [
+    {
+      "url": "/talboren",
+      "state": {
+        "usernames": ["talboren"],
+        "range": "all",
+        "mode": "total"
+      },
+      "canonical": "/talboren"
+    },
+    {
+      "url": "/talboren,shaharglazner",
+      "state": {
+        "usernames": ["talboren", "shaharglazner"],
+        "range": "all",
+        "mode": "total"
+      },
+      "canonical": "/talboren,shaharglazner"
+    },
+    {
+      "url": "/shaharglazner,talboren",
+      "state": {
+        "usernames": ["shaharglazner", "talboren"],
+        "range": "all",
+        "mode": "total"
+      },
+      "canonical": "/shaharglazner,talboren"
+    },
+    {
+      "url": "/talboren,shaharglazner?range=90d&mode=growth",
+      "state": {
+        "usernames": ["talboren", "shaharglazner"],
+        "range": "90d",
+        "mode": "growth"
+      },
+      "canonical": "/talboren,shaharglazner?range=90d&mode=growth"
+    },
+    {
+      "url": "/talboren%2Cshaharglazner",
+      "state": {
+        "usernames": ["talboren", "shaharglazner"],
+        "range": "all",
+        "mode": "total"
+      },
+      "canonical": "/talboren,shaharglazner"
+    },
+    {
+      "url": "/talboren?range=all&mode=total",
+      "state": {
+        "usernames": ["talboren"],
+        "range": "all",
+        "mode": "total"
+      },
+      "canonical": "/talboren"
+    },
+    {
+      "url": "/talboren?from=2026-01-01&to=2026-02-01",
+      "state": {
+        "usernames": ["talboren"],
+        "range": {
+          "from": "2026-01-01",
+          "to": "2026-02-01"
+        },
+        "mode": "total"
+      },
+      "canonical": "/talboren?from=2026-01-01&to=2026-02-01"
+    },
+    {
+      "url": "/talboren?mode=daily&from=2026-01-01&to=2026-01-01",
+      "state": {
+        "usernames": ["talboren"],
+        "range": {
+          "from": "2026-01-01",
+          "to": "2026-01-01"
+        },
+        "mode": "daily"
+      },
+      "canonical": "/talboren?from=2026-01-01&to=2026-01-01&mode=daily"
+    },
+    {
+      "url": "/talboren,TalBoren,talboren",
+      "state": {
+        "usernames": ["talboren"],
+        "range": "all",
+        "mode": "total"
+      },
+      "canonical": "/talboren"
+    },
+    {
+      "url": "/api",
+      "state": {
+        "usernames": ["api"],
+        "range": "all",
+        "mode": "total"
+      },
+      "canonical": "/api"
+    },
+    {
+      "url": "/a1,a2,a3,a4,a5,a6,a7,a8,a9,a10",
+      "state": {
+        "usernames": ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10"],
+        "range": "all",
+        "mode": "total"
+      },
+      "canonical": "/a1,a2,a3,a4,a5,a6,a7,a8,a9,a10"
+    }
+  ],
+  "proposed": [
+    {
+      "url": "/a1,a2,a3,a4,a5,a6,a7,a8,a9,a10,a11",
+      "state": {
+        "usernames": ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10"],
+        "range": "all",
+        "mode": "total"
+      },
+      "canonical": "/a1,a2,a3,a4,a5,a6,a7,a8,a9,a10",
+      "invalid": ["a11"]
+    },
+    {
+      "url": "/a1,a2,a3,a4,a5,a6,a7,a8,a9,a10,A1",
+      "state": {
+        "usernames": ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10"],
+        "range": "all",
+        "mode": "total"
+      },
+      "canonical": "/a1,a2,a3,a4,a5,a6,a7,a8,a9,a10"
+    },
+    {
+      "url": "/talboren,,shaharglazner,",
+      "state": {
+        "usernames": ["talboren", "shaharglazner"],
+        "range": "all",
+        "mode": "total"
+      },
+      "canonical": "/talboren,shaharglazner"
+    },
+    {
+      "url": "/talboren,tal-boren",
+      "state": {
+        "usernames": ["talboren"],
+        "range": "all",
+        "mode": "total"
+      },
+      "canonical": "/talboren",
+      "invalid": ["tal-boren"]
+    },
+    {
+      "url": "/talboren?range=5y&mode=banana",
+      "state": {
+        "usernames": ["talboren"],
+        "range": "all",
+        "mode": "total"
+      },
+      "canonical": "/talboren"
+    },
+    {
+      "url": "/talboren?from=2026-02-30&to=2026-03-01",
+      "state": {
+        "usernames": ["talboren"],
+        "range": "all",
+        "mode": "total"
+      },
+      "canonical": "/talboren"
+    },
+    {
+      "url": "/talboren?from=2026-02-01&to=2026-01-01",
+      "state": {
+        "usernames": ["talboren"],
+        "range": "all",
+        "mode": "total"
+      },
+      "canonical": "/talboren"
+    },
+    {
+      "url": "/talboren?from=2026-01-01",
+      "state": {
+        "usernames": ["talboren"],
+        "range": "all",
+        "mode": "total"
+      },
+      "canonical": "/talboren"
+    },
+    {
+      "url": "/talboren?range=7d&from=2026-01-01&to=2026-02-01",
+      "state": {
+        "usernames": ["talboren"],
+        "range": {
+          "from": "2026-01-01",
+          "to": "2026-02-01"
+        },
+        "mode": "total"
+      },
+      "canonical": "/talboren?from=2026-01-01&to=2026-02-01"
+    },
+    {
+      "url": "/talboren?utm_source=x",
+      "state": {
+        "usernames": ["talboren"],
+        "range": "all",
+        "mode": "total"
+      },
+      "canonical": "/talboren"
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "description": "A newly tracked account. Show its count at once and say when tracking started.",
+  "now": "2026-01-01T12:01:00.000Z",
+  "accounts": [
+    {
+      "account": {
+        "id": "9000000000000000005",
+        "username": "qa_new",
+        "displayName": "qa_new",
+        "avatarUrl": null,
+        "status": "active",
+        "trackingStartedAt": "2026-01-01T12:00:00.000Z",
+        "lastObservedAt": "2026-01-01T12:00:00.000Z"
+      },
+      "observations": [
+        {
+          "at": "2026-01-01T12:00:00.000Z",
+          "followers": 547,
+          "kind": "observed",
+          "source": "fixture"
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "range": "all",
+      "mode": "total",
+      "expected": {
+        "qa_new": [["2026-01-01T12:00:00.000Z", 547]]
+      },
+      "working": "One point. No line, and no flat line to today."
+    },
+    {
+      "range": "all",
+      "mode": "growth",
+      "expected": {
+        "qa_new": [["2026-01-01T12:00:00.000Z", 0]]
+      },
+      "working": "The baseline itself. The page must say there is not enough history yet, not claim zero growth."
+    },
+    {
+      "range": "all",
+      "mode": "percent",
+      "expected": {
+        "qa_new": [["2026-01-01T12:00:00.000Z", 0]]
+      },
+      "working": "As growth."
+    },
+    {
+      "range": "all",
+      "mode": "daily",
+      "expected": {
+        "qa_new": []
+      },
+      "working": "There is no previous day."
+    },
+    {
+      "range": "all",
+      "mode": "aligned",
+      "expected": {
+        "qa_new": [[0, 0]]
+      },
+      "working": "Day 0 only."
+    }
+  ]
+}

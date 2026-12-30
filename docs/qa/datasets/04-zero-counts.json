@@ -1,0 +1,235 @@
+{
+  "description": "Starting from zero, staying at zero, and falling to zero, beside an ordinary account.",
+  "now": "2026-01-03T18:00:00.000Z",
+  "accounts": [
+    {
+      "account": {
+        "id": "9000000000000000006",
+        "username": "qa_from_zero",
+        "displayName": "qa_from_zero",
+        "avatarUrl": null,
+        "status": "active",
+        "trackingStartedAt": "2026-01-01T12:00:00.000Z",
+        "lastObservedAt": "2026-01-03T12:00:00.000Z"
+      },
+      "observations": [
+        {
+          "at": "2026-01-01T12:00:00.000Z",
+          "followers": 0,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-02T12:00:00.000Z",
+          "followers": 5,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-03T12:00:00.000Z",
+          "followers": 20,
+          "kind": "observed",
+          "source": "fixture"
+        }
+      ]
+    },
+    {
+      "account": {
+        "id": "9000000000000000007",
+        "username": "qa_all_zero",
+        "displayName": "qa_all_zero",
+        "avatarUrl": null,
+        "status": "active",
+        "trackingStartedAt": "2026-01-01T12:00:00.000Z",
+        "lastObservedAt": "2026-01-03T12:00:00.000Z"
+      },
+      "observations": [
+        {
+          "at": "2026-01-01T12:00:00.000Z",
+          "followers": 0,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-02T12:00:00.000Z",
+          "followers": 0,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-03T12:00:00.000Z",
+          "followers": 0,
+          "kind": "observed",
+          "source": "fixture"
+        }
+      ]
+    },
+    {
+      "account": {
+        "id": "9000000000000000008",
+        "username": "qa_to_zero",
+        "displayName": "qa_to_zero",
+        "avatarUrl": null,
+        "status": "active",
+        "trackingStartedAt": "2026-01-01T12:00:00.000Z",
+        "lastObservedAt": "2026-01-03T12:00:00.000Z"
+      },
+      "observations": [
+        {
+          "at": "2026-01-01T12:00:00.000Z",
+          "followers": 40,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-02T12:00:00.000Z",
+          "followers": 10,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-03T12:00:00.000Z",
+          "followers": 0,
+          "kind": "observed",
+          "source": "fixture"
+        }
+      ]
+    },
+    {
+      "account": {
+        "id": "9000000000000000009",
+        "username": "qa_normal",
+        "displayName": "qa_normal",
+        "avatarUrl": null,
+        "status": "active",
+        "trackingStartedAt": "2026-01-01T12:00:00.000Z",
+        "lastObservedAt": "2026-01-03T12:00:00.000Z"
+      },
+      "observations": [
+        {
+          "at": "2026-01-01T12:00:00.000Z",
+          "followers": 50,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-02T12:00:00.000Z",
+          "followers": 60,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-03T12:00:00.000Z",
+          "followers": 75,
+          "kind": "observed",
+          "source": "fixture"
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "range": "all",
+      "mode": "total",
+      "expected": {
+        "qa_from_zero": [
+          ["2026-01-01T12:00:00.000Z", 0],
+          ["2026-01-02T12:00:00.000Z", 5],
+          ["2026-01-03T12:00:00.000Z", 20]
+        ],
+        "qa_all_zero": [
+          ["2026-01-01T12:00:00.000Z", 0],
+          ["2026-01-02T12:00:00.000Z", 0],
+          ["2026-01-03T12:00:00.000Z", 0]
+        ],
+        "qa_to_zero": [
+          ["2026-01-01T12:00:00.000Z", 40],
+          ["2026-01-02T12:00:00.000Z", 10],
+          ["2026-01-03T12:00:00.000Z", 0]
+        ],
+        "qa_normal": [
+          ["2026-01-01T12:00:00.000Z", 50],
+          ["2026-01-02T12:00:00.000Z", 60],
+          ["2026-01-03T12:00:00.000Z", 75]
+        ]
+      },
+      "working": "A measured zero is drawn at zero, not dropped as missing."
+    },
+    {
+      "range": "all",
+      "mode": "growth",
+      "expected": {
+        "qa_from_zero": [
+          ["2026-01-01T12:00:00.000Z", 0],
+          ["2026-01-02T12:00:00.000Z", 5],
+          ["2026-01-03T12:00:00.000Z", 20]
+        ],
+        "qa_all_zero": [
+          ["2026-01-01T12:00:00.000Z", 0],
+          ["2026-01-02T12:00:00.000Z", 0],
+          ["2026-01-03T12:00:00.000Z", 0]
+        ],
+        "qa_to_zero": [
+          ["2026-01-01T12:00:00.000Z", 0],
+          ["2026-01-02T12:00:00.000Z", -30],
+          ["2026-01-03T12:00:00.000Z", -40]
+        ],
+        "qa_normal": [
+          ["2026-01-01T12:00:00.000Z", 0],
+          ["2026-01-02T12:00:00.000Z", 10],
+          ["2026-01-03T12:00:00.000Z", 25]
+        ]
+      },
+      "working": "Subtract 0, 0, 40 and 50."
+    },
+    {
+      "range": "all",
+      "mode": "percent",
+      "expected": {
+        "qa_from_zero": [
+          ["2026-01-01T12:00:00.000Z", null],
+          ["2026-01-02T12:00:00.000Z", null],
+          ["2026-01-03T12:00:00.000Z", null]
+        ],
+        "qa_all_zero": [
+          ["2026-01-01T12:00:00.000Z", null],
+          ["2026-01-02T12:00:00.000Z", null],
+          ["2026-01-03T12:00:00.000Z", null]
+        ],
+        "qa_to_zero": [
+          ["2026-01-01T12:00:00.000Z", 0],
+          ["2026-01-02T12:00:00.000Z", -75],
+          ["2026-01-03T12:00:00.000Z", -100]
+        ],
+        "qa_normal": [
+          ["2026-01-01T12:00:00.000Z", 0],
+          ["2026-01-02T12:00:00.000Z", 20],
+          ["2026-01-03T12:00:00.000Z", 50]
+        ]
+      },
+      "working": "Percentage growth from zero does not exist: no Infinity, NaN, 0% or 100%, and a reason shown. -30/40, -40/40, 10/50, 25/50. The other accounts still draw."
+    },
+    {
+      "range": "all",
+      "mode": "daily",
+      "expected": {
+        "qa_from_zero": [["2026-01-02", 5], ["2026-01-03", 15]],
+        "qa_all_zero": [["2026-01-02", 0], ["2026-01-03", 0]],
+        "qa_to_zero": [["2026-01-02", -30], ["2026-01-03", -10]],
+        "qa_normal": [["2026-01-02", 10], ["2026-01-03", 15]]
+      },
+      "working": "5-0, 20-5; 0-0 twice; 10-40, 0-10; 60-50, 75-60."
+    },
+    {
+      "range": "all",
+      "mode": "aligned",
+      "expected": {
+        "qa_from_zero": [[0, 0], [1, 5], [2, 20]],
+        "qa_all_zero": [[0, 0], [1, 0], [2, 0]],
+        "qa_to_zero": [[0, 0], [1, -30], [2, -40]],
+        "qa_normal": [[0, 0], [1, 10], [2, 25]]
+      },
+      "working": "As growth, by day."
+    }
+  ]
+}

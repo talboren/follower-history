@@ -1,0 +1,139 @@
+{
+  "description": "A 150 million account beside a tiny one, with ids that differ only past 2^53.",
+  "now": "2026-01-03T18:00:00.000Z",
+  "accounts": [
+    {
+      "account": {
+        "id": "9007199254740993001",
+        "username": "qa_huge",
+        "displayName": "qa_huge",
+        "avatarUrl": null,
+        "status": "active",
+        "trackingStartedAt": "2026-01-01T12:00:00.000Z",
+        "lastObservedAt": "2026-01-03T12:00:00.000Z"
+      },
+      "observations": [
+        {
+          "at": "2026-01-01T12:00:00.000Z",
+          "followers": 149999999,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-02T12:00:00.000Z",
+          "followers": 150000000,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-03T12:00:00.000Z",
+          "followers": 150300000,
+          "kind": "observed",
+          "source": "fixture"
+        }
+      ]
+    },
+    {
+      "account": {
+        "id": "9007199254740993002",
+        "username": "qa_tiny",
+        "displayName": "qa_tiny",
+        "avatarUrl": null,
+        "status": "active",
+        "trackingStartedAt": "2026-01-01T12:00:00.000Z",
+        "lastObservedAt": "2026-01-03T12:00:00.000Z"
+      },
+      "observations": [
+        {
+          "at": "2026-01-01T12:00:00.000Z",
+          "followers": 8,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-02T12:00:00.000Z",
+          "followers": 9,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-03T12:00:00.000Z",
+          "followers": 12,
+          "kind": "observed",
+          "source": "fixture"
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "range": "all",
+      "mode": "total",
+      "expected": {
+        "qa_huge": [
+          ["2026-01-01T12:00:00.000Z", 149999999],
+          ["2026-01-02T12:00:00.000Z", 150000000],
+          ["2026-01-03T12:00:00.000Z", 150300000]
+        ],
+        "qa_tiny": [
+          ["2026-01-01T12:00:00.000Z", 8],
+          ["2026-01-02T12:00:00.000Z", 9],
+          ["2026-01-03T12:00:00.000Z", 12]
+        ]
+      },
+      "working": "The tooltip shows 149,999,999 in full, not 150M. The accounts must not merge."
+    },
+    {
+      "range": "all",
+      "mode": "growth",
+      "expected": {
+        "qa_huge": [
+          ["2026-01-01T12:00:00.000Z", 0],
+          ["2026-01-02T12:00:00.000Z", 1],
+          ["2026-01-03T12:00:00.000Z", 300001]
+        ],
+        "qa_tiny": [
+          ["2026-01-01T12:00:00.000Z", 0],
+          ["2026-01-02T12:00:00.000Z", 1],
+          ["2026-01-03T12:00:00.000Z", 4]
+        ]
+      },
+      "working": "Subtract 149999999; subtract 8."
+    },
+    {
+      "range": "all",
+      "mode": "percent",
+      "expected": {
+        "qa_huge": [
+          ["2026-01-01T12:00:00.000Z", 0],
+          ["2026-01-02T12:00:00.000Z", 6.66666671111111e-7],
+          ["2026-01-03T12:00:00.000Z", 0.20000066800000446]
+        ],
+        "qa_tiny": [
+          ["2026-01-01T12:00:00.000Z", 0],
+          ["2026-01-02T12:00:00.000Z", 12.5],
+          ["2026-01-03T12:00:00.000Z", 50]
+        ]
+      },
+      "working": "1/149999999 and 300001/149999999, times 100. 1/8, 4/8."
+    },
+    {
+      "range": "all",
+      "mode": "daily",
+      "expected": {
+        "qa_huge": [["2026-01-02", 1], ["2026-01-03", 300000]],
+        "qa_tiny": [["2026-01-02", 1], ["2026-01-03", 3]]
+      },
+      "working": "150000000-149999999, 150300000-150000000; 9-8, 12-9."
+    },
+    {
+      "range": "all",
+      "mode": "aligned",
+      "expected": {
+        "qa_huge": [[0, 0], [1, 1], [2, 300001]],
+        "qa_tiny": [[0, 0], [1, 1], [2, 4]]
+      },
+      "working": "As growth, by day."
+    }
+  ]
+}

@@ -1,0 +1,265 @@
+{
+  "description": "Pairs of readings one millisecond apart on the edge of every preset. An edge mistake changes the count and the baseline.",
+  "now": "2026-06-30T12:00:00.000Z",
+  "accounts": [
+    {
+      "account": {
+        "id": "9000000000000000012",
+        "username": "qa_ranges",
+        "displayName": "qa_ranges",
+        "avatarUrl": null,
+        "status": "active",
+        "trackingStartedAt": "2025-06-30T11:59:59.999Z",
+        "lastObservedAt": "2026-06-30T12:00:00.000Z"
+      },
+      "observations": [
+        {
+          "at": "2025-06-30T11:59:59.999Z",
+          "followers": 1000,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2025-06-30T12:00:00.000Z",
+          "followers": 1100,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-04-01T11:59:59.999Z",
+          "followers": 1200,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-04-01T12:00:00.000Z",
+          "followers": 1250,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-05-31T11:59:59.999Z",
+          "followers": 1300,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-05-31T12:00:00.000Z",
+          "followers": 1350,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-06-23T11:59:59.999Z",
+          "followers": 1400,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-06-23T12:00:00.000Z",
+          "followers": 1500,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-06-30T12:00:00.000Z",
+          "followers": 1650,
+          "kind": "observed",
+          "source": "fixture"
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "range": "7d",
+      "mode": "total",
+      "expected": {
+        "qa_ranges": [["2026-06-23T12:00:00.000Z", 1500], ["2026-06-30T12:00:00.000Z", 1650]]
+      },
+      "working": "From 23 June 12:00 inclusive."
+    },
+    {
+      "range": "30d",
+      "mode": "total",
+      "expected": {
+        "qa_ranges": [
+          ["2026-05-31T12:00:00.000Z", 1350],
+          ["2026-06-23T11:59:59.999Z", 1400],
+          ["2026-06-23T12:00:00.000Z", 1500],
+          ["2026-06-30T12:00:00.000Z", 1650]
+        ]
+      },
+      "working": "30 days before 30 June is 31 May."
+    },
+    {
+      "range": "90d",
+      "mode": "total",
+      "expected": {
+        "qa_ranges": [
+          ["2026-04-01T12:00:00.000Z", 1250],
+          ["2026-05-31T11:59:59.999Z", 1300],
+          ["2026-05-31T12:00:00.000Z", 1350],
+          ["2026-06-23T11:59:59.999Z", 1400],
+          ["2026-06-23T12:00:00.000Z", 1500],
+          ["2026-06-30T12:00:00.000Z", 1650]
+        ]
+      },
+      "working": "30 days to 31 May, 31 to 30 April, 29 to 1 April."
+    },
+    {
+      "range": "1y",
+      "mode": "total",
+      "expected": {
+        "qa_ranges": [
+          ["2025-06-30T12:00:00.000Z", 1100],
+          ["2026-04-01T11:59:59.999Z", 1200],
+          ["2026-04-01T12:00:00.000Z", 1250],
+          ["2026-05-31T11:59:59.999Z", 1300],
+          ["2026-05-31T12:00:00.000Z", 1350],
+          ["2026-06-23T11:59:59.999Z", 1400],
+          ["2026-06-23T12:00:00.000Z", 1500],
+          ["2026-06-30T12:00:00.000Z", 1650]
+        ]
+      },
+      "working": "365 days before is 30 June 2025: no 29 February between."
+    },
+    {
+      "range": "all",
+      "mode": "total",
+      "expected": {
+        "qa_ranges": [
+          ["2025-06-30T11:59:59.999Z", 1000],
+          ["2025-06-30T12:00:00.000Z", 1100],
+          ["2026-04-01T11:59:59.999Z", 1200],
+          ["2026-04-01T12:00:00.000Z", 1250],
+          ["2026-05-31T11:59:59.999Z", 1300],
+          ["2026-05-31T12:00:00.000Z", 1350],
+          ["2026-06-23T11:59:59.999Z", 1400],
+          ["2026-06-23T12:00:00.000Z", 1500],
+          ["2026-06-30T12:00:00.000Z", 1650]
+        ]
+      },
+      "working": "Everything."
+    },
+    {
+      "range": "7d",
+      "mode": "growth",
+      "expected": {
+        "qa_ranges": [["2026-06-23T12:00:00.000Z", 0], ["2026-06-30T12:00:00.000Z", 150]]
+      },
+      "working": "1650-1500."
+    },
+    {
+      "range": "30d",
+      "mode": "growth",
+      "expected": {
+        "qa_ranges": [
+          ["2026-05-31T12:00:00.000Z", 0],
+          ["2026-06-23T11:59:59.999Z", 50],
+          ["2026-06-23T12:00:00.000Z", 150],
+          ["2026-06-30T12:00:00.000Z", 300]
+        ]
+      },
+      "working": "Subtract 1350."
+    },
+    {
+      "range": "90d",
+      "mode": "growth",
+      "expected": {
+        "qa_ranges": [
+          ["2026-04-01T12:00:00.000Z", 0],
+          ["2026-05-31T11:59:59.999Z", 50],
+          ["2026-05-31T12:00:00.000Z", 100],
+          ["2026-06-23T11:59:59.999Z", 150],
+          ["2026-06-23T12:00:00.000Z", 250],
+          ["2026-06-30T12:00:00.000Z", 400]
+        ]
+      },
+      "working": "Subtract 1250."
+    },
+    {
+      "range": "7d",
+      "mode": "percent",
+      "expected": {
+        "qa_ranges": [["2026-06-23T12:00:00.000Z", 0], ["2026-06-30T12:00:00.000Z", 10]]
+      },
+      "working": "150/1500."
+    },
+    {
+      "range": "90d",
+      "mode": "percent",
+      "expected": {
+        "qa_ranges": [
+          ["2026-04-01T12:00:00.000Z", 0],
+          ["2026-05-31T11:59:59.999Z", 4],
+          ["2026-05-31T12:00:00.000Z", 8],
+          ["2026-06-23T11:59:59.999Z", 12],
+          ["2026-06-23T12:00:00.000Z", 20],
+          ["2026-06-30T12:00:00.000Z", 32]
+        ]
+      },
+      "working": "50, 100, 150, 250 and 400 out of 1250."
+    },
+    {
+      "range": "1y",
+      "mode": "percent",
+      "expected": {
+        "qa_ranges": [
+          ["2025-06-30T12:00:00.000Z", 0],
+          ["2026-04-01T11:59:59.999Z", 9.090909090909092],
+          ["2026-04-01T12:00:00.000Z", 13.636363636363635],
+          ["2026-05-31T11:59:59.999Z", 18.181818181818183],
+          ["2026-05-31T12:00:00.000Z", 22.727272727272727],
+          ["2026-06-23T11:59:59.999Z", 27.27272727272727],
+          ["2026-06-23T12:00:00.000Z", 36.36363636363637],
+          ["2026-06-30T12:00:00.000Z", 50]
+        ]
+      },
+      "working": "100, 150, 200, 250, 300, 400 and 550 out of 1100: elevenths of 100."
+    },
+    {
+      "range": "7d",
+      "mode": "aligned",
+      "expected": {
+        "qa_ranges": [[0, 0], [7, 150]]
+      },
+      "working": "Day 0 is the first reading in the range."
+    },
+    {
+      "range": "all",
+      "mode": "daily",
+      "expected": {
+        "qa_ranges": []
+      },
+      "working": "No two readings fall on consecutive UTC days."
+    },
+    {
+      "range": {
+        "from": "2026-05-31",
+        "to": "2026-06-23"
+      },
+      "mode": "total",
+      "expected": {
+        "qa_ranges": [
+          ["2026-05-31T11:59:59.999Z", 1300],
+          ["2026-05-31T12:00:00.000Z", 1350],
+          ["2026-06-23T11:59:59.999Z", 1400],
+          ["2026-06-23T12:00:00.000Z", 1500]
+        ]
+      },
+      "working": "Both end days are included whole."
+    },
+    {
+      "range": {
+        "from": "2026-05-01",
+        "to": "2026-05-10"
+      },
+      "mode": "total",
+      "expected": {
+        "qa_ranges": []
+      },
+      "working": "An empty range says there is no data. It is not a line at zero, and 1250 is not carried in."
+    }
+  ]
+}
