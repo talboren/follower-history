@@ -240,13 +240,16 @@ export class Store {
    * been suspended since; opening its chart reads it again.
    */
   async search(query: string, limit: number): Promise<SearchResponse["results"]> {
-    const prefix = `${lower(query).replace(/[\\%_]/g, "\\$&")}%`;
+    // Not LIKE: D1 and Durable Objects refuse patterns over 50 bytes. SQLite's lower()
+    // changes only A-Z, so display names are also compared with the query as typed.
     const rows = await this.db.all<AccountRow>(
       `SELECT * FROM accounts
        WHERE fixture = ?1 AND status = 'active' AND last_observed_at >= ?5
-         AND (username_key LIKE ?2 ESCAPE '\\' OR display_name LIKE ?2 ESCAPE '\\')
-       ORDER BY username_key = ?3 DESC, followers DESC LIMIT ?4`,
-      [this.fixture, prefix, lower(query), limit, iso(this.now() - 7 * DAY)],
+         AND (substr(username_key, 1, length(?2)) = ?2
+           OR lower(substr(display_name, 1, length(?2))) = ?2
+           OR lower(substr(display_name, 1, length(?3))) = lower(?3))
+       ORDER BY username_key = ?2 DESC, followers DESC LIMIT ?4`,
+      [this.fixture, lower(query), query, limit, iso(this.now() - 7 * DAY)],
     );
     return rows.map((row) => ({
       id: row.id,

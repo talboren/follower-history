@@ -36,7 +36,9 @@ export async function handleApi(request: Request, context: ApiContext): Promise<
 
   if (url.pathname === "/api/search") {
     const query = (url.searchParams.get("q") ?? "").trim().replace(/^@/, "");
-    const results = query === "" || query.length > 50 ? [] : await context.store.search(query, 8);
+    // Counted in characters: an emoji has a length of 2.
+    const results =
+      query === "" || [...query].length > 50 ? [] : await context.store.search(query, 8);
     return reply({ results } satisfies SearchResponse, 200, { "cache-control": CACHE });
   }
 

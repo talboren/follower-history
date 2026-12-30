@@ -221,4 +221,39 @@ describe.each([
     expect(await names("tal_")).toEqual(["tal_b"]);
     expect(await names("%")).toEqual([]);
   });
+
+  test("search finds long names in any script by their beginning", async () => {
+    const displayNames = [
+      "a".repeat(50),
+      "א".repeat(50),
+      "あ".repeat(50),
+      "😀".repeat(50),
+      "%_\\".repeat(16),
+    ];
+    await store.saveProfiles(
+      displayNames.map((displayName, i) => profile(`${i}`, `user${i}`, 100, { displayName })),
+      true,
+    );
+    for (const [i, displayName] of displayNames.entries()) {
+      const characters = [...displayName];
+      for (const length of [1, 13, 17, 25, characters.length]) {
+        const found = await store.search(characters.slice(0, length).join(""), 8);
+        expect(found.map(({ id }) => id)).toEqual([`${i}`]);
+      }
+      expect(await store.search(`${displayName}x`, 8)).toEqual([]);
+    }
+  });
+
+  test("search finds names with capitals outside English as written", async () => {
+    await store.saveProfiles(
+      [
+        profile("1", "one", 100, { displayName: "Иван Petrov" }),
+        profile("2", "two", 100, { displayName: "élan" }),
+      ],
+      true,
+    );
+    const ids = async (q: string) => (await store.search(q, 8)).map(({ id }) => id);
+    expect(await ids("Иван PET")).toEqual(["1"]);
+    expect(await ids("ÉLAN")).toEqual(["2"]);
+  });
 });

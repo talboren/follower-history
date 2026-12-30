@@ -37,6 +37,30 @@ test("serves labelled fixtures with no credentials", async () => {
   expect(search).toMatchObject({ results: [{ username: "talboren" }] });
 });
 
+test("search answers any text", async () => {
+  await call("/api/history?accounts=talboren");
+  const texts = ["a", "%", "_", "\\", "א", "あ", "😀", "\0"].flatMap((text) =>
+    [1, 13, 17, 25, 50, 51].map((length) => text.repeat(length)),
+  );
+  for (const text of texts) {
+    const response = await call(`/api/search?q=${encodeURIComponent(text)}`);
+    expect(response.status).toBe(200);
+  }
+  expect((await call("/api/search?q=%ff%d7")).status).toBe(200);
+});
+
+test("search accepts 50 characters, however they are encoded", async () => {
+  const asked: string[] = [];
+  context.store.search = async (query) => {
+    asked.push(query);
+    return [];
+  };
+  for (const length of [50, 51]) {
+    await call(`/api/search?q=${encodeURIComponent("😀".repeat(length))}`);
+  }
+  expect(asked).toEqual(["😀".repeat(50)]);
+});
+
 test("temporary failures are not cached", async () => {
   const good = await call("/api/history?accounts=talboren");
   expect(good.headers.get("cache-control")).toContain("max-age=60");
