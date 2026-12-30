@@ -407,14 +407,20 @@ are hidden.
 | `not_found` | "No X account with this name" | **No X account called @name**. Check the spelling. It may also have been renamed or deleted. |
 | `suspended` | "Suspended on X" | **@name is suspended on X**. We don’t show follower history for suspended accounts. |
 | `protected` | "Protected account" | **@name is a protected account**. We only show follower history for public accounts. |
+| `unavailable` | "Not available here" | **@name isn’t available here** |
 | Provider down, nothing stored | "Not read yet" | **Can’t reach X right now**. We have no stored counts for @name yet. [Try again] |
 | Budget spent, nothing stored | "Not read yet" | **No new accounts today**. Today’s limit for new readings is used up. Try again tomorrow. |
 
-For suspended, protected and missing accounts show only the username that was
-requested: no display name, avatar, count or date, even if we once stored them.
+`unavailable` means the account was removed on request. Give no reason and no second
+sentence, and do not hint at one elsewhere.
+
+For suspended, protected, missing and `unavailable` accounts show only the username
+that was requested: no display name, avatar, count or date, even if we once stored
+them. This holds on the page and in every image and export.
 
 **Renamed.** A normal chip, with "formerly @old" in place of the count. The
-history is one unbroken account.
+history is one unbroken account. If its date must be shown (see "Last reading"), put
+the count and date on a third line and let the chip grow to 64px.
 
 ### Above the chart
 
@@ -438,11 +444,21 @@ Combine link problems into one row.
   disabled controls. No spinner, and no placeholder line that looks like data.
   Fade `--muted` blocks in only after 200ms. When adding to an existing chart, keep
   the chart as it is and show only the new chip as loading.
-- **Stale.** If an account's last reading is over 48 hours old, its chip shows the
-  count with its date ("17.8K on 12 Dec") and the key says "Last reading 12 Dec
-  2026, 09:00 UTC, 18 days ago". The line simply ends; the empty space to the
-  right is the message. Never extend it. When accounts differ, the key gives the
-  oldest: "Last readings between 12 and 30 Dec 2026".
+- **Last reading.** This is the latest reading on record, even if the range ends
+  earlier. Compare the UTC days of all accounts with a line, hidden ones included:
+
+  | Last readings | Chips | Key |
+  | --- | --- | --- |
+  | Same day, within 48 hours | Count: "18.5K" | "Last reading 30 Dec 2026, 09:00 UTC" |
+  | Same day, over 48 hours ago | Count and date: "17.8K on 12 Dec" | "Last reading 12 Dec 2026, 09:00 UTC, 18 days ago" |
+  | Different days | Count and date on **every** chip, recent ones too | "Last reading dates are shown on each account" |
+
+  With several accounts read on the same day, the key gives the earliest time. Add
+  the year on a chip when it is not the current year: "17.8K on 12 Dec 2025". The
+  toggle's accessible name includes the count and date. With ten accounts on a phone
+  the dates scroll with the chips; the table lists them all.
+- **Stale line.** The line simply ends; the empty space to the right is the message.
+  Never extend it.
 - **Nothing to draw.** See the chip reasons in section 4.
 - **Everything hidden.** "All accounts are hidden. Select one above to show it."
 
@@ -469,8 +485,8 @@ switched on.
 
 ### Social image: [`social.html`](./mockups/social.html)
 
-1200x630, 56px margins, no border. Add `?case=one`, `ten` or `missing`, and
-`&theme=dark`.
+1200x630, 56px margins, no border. Add `?case=one`, `ten`, `two-dates`,
+`ten-dates`, `missing` or `removed`, and `&theme=dark`.
 
 - **Order:** accounts, chart, key, then mark and name on the left with the last
   reading on the right. There is no headline; the chart is the statement.
@@ -478,17 +494,24 @@ switched on.
   accounts in 362px columns; 22px in four columns of 272px beyond that. Axis 22px
   mono, key 20px, wordmark 26px, last reading 24px. At 600px wide the smallest text
   is still 10px.
+- **Different last-reading days:** put "Read 12 Dec 2026" in muted text under every
+  account name, always with the year, and leave the date out of the bottom right.
+  Compare only the accounts drawn in the image. Up to three accounts: 22px, 29px
+  below the name. Four to ten: 20px, 26px below, in rows 60px apart. The first name's
+  baseline is at 68px and the chart starts 46px (up to three) or 40px below the last
+  name's baseline, so ten accounts leave a 256px chart.
 - **Marks:** exactly twice the page: 4px lines, 9px newest point, 2px gap dashes.
   No direct labels and no tracking marker.
 - **One observation:** the count at 160px and 600 weight, "First observation · no
   trend yet" at 30px, "Tracking since" at 28px, and the single ringed point on an
   open baseline to the right.
 - **Nothing to show:** the message from section 7 at 56px with its explanation at
-  28px. Always return an image.
+  28px, if it has one. Always return an image.
 - **Theme:** link previews are always light, because the reader's theme is
   unknown. "Download PNG" uses this same frame in the theme on screen.
 - For a mode other than Total or a range other than All, add it before the date:
-  "Net growth, last 90 days. Last reading 30 Dec 2026".
+  "Net growth, last 90 days. Last reading 30 Dec 2026". If the dates are under the
+  names, it stands alone.
 
 ### README image: [`embeds.html`](./mockups/embeds.html)
 
@@ -496,7 +519,8 @@ switched on.
 solid background, so it stays readable on any page. Page-sized marks. An SVG in an
 `<img>` cannot load fonts, so use system font stacks and leave 15% spare width for
 text. Write literal colours, not CSS variables. Include `role="img"`, a label and a
-`<title>`. The files in `mockups/assets/embed-*.svg` are examples of the output.
+`<title>`. Different last-reading days follow the social image's rule, with 12px dates.
+The files in `mockups/assets/embed-*.svg` are examples of the output.
 
 Where this embed is switched on, an outline **Embed** button follows "Share to X". It
 opens a `Dialog` (a `Sheet` from the bottom under 640px) with a preview, the code

@@ -3,8 +3,8 @@
 <link rel="icon" href="../favicon.svg"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&family=Geist+Mono:wght@400..500&display=swap">
 <link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/mock.css"></head><body>
 <script src="assets/chart.js"></script><script src="assets/app.js"></script><script src="assets/share.js"></script><script>
-// ?case=one|two|ten|missing&theme=dark
-const CASES = { two: () => socialSvg(pick("ada", "lin")), one: () => socialSvg(pick("mo")), ten: () => socialSvg(pick("rae", "kit", "ola", "ben", "ivy", "noa", "gus", "zed", "ada", "lin")), missing: () => socialSvg([], { error: ["No X account called @sample_gone", "It may have been renamed or deleted."] }) };
+// ?case=one|two|ten|two-dates|ten-dates|missing|removed&theme=dark
+const CASES = { two: () => socialSvg(pick("ada", "lin")), one: () => socialSvg(pick("mo")), ten: () => socialSvg(pick("rae", "kit", "ola", "ben", "ivy", "noa", "gus", "zed", "ada", "lin")), "two-dates": () => socialSvg(readUntil(pick("ada", "lin"), { lin: "2026-12-12" })), "ten-dates": () => socialSvg(readUntil(pick("rae", "kit", "ola", "ben", "ivy", "noa", "gus", "zed", "ada", "lin"), { kit: "2026-12-12", ivy: "2026-11-20", zed: "2026-12-28", lin: "2026-12-12" })), removed: () => socialSvg([], { error: ["@sample_away isn’t available here"] }), missing: () => socialSvg([], { error: ["No X account called @sample_gone", "It may have been renamed or deleted."] }) };
 document.body.innerHTML = CASES[q.get("case") || "two"]();
 document.querySelector("svg").style.display = "block";
 </script></body></html>

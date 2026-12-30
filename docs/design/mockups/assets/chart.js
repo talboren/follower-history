@@ -187,4 +187,8 @@ const SAMPLE = {
   sample_mo: { username: "sample_mo", displayName: "Sample Mo", tracking: ts("2026-12-30"), obs: pre([["2026-12-30", 1284]], "observed", "x-api") },
 };
 "rae,kit,ola,ben,ivy,noa,gus,zed".split(",").forEach((n, i) => { SAMPLE["sample_" + n] = { username: "sample_" + n, displayName: "Sample " + n[0].toUpperCase() + n.slice(1), tracking: ts("2026-09-01"), obs: daily("2026-09-01", 2600 + i * 1650 + (i % 3) * 500, [34, 6, 21, -5, 28, 3, 14, 26][i], 17 + i * 7) }; });
+/* The same accounts with some last read earlier: { ada: "2026-12-12" } */
+const readUntil = (A, ends) => A.map((a) => { const d = ends[a.username.slice(7)]; return d ? { ...a, obs: a.obs.filter((o) => o.t <= ts(d)) } : a; });
+const lastRead = (a) => a.obs.at(-1).t;
+const datesDiffer = (A) => new Set(A.map((a) => Math.floor(lastRead(a) / DAY))).size > 1;
 const pick = (...names) => names.map((n, i) => ({ ...SAMPLE["sample_" + n], slot: i + 1 }));

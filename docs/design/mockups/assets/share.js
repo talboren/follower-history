@@ -15,15 +15,17 @@ function keySvg(c, x, y, fs, f) {
     g += T(x + w + 6 * k, y, fs, t, { f, c: "muted-foreground" }); x += w + 6 * k + t.length * fs * 0.56 + 16 * k; });
   return g;
 }
-const keyRow = (A, x0, y0, colW, cols, fs, f) => A.map((a, i) => { const x = x0 + (i % cols) * colW, y = y0 + Math.floor(i / cols) * fs * 1.55, k = fs / 14; return `<path d="M${x} ${y - fs * 0.33}h${20 * k}" stroke="var(--chart-${a.slot})" stroke-width="${2.5 * k}"/>${mark(a.slot, x + 10 * k, y - fs * 0.33, 4.2 * k)}${T(x + 27 * k, y, fs, "@" + a.username, { f, w: 500 })}`; }).join("");
+/* dated: { fs, pitch } adds each account's own last reading under its name */
+const keyRow = (A, x0, y0, colW, cols, fs, f, dated) => A.map((a, i) => { const x = x0 + (i % cols) * colW, y = y0 + Math.floor(i / cols) * (dated ? dated.pitch : fs * 1.55), k = fs / 14; return `<path d="M${x} ${y - fs * 0.33}h${20 * k}" stroke="var(--chart-${a.slot})" stroke-width="${2.5 * k}"/>${mark(a.slot, x + 10 * k, y - fs * 0.33, 4.2 * k)}${T(x + 27 * k, y, fs, "@" + a.username, { f, w: 500 })}${dated ? T(x + 27 * k, y + dated.fs * 1.3, dated.fs, `Read ${fmtDate(lastRead(a))}`, { f, c: "muted-foreground" }) : ""}`; }).join("");
 const LAST = "Last reading 30 Dec 2026";
 
 /* 1200x630 */
 function socialSvg(A, { error } = {}) {
   const f = "var(--font-sans)", p = 56; let g = `<rect width="1200" height="630" fill="var(--background)"/>`;
   const foot = (extra = "") => markSvg(p, 552, 30) + T(p + 42, 577, 26, "Follower History", { f, w: 600, ls: "-0.5" }) + extra;
-  const sample = T(1200 - p, 577, 24, `Sample data. ${LAST}`, { f, c: "muted-foreground", a: "end" });
-  if (error) return svgTag(g + T(p, 300, 56, error[0], { f, w: 500, ls: "-1.4" }) + T(p, 352, 28, error[1], { f, c: "muted-foreground" }) + foot(), 1200, 630);
+  const differ = datesDiffer(A);
+  const sample = T(1200 - p, 577, 24, differ ? "Sample data" : `Sample data. ${LAST}`, { f, c: "muted-foreground", a: "end" });
+  if (error) return svgTag(g + T(p, 300, 56, error[0], { f, w: 500, ls: "-1.4" }) + (error[1] ? T(p, 352, 28, error[1], { f, c: "muted-foreground" }) : "") + foot(), 1200, 630);
   const lone = A.length === 1 && A[0].obs.length === 1;
   if (lone) {
     const c = renderChart({ accounts: A, width: 500, height: 380, fs: 24, lw: 3, events: false, left: 24, noY: true, xOff: true });
@@ -32,8 +34,9 @@ function socialSvg(A, { error } = {}) {
     return svgTag(g + foot(T(1200 - p, 577, 24, "Sample data", { f, c: "muted-foreground", a: "end" })), 1200, 630);
   }
   const few = A.length <= 3, cols = few ? A.length : 4, fs = few ? 32 : 22, rows = Math.ceil(A.length / cols);
-  g += keyRow(A, p, few ? 86 : 68, few ? 362 : 272, cols, fs, f);
-  const top = few ? 118 : 68 + rows * 34, h = 476 - top + 8;
+  const y0 = few && !differ ? 86 : 68, pitch = differ ? 60 : 34;
+  g += keyRow(A, p, y0, few ? 362 : 272, cols, fs, f, differ && { fs: few ? 22 : 20, pitch });
+  const top = differ ? y0 + (rows - 1) * pitch + (few ? 46 : 40) : few ? 118 : 68 + rows * 34, h = 476 - top + 8;
   const c = renderChart({ accounts: A, width: 1200 - 2 * p, height: h, fs: 22, lw: 4, labels: false, events: false, top: 14 });
   g += `<g transform="translate(${p} ${top})">${c.svg}</g>` + keySvg(c, p, 520, 20, f);
   return svgTag(g + foot(sample), 1200, 630);
