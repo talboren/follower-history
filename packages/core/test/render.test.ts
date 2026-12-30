@@ -3,6 +3,9 @@ import {
   buildChart,
   type ChartState,
   chartCsv,
+  DARK_THEME,
+  formatCompact,
+  formatShortDate,
   formatTick,
   formatValue,
   fromX,
@@ -30,7 +33,7 @@ const mixed = history("a", [
 ]);
 
 describe("renderChart", () => {
-  it("draws estimates differently and nothing across a gap", () => {
+  it("draws estimates and gaps differently from observations", () => {
     const svg = renderChartSvg(buildChart(response([mixed]), view, NOW), {
       width: 800,
       height: 400,
@@ -38,15 +41,63 @@ describe("renderChart", () => {
     expect(svg).toContain('data-line="estimated"');
     // 21 to 22 December and 29 to 30 December, as two separate lines.
     expect(svg.match(/data-line="observed"/g)).toHaveLength(2);
-    expect(svg).toContain(">No data<");
+    expect(svg.match(/data-line="gap"/g)).toHaveLength(1);
+    const daily = renderChartSvg(buildChart(response([mixed]), { ...view, mode: "daily" }, NOW), {
+      width: 800,
+      height: 400,
+    });
+    expect(daily).not.toContain('data-line="gap"');
+  });
+
+  it("joins a gap with a thin grey dashed line, in both themes", () => {
+    const model = buildChart(response([mixed]), view, NOW);
+    const size = { width: 800, height: 400 };
+    const dash = 'stroke-width="1" stroke-dasharray="4 4"';
+    expect(renderChartSvg(model, size)).toContain(`stroke="#8f8f8f" ${dash}`);
+    expect(renderChartSvg(model, { ...size, theme: DARK_THEME })).toContain(
+      `stroke="#6e6e6e" ${dash}`,
+    );
+  });
+
+  it("puts no captions on gaps", () => {
+    for (const mode of ["total", "growth", "percent", "daily", "aligned"] as const) {
+      const svg = renderChartSvg(buildChart(response([mixed]), { ...view, mode }, NOW), {
+        width: 800,
+        height: 400,
+      });
+      expect(svg).not.toMatch(/>No data</i);
+    }
+  });
+
+  it("marks both ends of every unbroken run, smaller where readings are close", () => {
+    const start = Date.parse("2026-01-01T12:00:00Z");
+    const day = (n: number) => obs(new Date(start + n * 86_400_000).toISOString(), 1000 + n);
+    const range = (from: number, to: number) =>
+      Array.from({ length: to - from + 1 }, (_, i) => day(from + i));
+    // Two runs of daily readings, too close together for points between their ends.
+    const dense = history("a", [...range(0, 99), ...range(150, 249)]);
+    const now = start + 249 * 86_400_000;
+    const svg = renderChartSvg(buildChart(response([dense]), view, now), {
+      width: 800,
+      height: 400,
+    });
+    const radii = [...svg.matchAll(/<circle [^>]*? r="([\d.]+)"/g)].map((match) => match[1]);
+    expect(radii).toEqual(["2", "2", "2", "4.5"]);
   });
 
   it("explains estimates, gaps and the last reading when it stands alone", () => {
     const options = { width: 1200, height: 630, frame: true };
     const svg = renderChartSvg(buildChart(response([mixed]), view, NOW), options);
     expect(svg).toContain(
-      "hollow points are estimates; breaks have no data; last reading 30 Dec 2026",
+      "Dotted lines and hollow points are estimates; grey dashes have no data; last reading 30 Dec 2026",
     );
+    // Daily change draws no dashes.
+    const daily = renderChartSvg(
+      buildChart(response([mixed]), { ...view, mode: "daily" }, NOW),
+      options,
+    );
+    expect(daily).toContain("empty stretches have no data");
+    expect(daily).not.toContain("grey dashes");
   });
 
   it("does not present a single reading as zero growth", () => {
@@ -177,6 +228,29 @@ describe("text", () => {
     expect(formatValue(-3, "daily")).toBe("\u22123");
     expect(formatValue(4.256, "percent")).toBe("+4.26%");
     expect(formatValue(-0.001, "percent")).toBe("0%");
+  });
+});
+
+describe("compact text", () => {
+  it("shortens large counts without rounding up a unit", () => {
+    const cases: [number, string][] = [
+      [0, "0"],
+      [1_284, "1,284"],
+      [9_999, "9,999"],
+      [12_512, "12.5K"],
+      [150_000, "150K"],
+      [999_949, "999.9K"],
+      [999_950, "1M"],
+      [1_250_000, "1.25M"],
+      [150_000_000, "150M"],
+      [1_500_000_000, "1.5B"],
+    ];
+    expect(cases.map(([value]) => formatCompact(value))).toEqual(cases.map(([, text]) => text));
+  });
+
+  it("names the year only when it is not this one", () => {
+    expect(formatShortDate(Date.parse("2026-12-12"), NOW)).toBe("12 Dec");
+    expect(formatShortDate(Date.parse("2025-12-12"), NOW)).toBe("12 Dec 2025");
   });
 });
 

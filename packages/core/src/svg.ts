@@ -30,12 +30,17 @@ export interface TextStyle {
   font: string;
   anchor?: "start" | "middle" | "end";
   weight?: number;
+  /** Colour drawn around the letters, so that text stays readable over a line. */
+  outline?: string;
 }
 
 export function svgText(x: number, y: number, content: string, style: TextStyle): string {
   const anchor = style.anchor && style.anchor !== "start" ? ` text-anchor="${style.anchor}"` : "";
   const weight = style.weight ? ` font-weight="${style.weight}"` : "";
-  return `<text x="${num(x)}" y="${num(y)}" font-family="${escapeXml(style.font)}" font-size="${num(style.size)}" fill="${style.fill}"${anchor}${weight}>${escapeXml(content)}</text>`;
+  const outline = style.outline
+    ? ` stroke="${style.outline}" stroke-width="3" stroke-linejoin="round" paint-order="stroke"`
+    : "";
+  return `<text x="${num(x)}" y="${num(y)}" font-family="${escapeXml(style.font)}" font-size="${num(style.size)}" fill="${style.fill}"${anchor}${weight}${outline}>${escapeXml(content)}</text>`;
 }
 
 /**

@@ -34,6 +34,15 @@ const UNITS: [number, string][] = [
   [1e3, "K"],
 ];
 
+/** A count for tight spaces: 1,284, 18.5K, 1.25M. Exact below 10,000, rounded above. */
+export function formatCompact(value: number): string {
+  if (value < 1e4) return formatCount(value);
+  // 999,950 and up would read "1,000K".
+  const [scale, unit, digits] =
+    value >= 999_995_000 ? [1e9, "B", 2] : value >= 999_950 ? [1e6, "M", 2] : [1e3, "K", 1];
+  return `${(value / scale).toLocaleString(LOCALE, { maximumFractionDigits: digits })}${unit}`;
+}
+
 /** An axis label with just enough decimals to tell neighbouring ticks apart. */
 export function formatTick(value: number, step: number, max: number, mode: ChartMode): string {
   const size = Math.abs(value);
@@ -76,6 +85,12 @@ export function formatTime(ms: number): string {
   return new Date(ms).toISOString().slice(11, 16);
 }
 
+/** 30 Dec, or 30 Dec 2025 when that is not the current year. */
+export function formatShortDate(ms: number, now: number): string {
+  const isThisYear = new Date(ms).getUTCFullYear() === new Date(now).getUTCFullYear();
+  return isThisYear ? formatDay(ms) : formatDate(ms);
+}
+
 /** 30 Dec 2026, 14:05 UTC */
 export function formatDateTime(ms: number): string {
   return `${formatDate(ms)}, ${formatTime(ms)} UTC`;
@@ -83,8 +98,8 @@ export function formatDateTime(ms: number): string {
 
 export const MODE_LABELS: Record<ChartMode, string> = {
   total: "Total followers",
-  growth: "Net change",
-  percent: "Percent change",
+  growth: "Net growth",
+  percent: "Percentage growth",
   daily: "Daily change",
   aligned: "Aligned at day 0",
 };

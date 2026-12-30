@@ -24,6 +24,8 @@ export interface SeriesPoint {
   followers: number;
   /** When that count was true, ISO 8601 UTC. */
   at: string;
+  /** The same moment in milliseconds. */
+  t: number;
   kind: ObservationKind;
   source: string;
   sourceUrl?: string;
@@ -111,6 +113,7 @@ function point(sample: Sample, x: number, value: number, base?: Sample): SeriesP
     value,
     followers,
     at,
+    t: sample.t,
     kind: base?.observation.kind === "estimated" ? "estimated" : kind,
     source,
     ...(sourceUrl === undefined ? {} : { sourceUrl }),
@@ -162,7 +165,7 @@ export function seriesValues(
 
 /** True when at least one whole UTC day has no reading between two neighbouring points. */
 export function isGap(a: SeriesPoint, b: SeriesPoint): boolean {
-  return dayIndex(Date.parse(b.at)) - dayIndex(Date.parse(a.at)) > 1;
+  return dayIndex(b.t) - dayIndex(a.t) > 1;
 }
 
 /** Series that have a line or point on the chart. */
