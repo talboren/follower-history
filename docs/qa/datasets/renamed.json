@@ -1,0 +1,103 @@
+{
+  "description": "Requests to /api/history after a rename. `known` is every account and the usernames it has had, oldest first; the last is current. `accounts` is what the response should hold, in order: one entry, and one line on the chart, per user id. All accounts are active and invented.",
+  "known": [
+    {
+      "id": "9000000000000000101",
+      "usernames": ["qa_old", "qa_renamed"]
+    },
+    {
+      "id": "9000000000000000102",
+      "usernames": ["qa_first", "qa_second", "qa_third"]
+    },
+    {
+      "id": "9000000000000000103",
+      "usernames": ["qa_handed_on", "qa_moved_away"]
+    },
+    {
+      "id": "9000000000000000104",
+      "usernames": ["qa_handed_on"]
+    }
+  ],
+  "required": [
+    {
+      "request": "qa_renamed",
+      "accounts": [
+        {
+          "id": "9000000000000000101",
+          "username": "qa_renamed",
+          "requestedAs": ["qa_renamed"]
+        }
+      ]
+    },
+    {
+      "request": "qa_old",
+      "accounts": [
+        {
+          "id": "9000000000000000101",
+          "username": "qa_renamed",
+          "requestedAs": ["qa_old"]
+        }
+      ]
+    },
+    {
+      "request": "qa_old,qa_renamed",
+      "accounts": [
+        {
+          "id": "9000000000000000101",
+          "username": "qa_renamed",
+          "requestedAs": ["qa_old", "qa_renamed"]
+        }
+      ],
+      "why": "one line, not two"
+    },
+    {
+      "request": "qa_renamed,qa_old",
+      "accounts": [
+        {
+          "id": "9000000000000000101",
+          "username": "qa_renamed",
+          "requestedAs": ["qa_renamed", "qa_old"]
+        }
+      ],
+      "why": "names in request order"
+    },
+    {
+      "request": "qa_first,qa_third",
+      "accounts": [
+        {
+          "id": "9000000000000000102",
+          "username": "qa_third",
+          "requestedAs": ["qa_first", "qa_third"]
+        }
+      ],
+      "why": "renamed twice"
+    },
+    {
+      "request": "qa_handed_on",
+      "accounts": [
+        {
+          "id": "9000000000000000104",
+          "username": "qa_handed_on",
+          "requestedAs": ["qa_handed_on"]
+        }
+      ],
+      "why": "the current owner, not the previous one"
+    },
+    {
+      "request": "qa_handed_on,qa_moved_away",
+      "accounts": [
+        {
+          "id": "9000000000000000104",
+          "username": "qa_handed_on",
+          "requestedAs": ["qa_handed_on"]
+        },
+        {
+          "id": "9000000000000000103",
+          "username": "qa_moved_away",
+          "requestedAs": ["qa_moved_away"]
+        }
+      ],
+      "why": "two people, two lines, never merged"
+    }
+  ]
+}

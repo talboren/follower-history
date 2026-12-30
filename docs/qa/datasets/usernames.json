@@ -1,5 +1,5 @@
 {
-  "description": "One account typed into the search box. `username: null` means rejected with a message and no request sent. `proposed` cases go beyond the brief.",
+  "description": "One account typed into the search box. `username: null` means rejected with a message and no request sent. `proposed` cases go beyond the brief and docs/product/mvp.md.",
   "required": [
     {
       "input": "talboren",
@@ -134,12 +134,6 @@
       "input": "../../api/history",
       "username": null,
       "why": "path"
-    }
-  ],
-  "proposed": [
-    {
-      "input": "http://x.com/talboren",
-      "username": "talboren"
     },
     {
       "input": "x.com/talboren",
@@ -154,10 +148,6 @@
       "username": "talboren"
     },
     {
-      "input": "https://x.com/@talboren",
-      "username": "talboren"
-    },
-    {
       "input": "https://x.com/talboren/",
       "username": "talboren"
     },
@@ -167,6 +157,16 @@
     },
     {
       "input": "https://x.com/talboren/status/1234567890",
+      "username": "talboren"
+    }
+  ],
+  "proposed": [
+    {
+      "input": "http://x.com/talboren",
+      "username": "talboren"
+    },
+    {
+      "input": "https://x.com/@talboren",
       "username": "talboren"
     },
     {
