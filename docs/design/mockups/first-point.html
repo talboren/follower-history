@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>First point</title>
+<link rel="icon" href="../favicon.svg"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&family=Geist+Mono:wght@400..500&display=swap">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/mock.css"></head><body>
+<script src="assets/chart.js"></script><script src="assets/app.js"></script><script>
+const A = pick("mo");
+mount(`<h1 class="sr">Follower history for @sample_mo</h1>${search(false)}<ul class="chips${A.length > 3 ? " many" : ""}">${A.map((a) => chip(a, "1,284")).join("")}</ul>
+<section class="first"><div class="cap">${swatch(1)}<span>@sample_mo</span><span class="badge">Sample data</span></div><div class="fig">1,284</div>
+<p class="muted">First point recorded today. We found no earlier history for this account, so the chart starts here. Each new reading adds a point.</p></section>
+<div class="plot"></div><div class="foot"></div>
+<div class="actions"><button class="btn primary">${ic("link")}Copy link</button><button class="btn outline" onclick="u.focus()">Compare with another account</button></div>`, { accounts: A });
+</script></body></html>

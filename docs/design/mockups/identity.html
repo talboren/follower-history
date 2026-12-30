@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Identity and colour</title>
+<link rel="icon" href="../favicon.svg"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&family=Geist+Mono:wght@400..500&display=swap">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/mock.css">
+<style>.panel{padding:32px;background:var(--background);color:var(--foreground);border:1px solid var(--border);border-radius:8px}.two{display:grid;gap:16px}@media(min-width:800px){.two{grid-template-columns:1fr 1fr}}.row{display:flex;align-items:end;gap:28px;flex-wrap:wrap;margin-bottom:28px}.word{display:flex;gap:.45em;align-items:center;font-weight:600;letter-spacing:-.02em;font-size:32px;line-height:40px;margin-bottom:28px}.word svg{width:1.1em;height:1.1em}.pal{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:center;font-size:12px}.pal code{font-family:var(--font-mono)}.pal i{height:2px}</style></head><body>
+<script src="assets/chart.js"></script><script src="assets/app.js"></script><script>
+document.documentElement.classList.remove("dark");
+const HEX = [["#2867ff","#43a4fc"],["#ff43a9","#cd187c"],["#00846a","#01da9a"],["#ad5407","#a26100"],["#6519ce","#7e57f1"],["#9a9600","#eedc2d"],["#0f9dd5","#9ddcfd"],["#8e0560","#bd84b1"],["#00508c","#0574a5"],["#5e4507","#d19e03"]];
+const at = (n) => MARK.replace("<svg", `<svg width="${n}" height="${n}"`);
+const panel = (d) => `<section class="panel ${d ? "dark" : ""}"><div class="word">${MARK}Follower History</div><div class="row">${[96, 48, 32, 16].map(at).join("")}</div><div class="pal">${HEX.map((h, i) => `${swatch(i + 1)}<i style="background:var(--chart-${i + 1})"></i><code>${i + 1} ${h[d]}</code>`).join("")}</div></section>`;
+document.body.innerHTML = `<main><div class="wrap two">${panel(0)}${panel(1)}</div></main>`;
+</script></body></html>
