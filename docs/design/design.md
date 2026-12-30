@@ -116,8 +116,8 @@ Try / chips suggestions on home, account chips on a chart page
 Heading     dates or accounts   Sample data   range  mode  calendar
 Chart       300px tall on phones, 420px from 640px
 Key         Observed  Estimated  No data  ...  Last reading
-Actions     Copy link  Share to X  Embed  Download  View as table
-Footer      license, affiliation, source
+Actions     Copy link  Share to X  Download  View as table
+Footer      license, affiliation, remove an account, source
 ```
 
 ### Header
@@ -127,6 +127,13 @@ outline star and the word "Star", linking to the repository. If a real count is
 available and at least 10, add it after the word (`Star 1.2K`). Never show a
 placeholder, and never hold up rendering for it. The theme button is icon only,
 labelled "Switch theme".
+
+### Footer
+
+12px muted text above a hairline. Left: "Open source under the MIT license. Not
+affiliated with X Corp." Right: "Remove an account", then "Source on GitHub".
+"Remove an account" goes to the removal request route required before launch; its
+destination is still to be decided.
 
 ### Homepage: [`home.html`](./mockups/home.html)
 
@@ -445,19 +452,20 @@ embed and export. It cannot be dismissed.
 
 ## 8. Sharing
 
-Mockup: [`share.html`](./mockups/share.html), with `?open=readme`, `website`,
-`download` or `copied`.
+Mockup: [`share.html`](./mockups/share.html), with `?open=download`, `copied` or
+`readme`.
 
 | Control | Component | Behaviour |
 | --- | --- | --- |
 | Copy link | Primary `Button` | Copies the address, then a `Sonner` toast: "Link copied". If refused, a `Dialog` shows the link selected |
 | Share to X | Outline `Button`, words only, no logo | Opens a draft: "Follower history for @a and @b" and the link. It makes no claim about growth |
-| Embed | `Dialog`, `Sheet` from the bottom under 640px | Tabs: README, Website. Preview, code, "Copy code" |
-| Download | `DropdownMenu` | PNG, SVG, CSV. Stays inside the screen at 320px |
+| Download | `DropdownMenu` | PNG, SVG, CSV. Under 640px the menu spans the full width |
 | View as table | Ghost `Button` | Opens the table below the chart |
 
-After "Copy code" the button reads "Copied" for 2 seconds and the change is
-announced.
+**Embeds are on hold.** The [X data rules](../architecture.md#x-data-rules) keep both
+embeds off the public site. Do not show an Embed button, a disabled one or a
+"coming soon" note there. The two designs below are for builds where they are
+switched on.
 
 ### Social image: [`social.html`](./mockups/social.html)
 
@@ -490,12 +498,15 @@ solid background, so it stays readable on any page. Page-sized marks. An SVG in 
 text. Write literal colours, not CSS variables. Include `role="img"`, a label and a
 `<title>`. The files in `mockups/assets/embed-*.svg` are examples of the output.
 
-The copied code links to the full chart and uses `<picture>` for both themes. Use
-the site's real address; `example.com` in the mockup is a placeholder.
+Where this embed is switched on, an outline **Embed** button follows "Share to X". It
+opens a `Dialog` (a `Sheet` from the bottom under 640px) with a preview, the code
+and "Copy code", which reads "Copied" for 2 seconds. The code links to the full
+chart and uses `<picture>` for both themes. Use the site's real address;
+`example.com` in the mockup is a placeholder.
 
-### Website embed: [`iframe.html`](./mockups/iframe.html)
+### Iframe: [`iframe.html`](./mockups/iframe.html)
 
-Fills its frame, from 280x280 up; the suggested height is 400px. It keeps the
+Sample data only, for local use. No interface offers its code. Fills its frame, from 280x280 up; the suggested height is 400px. It keeps the
 tooltip, touch and keyboard reading. It has no search, controls, zoom or legend
 toggles. Line keys sit above, the data key and last reading below, and "Open in
 Follower History" at the bottom right opens a new tab. It follows
