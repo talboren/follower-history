@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chart, two accounts</title>
+<link rel="icon" href="../favicon.svg"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&family=Geist+Mono:wght@400..500&display=swap">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/mock.css"></head><body>
+<script src="assets/chart.js"></script><script src="assets/app.js"></script><script>
+const A = pick("ada", "lin"), mode = q.get("mode") || "total", range = q.get("range") || "all";
+mount(`<h1 class="sr">Follower history for @sample_ada and @sample_lin</h1>${search(false)}<ul class="chips${A.length > 3 ? " many" : ""}">${A.map((a) => chip(a)).join("")}<li><button class="btn quiet">Clear all</button></li></ul>
+<div class="chart-head"><h2><span class="span num"></span> <span class="badge">Sample data</span></h2>${controls({ range, mode })}</div>
+<div class="plot"></div><div class="foot"></div>${actions}`, { accounts: A, mode, range, tip: q.get("tip") });
+</script></body></html>

@@ -1,0 +1,366 @@
+# Follower History design
+
+Follower History answers one question: how has this X account's follower count
+changed, and how does that compare with others? The chart is the answer, so it
+is the largest thing on every page and everything else stays quiet.
+
+- Tokens: [`tokens.css`](./tokens.css)
+- Mark and favicon: [`mark.svg`](./mark.svg), [`favicon.svg`](./favicon.svg)
+- Mockups: open any file in [`mockups/`](./mockups/) in a browser. Add
+  `?theme=dark` or `?theme=light` to fix the theme. Names and numbers in them
+  are invented and labelled as sample data.
+
+`mockups/assets/chart.js` is a working reference for the geometry described
+here, and its values match every case in `docs/qa/datasets`. What a number means is
+defined in [architecture.md](../architecture.md) and
+[mvp.md](../product/mvp.md); this page says how it looks. If they disagree, those
+win.
+
+## 1. Principles
+
+1. **Chart first.** No marketing section, sidebar or card sits above it.
+2. **Never draw a number we do not have.** No smoothing, no value inside a gap,
+   no invented starting point.
+3. **Colour belongs to data.** Controls are black, white and grey. The only other
+   colours are focus, warning and error.
+4. **One screen, shareable as it stands.** What you see is in the URL.
+5. **Plain words.** Sentence case, no exclamation marks, no hype.
+
+## 2. Identity
+
+**Name.** "Follower History": two words, both capitalised, in full. Do not
+shorten it to FH in the interface.
+
+**Mark.** Three points rising left to right, each larger than the last. Each
+point is one reading and the newest is the largest. It is one colour, always the
+text colour: never a data colour, a gradient or a container.
+
+**Wordmark.** Mark, 8px gap, then the name in Geist Sans 600, 16px,
+letter-spacing -0.02em. The mark is 18px beside 16px type (1.1 times the type
+size elsewhere). Keep clear space of one mark width around it. Use the mark
+alone only for the favicon and avatars.
+
+**Favicon.** `favicon.svg` follows the system theme. Also export a 180x180
+`apple-touch-icon.png`: the `#171717` mark, 96px, centred on white.
+
+**Affiliation.** The footer always says "Not affiliated with X Corp." Do not use
+the X or Twitter logo, or X blue as an interface colour.
+
+## 3. Foundations
+
+Import `tokens.css` once, before Tailwind's theme mapping. The names are
+shadcn/ui's, so components need no restyling:
+
+```css
+@import "tailwindcss";
+@import "../../../docs/design/tokens.css"; /* or copy the file into apps/web */
+@custom-variant dark (&:is(.dark *));
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --radius-sm: 4px;
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius-surface);
+}
+```
+
+**Theme.** Follow the system until the reader chooses, then store `light` or
+`dark` in `localStorage`. Set the class from a small inline script in `<head>`
+so the page never flashes.
+
+**Type.** Geist Sans for everything except chart axis labels and code, which use
+Geist Mono. Self-host with `@fontsource-variable/geist` and
+`@fontsource-variable/geist-mono`; make no request to a font CDN. Use tabular
+numerals wherever numbers can change in place.
+
+| Role | Size / line | Weight |
+| --- | --- | --- |
+| Page heading | 20/28, 24/32 from 640px, -0.02em | 450 |
+| Chart heading | 16/24 | 450 |
+| Input, first-point text | 16/24 | 400 |
+| Controls, chips | 14/20 | 500, values 400 |
+| Axis, chart key, footer | 12/16 | 400 |
+| First-point figure | 48/52, -0.04em | 600 |
+
+**Space.** 8px inside a group, 12px from search to chips, 16px from controls to
+plot, 24px from chart key to actions, 32px above the chart heading.
+
+**Shape.** 6px on controls, 8px on popovers and dialogs. Hairlines are 1px. Only
+floating things have a shadow.
+
+## 4. Page layout
+
+One column, 1080px maximum, 16px gutters on phones and 24px from 640px. The same
+order at every width:
+
+```text
+Header      wordmark                              Star   theme
+Search      [ @ username, username          Show history ]
+Try / chips suggestions on home, account chips on a chart page
+Heading     dates or accounts   Sample data   range  mode  calendar
+Chart       300px tall on phones, 420px from 640px
+Key         Observed  Estimated  No data  ...  Last reading
+Actions     Copy link  Share to X  Embed  Download  View as table
+Footer      license, affiliation, source
+```
+
+### Header
+
+56px tall, no border, not sticky. **Star** is a ghost `Button` with a 16px
+outline star and the word "Star", linking to the repository. If a real count is
+available and at least 10, add it after the word (`Star 1.2K`). Never show a
+placeholder, and never hold up rendering for it. The theme button is icon only,
+labelled "Switch theme".
+
+### Homepage: [`home.html`](./mockups/home.html)
+
+- Heading: "See and compare X follower counts over time". It is the only
+  introduction.
+- Search takes focus on load only on devices with a fine pointer, so phones do
+  not open the keyboard.
+- "Try" has three to five text links, from a config file. Offer only accounts with
+  at least two stored observations. With none, hide the row.
+- The example is a real, interactive chart from that same list, with its line
+  keys as the heading. It uses stored observations and shows their last date. If
+  few accounts qualify, show fewer. Only a fixture build shows sample accounts,
+  and then with the **Sample data** badge.
+- No Share actions here: there is nothing of the reader's to share yet.
+
+### Chart page: [`compare.html`](./mockups/compare.html)
+
+- The visible heading is replaced by a screen-reader-only `h1`: "Follower history
+  for @a and @b". Search moves up and its button becomes "Add".
+- Chips replace "Try" in the same position.
+- The chart heading is the date range on show, for example "10 Jan 2025 to 30 Dec
+  2026", or "First 719 days" when aligned.
+
+### Search field
+
+`InputGroup` with an `@` prefix, 44px tall at every width, with the button inside
+the outline. Accept pasted lists separated by commas, spaces or new lines, with
+or without `@`, and `x.com` or `twitter.com` profile links. After adding, clear the
+field and keep focus in it. For an account already shown, say "@name is already on
+the chart" under the field. Suggestions from `/api/search` open under the field in a `Command`
+list after 2 characters and a 150ms pause: avatar 20px, name, then `@username` in
+muted text. Enter submits what was typed unless a suggestion is highlighted.
+
+### Account chips
+
+The chips are the chart's legend. Each is one 48px outline group with two buttons:
+
+1. **Toggle**: line key, 28px round avatar, then two lines: display name (14/16,
+   500), and `@username` (12/16, muted) with the latest count (12/16, 500).
+   `aria-pressed` is true while the line is on the chart. Off: name struck through
+   and muted, key at 30%.
+2. **Remove**: 16px cross in a target 32px wide, 40px on phones, labelled "Remove
+   @username".
+
+If an avatar is missing or fails, show the first letter on `--muted`. Truncate the
+display name at 20 characters; never truncate a username. Isolate display names
+with `<bdi>`, since they may be right-to-left.
+
+Hovering or focusing a toggle fades the other lines to 20%. Toggling writes `hide`
+to the URL and rescales the axis. With every line hidden, the plot says "All
+accounts are hidden. Select one above to show it." "Clear all" appears from two
+accounts. Under 640px, four or more chips become one sideways-scrolling row, so
+ten accounts never push the chart off the screen.
+
+### Controls
+
+| Control | Component | Notes |
+| --- | --- | --- |
+| Range | `ToggleGroup type="single"` | 7D, 30D, 90D, 1Y, All. Full width on phones |
+| Mode | `Select` | Labels in the table below |
+| Custom dates | `Button` opening `Popover` with range `Calendar` | `Sheet` under 640px |
+| Reset zoom | Ghost `Button` | Only while a custom range is set |
+
+A custom range leaves every preset unselected. Every change updates the URL, and
+Back steps through them. Reversed or future dates are refused under the calendar:
+"Choose an end date after the start date" or "Choose dates up to today".
+
+| `mode` | Label | Y axis |
+| --- | --- | --- |
+| `total` | Total followers | see "Where the Y axis starts" |
+| `growth` | Net growth | signed, includes 0 |
+| `percent` | Percentage growth | signed, includes 0 |
+| `daily` | Daily change | signed, includes 0 |
+| `aligned` | Aligned at day 0 | net growth, signed, includes 0; X is "Day 0", 100, 200 |
+
+When an account cannot be drawn in the current view its chip stays, and the reason
+replaces the count:
+
+| Case | Chip text |
+| --- | --- |
+| No reading in the range | "No data in this range" |
+| One reading, any mode but Total | "Needs more history" |
+| Percentage growth from 0 | "Not available from 0" |
+
+If no account can be drawn, keep the axes' space and centre the same sentence in
+the plot.
+
+## 5. Chart
+
+Hand-drawn SVG is enough here, and lets `apps/web`, the social image and the
+README embed share one drawing function in `packages/core`. If a library is used
+instead, all three outputs must still match these rules.
+
+### Frame and axes
+
+- Horizontal gridlines only: 1px `--chart-grid`. Baseline and zero line: 1px
+  `--chart-axis`. No vertical axis line, border or background.
+- Y labels: left, 12px Geist Mono, `--chart-label`, 10px from the plot, about
+  5 steps (4 under 340px tall) on 1, 2, 2.5 or 5 times a power of ten. Compact
+  format: `950`, `12.5K`, `1.25M`; exact counts such as `12,512` go in tooltips. Never two equal
+  labels.
+- X labels: centred under 4px ticks. Months over 100 days, days below. January
+  shows the year instead of "Jan", and the first label carries the year if it is
+  not January. Drop a label rather than rotate or overlap it.
+- **Where the Y axis starts.** Totals start at 0 when the lowest visible value is
+  under half the highest. Otherwise the axis fits the data and the key adds "Axis
+  starts at 10,000". No log scale.
+- The X domain ends now, not at the last reading, so staleness is visible.
+
+### Lines and points
+
+- 2px, straight segments, round joins. No curves, fills or shadows.
+- Points have a 3px radius and a 1.5px background-colour ring. Draw them where
+  neighbours on both sides are at least 16px away. Always draw a point at both
+  ends of every unbroken run, at 2px radius if a neighbour is within 8px. Always
+  draw the newest one at 4.5px.
+- Direct labels: from 600px wide with up to four visible accounts, put
+  `@username` 10px right of each line's last point, 12px/500, in text colour with
+  a 3px background-colour outline. Push labels apart to at least 17px.
+
+### Ten account colours
+
+Each colour has a fixed point shape. Accounts take slots 1 to 10 in URL order, so
+slot 1 is always blue with a circle. On the page, removing or hiding an account
+does not repaint the others, and a new account takes the lowest free slot.
+Downloads use the colours on screen. A link carries only the order, so after a
+removal a reopened link, its social image and its embed number the slots afresh.
+
+| Slot | Shape | Light | Contrast on white | Dark | Contrast on black |
+| --- | --- | --- | --- | --- | --- |
+| 1 | circle | `#2867ff` | 4.7 | `#43a4fc` | 8.0 |
+| 2 | square | `#ff43a9` | 3.2 | `#cd187c` | 4.0 |
+| 3 | triangle up | `#00846a` | 4.7 | `#01da9a` | 11.5 |
+| 4 | diamond | `#ad5407` | 5.2 | `#a26100` | 4.3 |
+| 5 | triangle down | `#6519ce` | 8.1 | `#7e57f1` | 4.5 |
+| 6 | circle | `#9a9600` | 3.1 | `#eedc2d` | 14.9 |
+| 7 | square | `#0f9dd5` | 3.1 | `#9ddcfd` | 14.1 |
+| 8 | triangle up | `#8e0560` | 9.0 | `#bd84b1` | 7.1 |
+| 9 | diamond | `#00508c` | 8.3 | `#0574a5` | 4.1 |
+| 10 | triangle down | `#5e4507` | 9.0 | `#d19e03` | 8.6 |
+
+The set was found by search, not picked by eye. Every one of the 45 pairs, not
+only neighbours, was measured in OKLab (x100) with full protanopia and
+deuteranopia simulated: the closest pair is 10.0 apart in light and 10.2 in dark,
+against a target of 8. With typical vision the closest is 16.1 and 16.5, against
+15. Under tritanopia, which is much rarer, the closest is 6.9 and 6.5, below the
+target; the shapes, direct labels and tooltip carry identity there. Some colours
+are unusually dark or pale because that spread in lightness is what separates
+ten lines. Do not tune one alone.
+
+Series colour is for marks only. Text beside a mark uses a text colour.
+
+### Observed, estimated, no data
+
+| Data | Line | Point | Words |
+| --- | --- | --- | --- |
+| `observed` | 2px solid, account colour | filled | "Observed" |
+| `estimated` | 1.5px dotted, dash `2 5`, round caps, account colour | hollow, 1.5px outline | "Estimated" |
+| gap | 1px dashed `4 4`, neutral `--chart-gap` | none | "No data" |
+
+- A segment is dotted if either end is estimated. In every other mode, a value
+  worked out from an estimate is an estimate, so a line whose baseline was
+  estimated is dotted throughout.
+- Estimates keep the full account colour. Fading them would drop below 3:1.
+- **A gap** is one or more whole UTC days without a reading. The dashed join only
+  helps the eye follow one account between readings. It is grey because it is not
+  data, and it has no tooltip. Daily change leaves the space empty instead.
+- Sparse archive history therefore looks like separate points on a grey thread,
+  and daily tracking like a solid line. That contrast is intended.
+
+**Tracking started.** With one visible account: a 1px dotted vertical line in
+`--chart-event` at `trackingStartedAt`, labelled "Tracking started 3 Aug 2026" at
+the top, flipped to the left when it would not fit. With several: a 7px triangle
+on the baseline in each account's colour. Omit it when aligned.
+
+The key under the chart lists only the treatments in view, then the last reading.
+
+### Reading the chart
+
+- **Pointer:** a 1px crosshair snaps to the nearest reading. One tooltip lists
+  every visible account, highest first: line key, `@username`, exact value.
+  A second line says "Observed" or "Estimated", plus "web archive" for that source.
+  An account with no reading within 8px says "No data". Never interpolate. Dates
+  are UTC.
+- **Tooltip:** 184 to 260px wide, 10px 12px padding, 14px from the crosshair,
+  flipping sides at the edge, never outside the plot. It ignores the pointer.
+- **Touch:** press or drag sideways to read; vertical drags scroll the page. The
+  tooltip stays until the next tap elsewhere.
+- **Zoom:** drag across the plot with a mouse to select dates (minimum 12px,
+  `--chart-selection`). It snaps outwards to whole UTC days and sets a custom range. On touch, use
+  presets or custom dates. The wheel always scrolls the page.
+- **Keyboard:** the plot is one tab stop. Left and Right move one reading, Page Up
+  and Page Down ten, Home and End to the ends, Escape closes the tooltip.
+  Announce the tooltip text through a polite live region. Custom dates is the
+  keyboard route to zoom.
+- **Table:** "View as table" opens every visible reading as date, account,
+  followers, type and source, with source links, newest first. It is the text
+  alternative to the chart. The SVG's own label is one sentence: accounts, mode,
+  range and each latest count.
+
+### Motion
+
+On first load lines draw left to right once, over 480ms. Tooltips and dimming take
+120ms. Range and mode changes redraw at once: moving lines through values that
+were never recorded would be misleading. While new data loads, keep the old chart
+at 50% opacity. With reduced motion every duration is 0.
+
+## 6. The first point
+
+Mockup: [`first-point.html`](./mockups/first-point.html). A new account has one
+reading, and this is the first thing most people will see. Present the count as
+the result and the chart as something that has begun.
+
+- The number leads: line key and `@username`, the exact count at 48px, then
+  "First observation · no trend yet" (16/24, 500).
+- Below, muted: "Tracking since 30 Dec 2026." followed by one sentence about the
+  past, which depends on the search for earlier counts:
+
+  | Search | Sentence |
+  | --- | --- |
+  | Still running | "Looking for earlier counts." |
+  | Finished, nothing found | "No earlier counts were found." |
+  | Source unreachable | "We couldn't check for earlier counts. We'll try again later." |
+  | Not switched on | "Earlier counts are unknown." |
+
+- Show the count at once. When earlier counts arrive, replace this view with the
+  normal chart without moving search or chips.
+- Promise no schedule for the next reading.
+- The plot is shorter: 220px on phones, 260px from 640px. It shows one 6px point
+  with a 13px ring at 35% opacity, near the left of a 30-day axis, on the
+  "Tracking started" line. One Y label (the exact count), one X label (the
+  date), a baseline and no gridlines.
+- Hide range and mode: they have nothing to act on.
+- Actions: "Copy link", "Share to X", then "Compare with another account", which
+  focuses search.
+- One new account beside others with history uses the normal chart; it is simply a
+  point at the right with its label.
