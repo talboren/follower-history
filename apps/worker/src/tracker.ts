@@ -97,24 +97,37 @@ export class Tracker {
     ]);
 
     const changed = unknown.length > 0 || stale.length > 0;
-    const found = changed ? await this.store.byUsername(names) : before;
-    // A link made before a rename. Only when nobody holds the name now, as far as we know.
+    let found = changed ? await this.store.byUsername(names) : before;
+    const errorFor = (key: string) => unread.get(key) ?? unrefreshed.get(before.get(key)?.id ?? "");
+
+    // A refresh may have just shown that an account gave up this name. Ask who has it now.
+    const vacated = names.map(lower).filter((key) => !found.has(key) && !errorFor(key));
+    if (vacated.length > 0) {
+      for (const [key, error] of await this.readLive("lookup", vacated, client)) {
+        unread.set(key, error);
+      }
+      found = await this.store.byUsername(names);
+    }
+
+    // A link made before a rename leads to the renamed account, but only when X says that
+    // nobody has the name now. If it has an owner we cannot show, or we could not ask,
+    // another person's chart would be the wrong answer.
     const former = await this.store.byFormerUsername(
-      names.filter((name) => !found.has(name.toLowerCase())),
+      names.map(lower).filter((key) => !found.has(key) && errorFor(key)?.code === "not_found"),
     );
 
     const matches = new Map<string, { account: StoredAccount; requestedAs: string[] }>();
     for (const name of names) {
       const key = name.toLowerCase();
       const account = found.get(key) ?? former.get(key);
-      const error = unread.get(key) ?? unrefreshed.get(before.get(key)?.id ?? "");
+      const error = errorFor(key);
       if (!account) {
         report(name, error ?? cached("provider_unavailable"));
       } else if (account.status !== "active") {
         report(name, cached(account.status));
       } else {
         // Finding the account under its new name answers "no such name".
-        if (error && !(former.has(key) && error.code === "not_found")) report(name, error);
+        if (error && !former.has(key)) report(name, error);
         const match = matches.get(account.id);
         if (match) match.requestedAs.push(name);
         else matches.set(account.id, { account, requestedAs: [name] });
@@ -313,7 +326,7 @@ export class Tracker {
       }
     }
     for (const { username, code } of result.errors) {
-      if (blocked.has(username)) {
+      if (method === "refresh" && blocked.has(username)) {
         outcomes.set(username, cached("unavailable"));
         continue;
       }

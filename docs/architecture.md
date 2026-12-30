@@ -81,7 +81,9 @@ The page, social images, embeds, exports and tests all follow these.
    line, hidden if `hide` holds any name in its `requestedAs`: with `/old,new?hide=old`
    the line is hidden. Showing it again removes all its names from `hide`.
 7. **Names.** If an old username now belongs to someone else, show the current
-   owner. Never merge the two histories. `requestedAs` links a renamed account to
+   owner. Never merge the two histories. An old name leads to the renamed account
+   only when X says nobody has the name now. If its owner cannot be shown, or X could
+   not be asked, show only the error. `requestedAs` links a renamed account to
    the name in the URL.
 8. **Failures.** An account with stored data appears in `accounts`, and the reason
    it could not be refreshed in `errors`. The page shows both. The exception is an
