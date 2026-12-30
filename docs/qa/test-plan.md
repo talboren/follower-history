@@ -170,17 +170,17 @@ Run locally with a provider that can be made to fail.
 | F1 | New account, no history | Count at once, "tracking since" date, no invented past |
 | F2 | Renamed, same id | One history under the new name; the old URL still finds it |
 | F3 | Old name now belongs to someone else | The two histories never merge; the current owner is shown (P) |
-| F4 | Suspended | Says so; stored history stays, dated, with nothing new added (P) |
-| F5 | Protected | Says so; counts still shown if X gives them |
-| F6 | Deleted or never existed | `not_found`; stored history can be removed on request |
+| F4 | Suspended | Says so; no name, avatar, count or line anywhere, including images and embeds. Stored data is deleted after a second read at least 24 hours later; if that read is normal, the history returns |
+| F5 | Protected | Says so; otherwise as F4, even though X still gives the count |
+| F6 | Deleted or never existed | `not_found`; if it was tracked, as F4 |
 | F7 | Rate limited, by X or by us | Says when to retry; stored data still shown |
 | F8 | Budget exhausted | No paid read; stored data with its age; a new account gets a clear message |
 | F9 | Timeout, 500, malformed or empty reply | `provider_unavailable`; no zero or null stored as a count; stored data shown |
 | F10 | Offline, or our API down | A message and a retry that works; the page stays usable |
 | F11 | Count falls sharply | Shown as read, not smoothed |
 
-After each, the stored observations are unchanged apart from genuine new reads,
-and messages show no internal details.
+After each, except the deletions in F4 to F6, the stored observations are unchanged
+apart from genuine new reads, and messages show no internal details.
 
 ## Honesty
 
