@@ -28,6 +28,41 @@ test("fits a small frame", async ({ page }) => {
   expect(size).toEqual([280, 280]);
 });
 
+test("the key gives the start of the axis as drawn, at any height", async ({ page }) => {
+  const account = (username: string) => ({
+    id: username,
+    username,
+    displayName: username,
+    avatarUrl: null,
+    status: "active" as const,
+    trackingStartedAt: "2026-01-01T12:00:00.000Z",
+    lastObservedAt: "2026-01-06T12:00:00.000Z",
+  });
+  const observations = (followers: number) =>
+    [5, 6].map((day) => ({
+      at: `2026-01-0${day}T12:00:00.000Z`,
+      followers,
+      kind: "observed" as const,
+      source: "fixture",
+    }));
+  await mockHistory(page, {
+    accounts: [
+      { account: account("smaller"), observations: observations(949) },
+      { account: account("larger"), observations: observations(1361) },
+    ],
+  });
+  await page.goto("/embed/smaller,larger");
+  for (const [height, start] of [
+    [360, "800"],
+    [700, "900"],
+    [360, "800"],
+  ] as const) {
+    await page.setViewportSize({ width: 390, height });
+    await expect(plot(page).locator(".drawing-area text").first()).toHaveText(start);
+    await expect(page.locator(".key")).toContainText(`Axis starts at ${start}`);
+  }
+});
+
 test("never shows real counts", async ({ page }) => {
   const at = new Date().toISOString();
   const account = {
