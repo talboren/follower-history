@@ -55,14 +55,11 @@ function compute(readings, { range, mode }, now) {
 
 function gaps(readings) {
   const pairs = readings.slice(1).map((r, i) => [readings[i].at, r.at]);
-  return pairs.filter(
-    ([a, b]) => dayNumber(dayOf(b)) - dayNumber(dayOf(a)) > 1,
-  );
+  return pairs.filter(([a, b]) => dayNumber(dayOf(b)) - dayNumber(dayOf(a)) > 1);
 }
 
 const same = (a, b) =>
-  a === b ||
-  (typeof a === "number" && typeof b === "number" && Math.abs(a - b) < 1e-9);
+  a === b || (typeof a === "number" && typeof b === "number" && Math.abs(a - b) < 1e-9);
 
 const folder = new URL("./", import.meta.url);
 let cases = 0;
@@ -98,10 +95,7 @@ for (const file of readdirSync(folder).sort()) {
         );
       }
       const expectedGaps = test.gaps?.[account.username];
-      if (
-        test.gaps &&
-        JSON.stringify(gaps(observations)) !== JSON.stringify(expectedGaps)
-      ) {
+      if (test.gaps && JSON.stringify(gaps(observations)) !== JSON.stringify(expectedGaps)) {
         fail(`${name} ${account.username}: gaps differ`);
       }
     }

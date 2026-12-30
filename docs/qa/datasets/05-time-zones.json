@@ -109,10 +109,7 @@
       },
       "mode": "total",
       "expected": {
-        "qa_midnight": [
-          ["2026-01-02T00:00:00.000Z", 103],
-          ["2026-01-02T23:30:00.000Z", 110]
-        ],
+        "qa_midnight": [["2026-01-02T00:00:00.000Z", 103], ["2026-01-02T23:30:00.000Z", 110]],
         "qa_dst": []
       },
       "working": "A one-day custom range is the whole UTC day: midnight in, the millisecond before out, 00:30 next day out."
@@ -124,10 +121,7 @@
       },
       "mode": "growth",
       "expected": {
-        "qa_midnight": [
-          ["2026-01-02T00:00:00.000Z", 0],
-          ["2026-01-02T23:30:00.000Z", 7]
-        ],
+        "qa_midnight": [["2026-01-02T00:00:00.000Z", 0], ["2026-01-02T23:30:00.000Z", 7]],
         "qa_dst": []
       },
       "working": "110-103. The baseline is the first reading inside the range."
