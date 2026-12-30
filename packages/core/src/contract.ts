@@ -33,6 +33,17 @@ export interface Account {
   lastObservedAt: string | null;
 }
 
+/**
+ * The search for counts from before we started tracking.
+ * - `pending`: still looking, or queued.
+ * - `done`: finished. No backfilled observations means none were found.
+ * - `unavailable`: the source could not be reached. It will be tried again.
+ *   Observations already found are still returned.
+ * - `unsupported`: no backfill source is switched on, so nothing was searched.
+ *   Never show this as "none found".
+ */
+export type BackfillStatus = "pending" | "done" | "unavailable" | "unsupported";
+
 export interface AccountHistory {
   account: Account;
   /**
@@ -42,6 +53,7 @@ export interface AccountHistory {
   requestedAs: string[];
   /** Ascending by `at`. Gaps are left as gaps. */
   observations: Observation[];
+  backfill: BackfillStatus;
 }
 
 export type ErrorCode =
@@ -49,6 +61,7 @@ export type ErrorCode =
   | "too_many_accounts"
   | "not_found"
   | "suspended"
+  | "protected"
   | "rate_limited"
   | "provider_unavailable"
   | "budget_exhausted";
@@ -63,7 +76,9 @@ export interface AccountError {
 /**
  * GET /api/history?accounts=talboren,shaharglazner
  * One failing account does not fail the others: it is listed in `errors`.
- * If we hold stored data for it, it is listed in `accounts` as well.
+ * If we hold stored data for it, it is listed in `accounts` as well, except when
+ * the code is `suspended`, `protected` or `not_found`: that data is withdrawn.
+ * See "X data rules" in docs/architecture.md.
  */
 export interface HistoryResponse {
   accounts: AccountHistory[];

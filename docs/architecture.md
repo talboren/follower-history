@@ -67,11 +67,41 @@ The page, social images, embeds, exports and tests all follow these.
    owner. Never merge the two histories. `requestedAs` links a renamed account to
    the name in the URL.
 8. **Failures.** An account with stored data appears in `accounts`, and the reason
-   it could not be refreshed in `errors`. The page shows both.
+   it could not be refreshed in `errors`. The page shows both. The exception is an
+   account that is suspended, protected or deleted: see X data rules, 1.
 9. **Bad URLs.** Draw the valid accounts and name the invalid ones, including any
    past the tenth. A bad range or mode uses the default. `from` and `to` win over
    `range`, but only when both are real dates in order; otherwise they are ignored.
    Names in `hide` that are not in the chart are ignored.
+
+## X data rules
+
+Our reading of X's [developer policy](https://docs.x.com/developer-terms/policy)
+and [agreement](https://docs.x.com/developer-terms/agreement) on 30 December 2026.
+Neither names follower counts, but the agreement counts profile information and
+anything derived from it as X Content. Where the text is unclear we take the
+cautious reading. This is not legal advice.
+
+1. **Suspended, protected and deleted accounts are withdrawn.** As soon as X
+   reports one of these states for a tracked id, stop showing its name, avatar and
+   counts everywhere: page, API, search, social images, embeds and exports. It
+   appears only in `errors`.
+2. **Then the stored data is deleted.** Delete it, including backfilled counts,
+   once a second read by id at least 24 hours later gives any of these states. If
+   that read is normal, show the history again. An outage, a rate limit, a spent
+   budget or an unclear answer is never treated as one of these states.
+   After deletion, an account that returns starts a new history.
+3. **Removal requests** from the account owner or X are completed within 24 hours.
+   Keep only the user id, so that the account is not tracked again. The public site
+   needs a visible way to ask before it launches.
+4. **Caches** of the API, images and embeds last at most 24 hours.
+5. **Backfill from web archives is off by default** and stays off on the public
+   site until a maintainer accepts the risk: the policy asks for consent before
+   republishing content obtained outside X's own tools. Private testing is fine.
+6. **No public API.** `/api` serves our own page: no cross-origin access, no
+   documentation as a public API, and rate limited. CSV is made in the browser from
+   the chart on screen. There is no bulk export.
+7. **No real account data in the repository.** Fixtures are invented.
 
 ## Local test controls
 
