@@ -91,6 +91,13 @@ describe("renderChart", () => {
     expect(svg).toContain(
       "Dotted lines and hollow points are estimates; grey dashes have no data; last reading 30 Dec 2026",
     );
+    // Daily change draws no dashes.
+    const daily = renderChartSvg(
+      buildChart(response([mixed]), { ...view, mode: "daily" }, NOW),
+      options,
+    );
+    expect(daily).toContain("empty stretches have no data");
+    expect(daily).not.toContain("grey dashes");
   });
 
   it("does not present a single reading as zero growth", () => {

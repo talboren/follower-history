@@ -526,7 +526,11 @@ function drawFrame(
   const key = chartKey(model);
   const notes: string[] = [];
   if (key.estimated) notes.push("dotted lines and hollow points are estimates");
-  if (key.gaps) notes.push("grey dashes have no data");
+  if (key.gaps) {
+    notes.push(
+      model.mode === "daily" ? "empty stretches have no data" : "grey dashes have no data",
+    );
+  }
   if (key.lastReading !== null) notes.push(`last reading ${formatDate(key.lastReading)}`);
   const note = notes.join("; ").replace(/^./, (letter) => letter.toUpperCase());
   const creditWidth = credit ? textWidth(credit, size) + size * 2 : 0;
