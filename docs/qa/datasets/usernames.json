@@ -1,0 +1,188 @@
+{
+  "description": "One account typed into the search box. `username: null` means rejected with a message and no request sent. `proposed` cases go beyond the brief.",
+  "required": [
+    {
+      "input": "talboren",
+      "username": "talboren"
+    },
+    {
+      "input": "@talboren",
+      "username": "talboren"
+    },
+    {
+      "input": "https://x.com/talboren",
+      "username": "talboren"
+    },
+    {
+      "input": "https://twitter.com/talboren",
+      "username": "talboren"
+    },
+    {
+      "input": "  talboren  ",
+      "username": "talboren"
+    },
+    {
+      "input": "TalBoren",
+      "username": "TalBoren"
+    },
+    {
+      "input": "a",
+      "username": "a"
+    },
+    {
+      "input": "_",
+      "username": "_"
+    },
+    {
+      "input": "user_name_12345",
+      "username": "user_name_12345"
+    },
+    {
+      "input": "12345",
+      "username": "12345"
+    },
+    {
+      "input": "api",
+      "username": "api"
+    },
+    {
+      "input": "",
+      "username": null,
+      "why": "empty"
+    },
+    {
+      "input": "   ",
+      "username": null,
+      "why": "only spaces"
+    },
+    {
+      "input": "@",
+      "username": null,
+      "why": "no name"
+    },
+    {
+      "input": "user_name_123456",
+      "username": null,
+      "why": "16 characters"
+    },
+    {
+      "input": "tal boren",
+      "username": null,
+      "why": "space inside"
+    },
+    {
+      "input": "tal-boren",
+      "username": null,
+      "why": "hyphen"
+    },
+    {
+      "input": "tal.boren",
+      "username": null,
+      "why": "dot"
+    },
+    {
+      "input": "טל",
+      "username": null,
+      "why": "not ASCII"
+    },
+    {
+      "input": "tаlboren",
+      "username": null,
+      "why": "the first a is Cyrillic"
+    },
+    {
+      "input": "@@talboren",
+      "username": null,
+      "why": "two @"
+    },
+    {
+      "input": "https://x.com/",
+      "username": null,
+      "why": "no name"
+    },
+    {
+      "input": "https://example.com/talboren",
+      "username": null,
+      "why": "another site"
+    },
+    {
+      "input": "https://x.com.example.com/talboren",
+      "username": null,
+      "why": "lookalike host"
+    },
+    {
+      "input": "https://x.com@example.com/talboren",
+      "username": null,
+      "why": "the host is example.com"
+    },
+    {
+      "input": "https://notx.com/talboren",
+      "username": null,
+      "why": "lookalike host"
+    },
+    {
+      "input": "javascript:alert(1)",
+      "username": null,
+      "why": "script URL"
+    },
+    {
+      "input": "<img src=x onerror=alert(1)>",
+      "username": null,
+      "why": "markup"
+    },
+    {
+      "input": "../../api/history",
+      "username": null,
+      "why": "path"
+    }
+  ],
+  "proposed": [
+    {
+      "input": "http://x.com/talboren",
+      "username": "talboren"
+    },
+    {
+      "input": "x.com/talboren",
+      "username": "talboren"
+    },
+    {
+      "input": "https://www.x.com/talboren",
+      "username": "talboren"
+    },
+    {
+      "input": "https://mobile.twitter.com/talboren",
+      "username": "talboren"
+    },
+    {
+      "input": "https://x.com/@talboren",
+      "username": "talboren"
+    },
+    {
+      "input": "https://x.com/talboren/",
+      "username": "talboren"
+    },
+    {
+      "input": "https://x.com/talboren?s=21",
+      "username": "talboren"
+    },
+    {
+      "input": "https://x.com/talboren/status/1234567890",
+      "username": "talboren"
+    },
+    {
+      "input": "https://x.com/home",
+      "username": null,
+      "why": "an X page"
+    },
+    {
+      "input": "https://x.com/search?q=talboren",
+      "username": null,
+      "why": "an X page"
+    },
+    {
+      "input": "https://x.com/i/lists/123",
+      "username": null,
+      "why": "an X page"
+    }
+  ]
+}

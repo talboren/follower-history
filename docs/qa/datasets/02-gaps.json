@@ -1,0 +1,154 @@
+{
+  "description": "Days with no reading. Nothing may be filled in, averaged or spread across them.",
+  "now": "2026-01-07T18:00:00.000Z",
+  "accounts": [
+    {
+      "account": {
+        "id": "9000000000000000003",
+        "username": "qa_gap",
+        "displayName": "qa_gap",
+        "avatarUrl": null,
+        "status": "active",
+        "trackingStartedAt": "2026-01-01T12:00:00.000Z",
+        "lastObservedAt": "2026-01-07T12:00:00.000Z"
+      },
+      "observations": [
+        {
+          "at": "2026-01-01T12:00:00.000Z",
+          "followers": 100,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-02T12:00:00.000Z",
+          "followers": 110,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-06T12:00:00.000Z",
+          "followers": 150,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-07T12:00:00.000Z",
+          "followers": 153,
+          "kind": "observed",
+          "source": "fixture"
+        }
+      ]
+    },
+    {
+      "account": {
+        "id": "9000000000000000004",
+        "username": "qa_near_gap",
+        "displayName": "qa_near_gap",
+        "avatarUrl": null,
+        "status": "active",
+        "trackingStartedAt": "2026-01-01T00:05:00.000Z",
+        "lastObservedAt": "2026-01-04T00:05:00.000Z"
+      },
+      "observations": [
+        {
+          "at": "2026-01-01T00:05:00.000Z",
+          "followers": 10,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-02T23:55:00.000Z",
+          "followers": 12,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-04T00:05:00.000Z",
+          "followers": 15,
+          "kind": "observed",
+          "source": "fixture"
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "range": "all",
+      "mode": "total",
+      "gaps": {
+        "qa_gap": [["2026-01-02T12:00:00.000Z", "2026-01-06T12:00:00.000Z"]],
+        "qa_near_gap": [
+          ["2026-01-02T23:55:00.000Z", "2026-01-04T00:05:00.000Z"]
+        ]
+      },
+      "expected": {
+        "qa_gap": [
+          ["2026-01-01T12:00:00.000Z", 100],
+          ["2026-01-02T12:00:00.000Z", 110],
+          ["2026-01-06T12:00:00.000Z", 150],
+          ["2026-01-07T12:00:00.000Z", 153]
+        ],
+        "qa_near_gap": [
+          ["2026-01-01T00:05:00.000Z", 10],
+          ["2026-01-02T23:55:00.000Z", 12],
+          ["2026-01-04T00:05:00.000Z", 15]
+        ]
+      },
+      "working": "qa_gap misses 3, 4 and 5 January. qa_near_gap: 47h50m from 1 to 2 January misses no UTC day; 24h10m from 2 to 4 January misses the 3rd."
+    },
+    {
+      "range": "all",
+      "mode": "growth",
+      "expected": {
+        "qa_gap": [
+          ["2026-01-01T12:00:00.000Z", 0],
+          ["2026-01-02T12:00:00.000Z", 10],
+          ["2026-01-06T12:00:00.000Z", 50],
+          ["2026-01-07T12:00:00.000Z", 53]
+        ],
+        "qa_near_gap": [
+          ["2026-01-01T00:05:00.000Z", 0],
+          ["2026-01-02T23:55:00.000Z", 2],
+          ["2026-01-04T00:05:00.000Z", 5]
+        ]
+      },
+      "working": "Subtract 100; subtract 10. Growth across a gap is still true at the reading after it."
+    },
+    {
+      "range": "all",
+      "mode": "percent",
+      "expected": {
+        "qa_gap": [
+          ["2026-01-01T12:00:00.000Z", 0],
+          ["2026-01-02T12:00:00.000Z", 10],
+          ["2026-01-06T12:00:00.000Z", 50],
+          ["2026-01-07T12:00:00.000Z", 53]
+        ],
+        "qa_near_gap": [
+          ["2026-01-01T00:05:00.000Z", 0],
+          ["2026-01-02T23:55:00.000Z", 20],
+          ["2026-01-04T00:05:00.000Z", 50]
+        ]
+      },
+      "working": "Out of 100, so the same numbers as growth. 2/10 = 20%, 5/10 = 50%."
+    },
+    {
+      "range": "all",
+      "mode": "daily",
+      "expected": {
+        "qa_gap": [["2026-01-02", 10], ["2026-01-07", 3]],
+        "qa_near_gap": [["2026-01-02", 2]]
+      },
+      "working": "No value on 6 January: +40 is four days of change, and +10 a day would be invented. Likewise none for qa_near_gap on the 4th."
+    },
+    {
+      "range": "all",
+      "mode": "aligned",
+      "expected": {
+        "qa_gap": [[0, 0], [1, 10], [5, 50], [6, 53]],
+        "qa_near_gap": [[0, 0], [1.9930555555555556, 2], [3, 5]]
+      },
+      "working": "Missing days still take up space on the axis. 47h50m is 2870/1440 days."
+    }
+  ]
+}

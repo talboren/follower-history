@@ -1,0 +1,162 @@
+{
+  "description": "One reading a day, two accounts, the second starting two days later. The plain case.",
+  "now": "2026-01-05T18:00:00.000Z",
+  "accounts": [
+    {
+      "account": {
+        "id": "9000000000000000001",
+        "username": "qa_alpha",
+        "displayName": "qa_alpha",
+        "avatarUrl": null,
+        "status": "active",
+        "trackingStartedAt": "2026-01-01T12:00:00.000Z",
+        "lastObservedAt": "2026-01-05T12:00:00.000Z"
+      },
+      "observations": [
+        {
+          "at": "2026-01-01T12:00:00.000Z",
+          "followers": 1000,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-02T12:00:00.000Z",
+          "followers": 1010,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-03T12:00:00.000Z",
+          "followers": 1005,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-04T12:00:00.000Z",
+          "followers": 1005,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-05T12:00:00.000Z",
+          "followers": 1050,
+          "kind": "observed",
+          "source": "fixture"
+        }
+      ]
+    },
+    {
+      "account": {
+        "id": "9000000000000000002",
+        "username": "qa_beta",
+        "displayName": "qa_beta",
+        "avatarUrl": null,
+        "status": "active",
+        "trackingStartedAt": "2026-01-03T12:00:00.000Z",
+        "lastObservedAt": "2026-01-05T12:00:00.000Z"
+      },
+      "observations": [
+        {
+          "at": "2026-01-03T12:00:00.000Z",
+          "followers": 200,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-04T12:00:00.000Z",
+          "followers": 220,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-05T12:00:00.000Z",
+          "followers": 210,
+          "kind": "observed",
+          "source": "fixture"
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "range": "all",
+      "mode": "total",
+      "expected": {
+        "qa_alpha": [
+          ["2026-01-01T12:00:00.000Z", 1000],
+          ["2026-01-02T12:00:00.000Z", 1010],
+          ["2026-01-03T12:00:00.000Z", 1005],
+          ["2026-01-04T12:00:00.000Z", 1005],
+          ["2026-01-05T12:00:00.000Z", 1050]
+        ],
+        "qa_beta": [
+          ["2026-01-03T12:00:00.000Z", 200],
+          ["2026-01-04T12:00:00.000Z", 220],
+          ["2026-01-05T12:00:00.000Z", 210]
+        ]
+      },
+      "working": "The readings themselves. qa_beta has nothing on 1 and 2 January: not zero."
+    },
+    {
+      "range": "all",
+      "mode": "growth",
+      "expected": {
+        "qa_alpha": [
+          ["2026-01-01T12:00:00.000Z", 0],
+          ["2026-01-02T12:00:00.000Z", 10],
+          ["2026-01-03T12:00:00.000Z", 5],
+          ["2026-01-04T12:00:00.000Z", 5],
+          ["2026-01-05T12:00:00.000Z", 50]
+        ],
+        "qa_beta": [
+          ["2026-01-03T12:00:00.000Z", 0],
+          ["2026-01-04T12:00:00.000Z", 20],
+          ["2026-01-05T12:00:00.000Z", 10]
+        ]
+      },
+      "working": "Subtract 1000 from qa_alpha and 200 from qa_beta."
+    },
+    {
+      "range": "all",
+      "mode": "percent",
+      "expected": {
+        "qa_alpha": [
+          ["2026-01-01T12:00:00.000Z", 0],
+          ["2026-01-02T12:00:00.000Z", 1],
+          ["2026-01-03T12:00:00.000Z", 0.5],
+          ["2026-01-04T12:00:00.000Z", 0.5],
+          ["2026-01-05T12:00:00.000Z", 5]
+        ],
+        "qa_beta": [
+          ["2026-01-03T12:00:00.000Z", 0],
+          ["2026-01-04T12:00:00.000Z", 10],
+          ["2026-01-05T12:00:00.000Z", 5]
+        ]
+      },
+      "working": "10/1000 = 1%, 5/1000 = 0.5%, 50/1000 = 5%. 20/200 = 10%, 10/200 = 5%."
+    },
+    {
+      "range": "all",
+      "mode": "daily",
+      "expected": {
+        "qa_alpha": [
+          ["2026-01-02", 10],
+          ["2026-01-03", -5],
+          ["2026-01-04", 0],
+          ["2026-01-05", 45]
+        ],
+        "qa_beta": [["2026-01-04", 20], ["2026-01-05", -10]]
+      },
+      "working": "1010-1000, 1005-1010, 1005-1005, 1050-1005. 220-200, 210-220. The measured zero on 4 January is a value, unlike a missing day."
+    },
+    {
+      "range": "all",
+      "mode": "aligned",
+      "expected": {
+        "qa_alpha": [[0, 0], [1, 10], [2, 5], [3, 5], [4, 50]],
+        "qa_beta": [[0, 0], [1, 20], [2, 10]]
+      },
+      "working": "Growth against days since each account's own first reading. qa_beta's 3 January is its day 0."
+    }
+  ]
+}

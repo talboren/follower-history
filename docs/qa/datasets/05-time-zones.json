@@ -1,0 +1,148 @@
+{
+  "description": "Several readings a day either side of midnight UTC, and readings across a daylight-saving change. Run in UTC, America/New_York and Pacific/Auckland: the results must be identical.",
+  "now": "2026-03-09T12:00:00.000Z",
+  "accounts": [
+    {
+      "account": {
+        "id": "9000000000000000010",
+        "username": "qa_midnight",
+        "displayName": "qa_midnight",
+        "avatarUrl": null,
+        "status": "active",
+        "trackingStartedAt": "2026-01-01T23:59:59.999Z",
+        "lastObservedAt": "2026-01-03T12:00:00.000Z"
+      },
+      "observations": [
+        {
+          "at": "2026-01-01T23:59:59.999Z",
+          "followers": 100,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-02T00:00:00.000Z",
+          "followers": 103,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-02T23:30:00.000Z",
+          "followers": 110,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-03T00:30:00.000Z",
+          "followers": 111,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-01-03T12:00:00.000Z",
+          "followers": 108,
+          "kind": "observed",
+          "source": "fixture"
+        }
+      ]
+    },
+    {
+      "account": {
+        "id": "9000000000000000011",
+        "username": "qa_dst",
+        "displayName": "qa_dst",
+        "avatarUrl": null,
+        "status": "active",
+        "trackingStartedAt": "2026-03-07T06:30:00.000Z",
+        "lastObservedAt": "2026-03-09T06:30:00.000Z"
+      },
+      "observations": [
+        {
+          "at": "2026-03-07T06:30:00.000Z",
+          "followers": 500,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-03-08T06:30:00.000Z",
+          "followers": 507,
+          "kind": "observed",
+          "source": "fixture"
+        },
+        {
+          "at": "2026-03-09T06:30:00.000Z",
+          "followers": 511,
+          "kind": "observed",
+          "source": "fixture"
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "range": "all",
+      "mode": "daily",
+      "expected": {
+        "qa_midnight": [["2026-01-02", 10], ["2026-01-03", -2]],
+        "qa_dst": [["2026-03-08", 7], ["2026-03-09", 4]]
+      },
+      "working": "The last reading of each UTC day is 100, 110, 108: +10, -2. Browser-local days would give +8 and -3 in both New York (103, 111, 108) and Auckland (103, 111, 108). qa_dst: 507-500, 511-507."
+    },
+    {
+      "range": "all",
+      "mode": "aligned",
+      "expected": {
+        "qa_midnight": [
+          [0, 0],
+          [1.1574074074074074e-8, 3],
+          [0.9791666782407408, 10],
+          [1.0208333449074074, 11],
+          [1.5000000115740741, 8]
+        ],
+        "qa_dst": [[0, 0], [1, 7], [2, 11]]
+      },
+      "working": "Elapsed time in 24-hour days. qa_midnight's day 0 is one millisecond before midnight: then 1 ms, 23h30m, 24h30m and 36h after midnight. The clocks change in New York on 8 March; it must not become 0.958 days."
+    },
+    {
+      "range": {
+        "from": "2026-01-02",
+        "to": "2026-01-02"
+      },
+      "mode": "total",
+      "expected": {
+        "qa_midnight": [
+          ["2026-01-02T00:00:00.000Z", 103],
+          ["2026-01-02T23:30:00.000Z", 110]
+        ],
+        "qa_dst": []
+      },
+      "working": "A one-day custom range is the whole UTC day: midnight in, the millisecond before out, 00:30 next day out."
+    },
+    {
+      "range": {
+        "from": "2026-01-02",
+        "to": "2026-01-02"
+      },
+      "mode": "growth",
+      "expected": {
+        "qa_midnight": [
+          ["2026-01-02T00:00:00.000Z", 0],
+          ["2026-01-02T23:30:00.000Z", 7]
+        ],
+        "qa_dst": []
+      },
+      "working": "110-103. The baseline is the first reading inside the range."
+    },
+    {
+      "range": {
+        "from": "2026-01-02",
+        "to": "2026-01-02"
+      },
+      "mode": "daily",
+      "expected": {
+        "qa_midnight": [["2026-01-02", 10]],
+        "qa_dst": []
+      },
+      "working": "110-100: the day before is known, so the first visible day has a change even though that reading is out of range."
+    }
+  ]
+}
