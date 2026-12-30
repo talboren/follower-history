@@ -1,0 +1,1014 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: grouped by component, not by specificity */
+@import "../../../docs/design/tokens.css";
+
+@font-face {
+  font-family: "Geist Variable";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("@fontsource-variable/geist/files/geist-latin-wght-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Geist Mono Variable";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2")
+    format("woff2");
+}
+
+/* Base */
+* {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font: var(--weight-body) var(--text-sm) / var(--leading-sm) var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+h3,
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+ul {
+  list-style: none;
+}
+a {
+  color: inherit;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.wrap {
+  width: 100%;
+  max-width: calc(var(--page-width) + 2 * var(--page-gutter));
+  margin: 0 auto;
+  padding-inline: var(--page-gutter);
+}
+.muted {
+  color: var(--muted-foreground);
+}
+.numbers {
+  font-variant-numeric: tabular-nums;
+}
+.icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: var(--control-height-touch);
+  padding: 0 var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  font-weight: var(--weight-label);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--duration-fast);
+}
+.btn:hover {
+  background: var(--accent);
+}
+.btn.primary {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.btn.primary:hover {
+  opacity: 0.88;
+}
+.btn.outline {
+  border-color: var(--border);
+}
+.btn.link {
+  height: 44px;
+  margin: -12px -4px;
+  padding: 0 var(--space-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.btn.link:hover {
+  background: none;
+}
+.btn:disabled,
+.segments button:disabled,
+.select select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn.quiet {
+  color: var(--muted-foreground);
+}
+.btn.quiet:hover {
+  color: var(--foreground);
+}
+.btn.icon-only {
+  width: var(--control-height-touch);
+  padding: 0;
+}
+.btn.has-arrow::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin: -3px 2px 0;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg;
+}
+
+/* Header and footer */
+.site-head .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--header-height);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: var(--weight-strong);
+  line-height: 24px;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+.mark {
+  width: 18px;
+  height: 18px;
+}
+.tools {
+  display: flex;
+  gap: var(--space-1);
+  margin-right: -8px;
+}
+.site-foot {
+  padding: var(--space-4) 0 var(--space-8);
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+.links {
+  display: flex;
+  gap: 24px;
+}
+.site-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.site-foot .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  justify-content: space-between;
+}
+
+main {
+  /* Room for the example chart, so the footer does not jump when it arrives. */
+  min-height: 80vh;
+  padding-block: var(--space-6) var(--space-16);
+}
+h1:not(.sr-only) {
+  margin-bottom: var(--space-4);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-heading);
+  line-height: var(--leading-lg);
+  letter-spacing: var(--tracking-heading);
+  text-wrap: balance;
+}
+
+/* Search */
+.search-area {
+  display: block;
+  position: relative;
+}
+.search {
+  display: flex;
+  height: var(--control-height-touch);
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--background);
+}
+.search:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.search .at {
+  align-self: center;
+  padding: 0 2px 0 var(--space-3);
+  color: var(--muted-foreground);
+  font-size: var(--text-base);
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: var(--text-base);
+}
+.search input::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+.search .btn {
+  height: auto;
+  margin: 3px;
+  padding: 0 var(--space-4);
+  border-radius: 4px;
+}
+.message {
+  display: flex;
+  gap: 6px;
+  margin-top: var(--space-2);
+  color: var(--destructive);
+  overflow-wrap: anywhere;
+}
+.message .icon {
+  margin-top: 2px;
+}
+.suggestions {
+  position: absolute;
+  z-index: 4;
+  top: calc(var(--control-height-touch) + 6px);
+  right: 0;
+  left: 0;
+  padding: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  background: var(--popover);
+  box-shadow: var(--shadow-popover);
+}
+.suggestions [role="option"] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  border-radius: 4px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.suggestions [role="option"]:is(:hover, [aria-selected="true"]) {
+  background: var(--accent);
+}
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-label);
+  line-height: 1;
+}
+
+/* Homepage suggestions. Keeps its height while empty, so nothing jumps. */
+.try {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: 44px;
+  margin-top: var(--space-1);
+  column-gap: var(--space-4);
+}
+.try a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-decoration-color: var(--input);
+  text-underline-offset: 3px;
+}
+.try a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Account chips */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.chip {
+  display: flex;
+  max-width: 100%;
+  min-height: 48px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.chip button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.chip button:hover {
+  background: var(--accent);
+}
+.chip-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 4px 4px 4px 10px;
+  border-radius: 5px;
+}
+.chip-text {
+  display: grid;
+  min-width: 0;
+  line-height: 16px;
+  text-align: left;
+}
+.chip-name {
+  overflow: hidden;
+  font-weight: var(--weight-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chip-value {
+  display: flex;
+  /* A username is never cut off, so on a narrow phone the rest goes below it. */
+  flex-wrap: wrap;
+  column-gap: var(--space-2);
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.chip-value b {
+  color: var(--foreground);
+  font-weight: var(--weight-label);
+}
+.chip-remove {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  padding: 0;
+  border-radius: 5px;
+  color: var(--muted-foreground);
+}
+.chip-toggle[aria-pressed="false"] .chip-name {
+  color: var(--muted-foreground);
+  text-decoration: line-through;
+}
+.chip-toggle[aria-pressed="false"] .swatch {
+  opacity: 0.3;
+}
+.chip.empty .icon {
+  color: var(--warning);
+}
+.chip.empty .chip-remove .icon {
+  color: inherit;
+}
+.chip.empty {
+  border-style: dashed;
+  border-color: var(--input);
+}
+.swatch {
+  flex: none;
+}
+
+/* States */
+.notice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: var(--space-4);
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.notice .icon {
+  margin-top: 2px;
+  color: var(--warning);
+}
+.notice p {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.blank {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-6);
+  text-align: center;
+}
+.blank h2 {
+  font-size: 16px;
+  font-weight: var(--weight-heading);
+  line-height: 24px;
+}
+.blank p {
+  max-width: 44ch;
+  color: var(--muted-foreground);
+}
+.blank .btn {
+  margin-top: var(--space-3);
+}
+.skeleton {
+  flex: none;
+  border-radius: 4px;
+  background: var(--muted);
+  /* A quick answer never shows it. */
+  animation: appear var(--duration-fast) 200ms both;
+}
+.skeleton.round {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+.skeleton.heading {
+  width: 220px;
+  height: 16px;
+  margin-block: 4px;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.grid-line {
+  stroke: var(--chart-grid);
+}
+/* Out of the layout, so that it takes no space among the buttons while empty. */
+.toast-area {
+  position: fixed;
+  z-index: 6;
+  bottom: var(--space-6);
+  left: 50%;
+  translate: -50% 0;
+}
+.toast {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  background: var(--popover);
+  box-shadow: var(--shadow-popover);
+  white-space: nowrap;
+}
+
+/* Chart heading and controls */
+.chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-8);
+}
+.chart-head h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 16px;
+  font-weight: var(--weight-heading);
+  line-height: 24px;
+}
+.line-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.badge {
+  padding: 1px 6px;
+  border: 1px solid var(--input);
+  border-radius: 4px;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-label);
+  line-height: var(--leading-xs);
+  white-space: nowrap;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  width: 100%;
+}
+.segments {
+  display: flex;
+  flex: 1 0 100%;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.segments button {
+  flex: 1;
+  height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted-foreground);
+  font-weight: var(--weight-label);
+  cursor: pointer;
+}
+.segments button:hover {
+  color: var(--foreground);
+}
+.segments button[aria-checked="true"] {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.select {
+  position: relative;
+  display: flex;
+  flex: 1;
+}
+.select select {
+  width: 100%;
+  height: var(--control-height-touch);
+  padding: 0 32px 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  appearance: none;
+  background: none;
+  font-weight: var(--weight-label);
+}
+.select option {
+  background: var(--background);
+}
+.select .icon {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+/* Panels */
+.popover {
+  position: relative;
+}
+.panel {
+  position: absolute;
+  z-index: 4;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 220px;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  background: var(--popover);
+  box-shadow: var(--shadow-popover);
+}
+.dates {
+  display: grid;
+  gap: var(--space-3);
+}
+.dates label {
+  display: grid;
+  gap: var(--space-1);
+  font-weight: var(--weight-label);
+}
+.dates input {
+  height: var(--control-height-touch);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--background);
+  font-size: var(--text-base);
+}
+.dates .muted {
+  font-size: var(--text-xs);
+}
+.error {
+  color: var(--destructive);
+}
+.error:empty {
+  display: none;
+}
+.actions .panel {
+  right: auto;
+  bottom: calc(100% + 6px);
+  left: 0;
+  top: auto;
+  padding: var(--space-1);
+}
+.menu button {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font-weight: var(--weight-label);
+  cursor: pointer;
+}
+.menu button:hover {
+  background: var(--accent);
+}
+.menu .muted {
+  font-weight: var(--weight-body);
+}
+
+/* Chart */
+.plot {
+  position: relative;
+  height: var(--chart-height);
+  margin-top: var(--space-4);
+  /* Up and down scrolls the page, sideways reads the chart. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.plot:focus-visible {
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.drawing-area {
+  /* Until it is drawn again, an old chart may be wider than a turned phone. */
+  overflow: hidden;
+}
+.drawing-area svg {
+  display: block;
+}
+.plot [data-series] {
+  transition: opacity var(--duration-fast);
+}
+.plot .faded {
+  opacity: var(--chart-dimmed);
+}
+.plot-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  color: var(--muted-foreground);
+  text-align: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .plot.drawing [data-line="observed"] {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw var(--duration-draw) var(--ease-out) forwards;
+  }
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.crosshair {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.crosshair-line {
+  stroke: var(--chart-crosshair);
+}
+.selection {
+  fill: var(--chart-selection);
+}
+.tooltip {
+  position: absolute;
+  z-index: 2;
+  width: max-content;
+  min-width: 184px;
+  max-width: min(260px, 100%);
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  background: var(--popover);
+  box-shadow: var(--shadow-popover);
+  font-size: 13px;
+  line-height: 20px;
+  pointer-events: none;
+}
+.tooltip-date {
+  margin-bottom: 6px;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+.tooltip li {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  column-gap: 8px;
+}
+.tooltip li span {
+  overflow: hidden;
+  color: var(--muted-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tooltip b {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-label);
+}
+.tooltip small {
+  grid-column: 2 / 4;
+  margin: -2px 0 2px;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--space-4);
+  margin-top: var(--space-3);
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+.key:empty {
+  display: none;
+}
+.key span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+/* Actions */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin-top: var(--space-6);
+}
+.copy-field {
+  width: 100%;
+  height: var(--control-height-touch);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background: var(--background);
+  font-size: var(--text-base);
+}
+
+/* First point */
+.first {
+  margin-top: var(--space-8);
+  font-size: var(--text-base);
+  line-height: var(--leading-base);
+}
+.first-name {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.first-count {
+  font-size: var(--text-figure);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-figure);
+  letter-spacing: var(--tracking-figure);
+}
+.first-note {
+  margin-top: var(--space-2);
+  font-weight: var(--weight-label);
+}
+.first + .plot {
+  height: 220px;
+}
+
+/* Dialogs */
+dialog {
+  width: min(720px, calc(100vw - 2 * var(--page-gutter)));
+  max-height: calc(100dvh - 2 * var(--space-8));
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-surface);
+  background: var(--popover);
+  box-shadow: var(--shadow-popover);
+  color: var(--popover-foreground);
+}
+dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.dialog-head h2,
+.readings h2 {
+  font-size: 16px;
+  font-weight: var(--weight-heading);
+  line-height: 24px;
+}
+.code {
+  margin: 0;
+  padding: var(--space-3);
+  overflow: auto;
+  border-radius: var(--radius);
+  background: var(--muted);
+  font: var(--text-xs) / 18px var(--font-mono);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.embed-preview {
+  display: block;
+  width: 100%;
+}
+.dialog-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Table */
+.readings {
+  margin-top: var(--space-6);
+}
+.readings h2 {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+.readings .btn {
+  margin-top: var(--space-3);
+}
+.table {
+  max-height: 480px;
+  overflow: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+th {
+  position: sticky;
+  top: 0;
+  background: var(--background);
+  font-weight: var(--weight-label);
+}
+.number {
+  text-align: right;
+}
+
+@media (max-width: 639px) {
+  .actions {
+    position: relative;
+  }
+  .actions .popover {
+    position: static;
+  }
+  .actions .panel {
+    right: 0;
+    left: 0;
+  }
+  dialog {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    border-width: 1px 0 0;
+    border-radius: var(--radius-surface) var(--radius-surface) 0 0;
+  }
+  .chips.many {
+    flex-wrap: nowrap;
+    margin-inline: calc(-1 * var(--page-gutter));
+    padding: 3px var(--page-gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chips.many > li {
+    flex: none;
+  }
+  .chart-head .panel {
+    position: fixed;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    padding: var(--space-4) var(--page-gutter) calc(var(--space-6) + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: var(--radius-surface) var(--radius-surface) 0 0;
+  }
+}
+
+@media (min-width: 640px) {
+  main {
+    padding-top: var(--space-8);
+  }
+  h1:not(.sr-only) {
+    font-size: var(--text-xl);
+    line-height: var(--leading-xl);
+  }
+  .btn {
+    height: var(--control-height);
+  }
+  .site-foot a {
+    min-height: 24px;
+  }
+  .btn.icon-only {
+    width: var(--control-height);
+  }
+  .chip-remove {
+    width: 32px;
+  }
+  .try,
+  .try a {
+    min-height: 36px;
+  }
+  .controls {
+    width: auto;
+  }
+  .segments {
+    flex: none;
+  }
+  .segments button {
+    height: 30px;
+  }
+  .select {
+    flex: none;
+  }
+  .select select {
+    height: var(--control-height);
+  }
+  .menu button {
+    min-height: var(--control-height);
+  }
+  .first + .plot {
+    height: 260px;
+  }
+}
+
+/* A mouse can hit less than a finger can. */
+@media (min-width: 640px) and (pointer: coarse) {
+  .btn,
+  .select select,
+  .segments button,
+  .menu button {
+    height: var(--control-height-touch);
+  }
+  .btn.icon-only {
+    width: var(--control-height-touch);
+  }
+}
