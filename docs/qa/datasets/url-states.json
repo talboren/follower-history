@@ -1,5 +1,5 @@
 {
-  "description": "Addresses, the chart each one means, and the address the page should then show. `invalid` lists parts that need a message instead of being dropped silently.",
+  "description": "Addresses, the chart each one means, and the address the page should then show. `invalid` lists parts that need a message instead of being dropped silently. A state without `hidden` hides nothing. `proposed` cases are not settled by docs/architecture.md.",
   "required": [
     {
       "url": "/talboren",
@@ -105,9 +105,7 @@
         "mode": "total"
       },
       "canonical": "/a1,a2,a3,a4,a5,a6,a7,a8,a9,a10"
-    }
-  ],
-  "proposed": [
+    },
     {
       "url": "/a1,a2,a3,a4,a5,a6,a7,a8,a9,a10,a11",
       "state": {
@@ -126,15 +124,6 @@
         "mode": "total"
       },
       "canonical": "/a1,a2,a3,a4,a5,a6,a7,a8,a9,a10"
-    },
-    {
-      "url": "/talboren,,shaharglazner,",
-      "state": {
-        "usernames": ["talboren", "shaharglazner"],
-        "range": "all",
-        "mode": "total"
-      },
-      "canonical": "/talboren,shaharglazner"
     },
     {
       "url": "/talboren,tal-boren",
@@ -195,6 +184,151 @@
       "canonical": "/talboren?from=2026-01-01&to=2026-02-01"
     },
     {
+      "url": "/og",
+      "state": {
+        "usernames": ["og"],
+        "range": "all",
+        "mode": "total",
+        "hidden": []
+      },
+      "canonical": "/og"
+    },
+    {
+      "url": "/embed",
+      "state": {
+        "usernames": ["embed"],
+        "range": "all",
+        "mode": "total",
+        "hidden": []
+      },
+      "canonical": "/embed"
+    },
+    {
+      "url": "/talboren,shaharglazner?hide=shaharglazner",
+      "state": {
+        "usernames": ["talboren", "shaharglazner"],
+        "range": "all",
+        "mode": "total",
+        "hidden": ["shaharglazner"]
+      },
+      "canonical": "/talboren,shaharglazner?hide=shaharglazner"
+    },
+    {
+      "url": "/talboren,shaharglazner?hide=ShaharGlazner",
+      "state": {
+        "usernames": ["talboren", "shaharglazner"],
+        "range": "all",
+        "mode": "total",
+        "hidden": ["shaharglazner"]
+      },
+      "canonical": "/talboren,shaharglazner?hide=shaharglazner"
+    },
+    {
+      "url": "/talboren,shaharglazner?hide=talboren,shaharglazner",
+      "state": {
+        "usernames": ["talboren", "shaharglazner"],
+        "range": "all",
+        "mode": "total",
+        "hidden": ["talboren", "shaharglazner"]
+      },
+      "canonical": "/talboren,shaharglazner?hide=talboren,shaharglazner"
+    },
+    {
+      "url": "/talboren,shaharglazner?hide=talboren%2Cshaharglazner",
+      "state": {
+        "usernames": ["talboren", "shaharglazner"],
+        "range": "all",
+        "mode": "total",
+        "hidden": ["talboren", "shaharglazner"]
+      },
+      "canonical": "/talboren,shaharglazner?hide=talboren,shaharglazner"
+    },
+    {
+      "url": "/talboren,shaharglazner?hide=someone_else",
+      "state": {
+        "usernames": ["talboren", "shaharglazner"],
+        "range": "all",
+        "mode": "total",
+        "hidden": []
+      },
+      "canonical": "/talboren,shaharglazner"
+    },
+    {
+      "url": "/talboren,shaharglazner?hide=someone_else,talboren",
+      "state": {
+        "usernames": ["talboren", "shaharglazner"],
+        "range": "all",
+        "mode": "total",
+        "hidden": ["talboren"]
+      },
+      "canonical": "/talboren,shaharglazner?hide=talboren"
+    },
+    {
+      "url": "/talboren,shaharglazner?hide=tal-boren",
+      "state": {
+        "usernames": ["talboren", "shaharglazner"],
+        "range": "all",
+        "mode": "total",
+        "hidden": []
+      },
+      "canonical": "/talboren,shaharglazner"
+    },
+    {
+      "url": "/talboren,shaharglazner?hide=",
+      "state": {
+        "usernames": ["talboren", "shaharglazner"],
+        "range": "all",
+        "mode": "total",
+        "hidden": []
+      },
+      "canonical": "/talboren,shaharglazner"
+    },
+    {
+      "url": "/talboren,shaharglazner?hide=talboren&mode=growth&range=90d",
+      "state": {
+        "usernames": ["talboren", "shaharglazner"],
+        "range": "90d",
+        "mode": "growth",
+        "hidden": ["talboren"]
+      },
+      "canonical": "/talboren,shaharglazner?range=90d&mode=growth&hide=talboren"
+    },
+    {
+      "url": "/talboren,shaharglazner?hide=talboren&mode=daily&to=2026-02-01&from=2026-01-01",
+      "state": {
+        "usernames": ["talboren", "shaharglazner"],
+        "range": {
+          "from": "2026-01-01",
+          "to": "2026-02-01"
+        },
+        "mode": "daily",
+        "hidden": ["talboren"]
+      },
+      "canonical": "/talboren,shaharglazner?from=2026-01-01&to=2026-02-01&mode=daily&hide=talboren"
+    },
+    {
+      "url": "/a1,a2,a3,a4,a5,a6,a7,a8,a9,a10,a11?hide=a11",
+      "state": {
+        "usernames": ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10"],
+        "range": "all",
+        "mode": "total",
+        "hidden": []
+      },
+      "canonical": "/a1,a2,a3,a4,a5,a6,a7,a8,a9,a10",
+      "invalid": ["a11"]
+    }
+  ],
+  "proposed": [
+    {
+      "url": "/talboren,,shaharglazner,",
+      "state": {
+        "usernames": ["talboren", "shaharglazner"],
+        "range": "all",
+        "mode": "total"
+      },
+      "canonical": "/talboren,shaharglazner"
+    },
+    {
       "url": "/talboren?utm_source=x",
       "state": {
         "usernames": ["talboren"],
@@ -202,6 +336,16 @@
         "mode": "total"
       },
       "canonical": "/talboren"
+    },
+    {
+      "url": "/talboren,shaharglazner?hide=shaharglazner,talboren",
+      "state": {
+        "usernames": ["talboren", "shaharglazner"],
+        "range": "all",
+        "mode": "total",
+        "hidden": ["talboren", "shaharglazner"]
+      },
+      "canonical": "/talboren,shaharglazner?hide=talboren,shaharglazner"
     }
   ]
 }
