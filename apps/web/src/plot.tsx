@@ -41,13 +41,14 @@ const KEY_STEPS: Record<string, number> = {
 export function Plot({
   model,
   now,
-  emphasis,
+  emphasis = null,
   onZoom,
 }: {
   model: ChartModel;
   now: number;
-  emphasis: string | null;
-  onZoom: (range: { from: string; to: string }) => void;
+  emphasis?: string | null;
+  /** Without it, the chart can only be read. */
+  onZoom?: (range: { from: string; to: string }) => void;
 }) {
   const theme = useChartTheme();
   const helpId = useId();
@@ -116,7 +117,7 @@ export function Plot({
   }, [emphasis, chart]);
 
   const isAligned = model.mode === "aligned";
-  const canZoom = !isAligned && stops.length > 1;
+  const canZoom = onZoom !== undefined && !isAligned && stops.length > 1;
   const at = stop === null ? undefined : stops[stop];
   const layout = chart?.layout;
 
@@ -148,7 +149,7 @@ export function Plot({
     // Whole UTC days, snapping outwards, and never past today.
     const start = Math.min(fromX(layout, from), now);
     const end = Math.min(fromX(layout, to), now);
-    onZoom({ from: toDateString(start), to: toDateString(end) });
+    onZoom?.({ from: toDateString(start), to: toDateString(end) });
   }
 
   function onKeyDown(event: KeyboardEvent) {
@@ -227,7 +228,8 @@ export function Plot({
       onKeyDown={onKeyDown}
     >
       <p id={helpId} className="sr-only">
-        Use the left and right arrow keys to read points. View as table lists them all.
+        Use the left and right arrow keys to read points.
+        {onZoom && " View as table lists them all."}
       </p>
       {isAllHidden ? (
         <p className="plot-message">All accounts are hidden. Select one above to show it.</p>

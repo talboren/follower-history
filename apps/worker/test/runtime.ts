@@ -3,14 +3,15 @@ import { createTestHarness } from "wrangler";
 import { d1Database, durableObjectDatabase, type SqlDatabase } from "../src/database";
 import type { Env } from "../src/index";
 
-const configPath = join(import.meta.dirname, "../wrangler.jsonc");
+export const configPath = join(import.meta.dirname, "../wrangler.jsonc");
+
+/** These win over a developer's own .dev.vars, so tests never make a paid read. */
+export const secrets = { X_BEARER_TOKEN: "", DATA_PROVIDER: "fixture" };
 
 export type Runtime = Awaited<ReturnType<typeof startRuntime>>;
 
 /** The Worker in Cloudflare's own runtime, once per storage option, with local data. */
 export async function startRuntime() {
-  // Secrets here win over a developer's own .dev.vars, so tests never make a paid read.
-  const secrets = { X_BEARER_TOKEN: "", DATA_PROVIDER: "fixture" };
   const servers = {
     d1: createTestHarness({ workers: [{ configPath, secrets }] }),
     durableObject: createTestHarness({

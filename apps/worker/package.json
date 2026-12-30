@@ -4,18 +4,25 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "CI=true wrangler d1 migrations apply DB --local && wrangler dev",
-    "dev:test": "CI=true wrangler d1 migrations apply DB --local && wrangler dev --var DEV_CONTROLS:true",
+    "web": "pnpm --filter @follower-history/web build",
+    "dev": "pnpm web && CI=true wrangler d1 migrations apply DB --local && wrangler dev",
+    "dev:test": "pnpm web && CI=true wrangler d1 migrations apply DB --local && wrangler dev --var DEV_CONTROLS:true --var EMBEDS:true",
     "build": "wrangler deploy --dry-run --outdir dist",
     "typecheck": "tsc -p ."
   },
   "dependencies": {
     "@follower-history/core": "workspace:*",
-    "@follower-history/providers": "workspace:*"
+    "@follower-history/providers": "workspace:*",
+    "@fontsource/geist": "^6.0.1",
+    "@fontsource/geist-mono": "^6.0.1",
+    "@resvg/resvg-wasm": "^2.6.2"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261225.1",
+    "@follower-history/web": "workspace:*",
     "@types/node": "^24.19.5",
+    "@types/pngjs": "^6.0.5",
+    "pngjs": "^7.0.0",
     "wrangler": "^4.177.0"
   }
 }

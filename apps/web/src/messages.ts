@@ -136,10 +136,3 @@ export const BACKFILL_TEXT: Record<BackfillStatus, string> = {
   unavailable: "We couldn’t check for earlier counts. We’ll try again later.",
   unsupported: "Earlier counts are unknown.",
 };
-
-/** "@a", "@a and @b" or "@a, @b and @c". */
-export function nameList(usernames: string[]): string {
-  const names = usernames.map((name) => `@${name}`);
-  const last = names.pop() ?? "";
-  return names.length > 0 ? `${names.join(", ")} and ${last}` : last;
-}
