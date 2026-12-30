@@ -77,7 +77,7 @@ QA and engineering use these, so that numbers match.
 | Total | omitted | Follower count |
 | Net growth | `growth` | Count minus baseline |
 | Percentage growth | `percent` | Net growth ÷ baseline. "Not available" if the baseline is 0 |
-| Daily change | `daily` | Last count of a day minus last count of the day before. Only when both days have one; never spread across a gap. The day before the range may be used for the first day |
+| Daily change | `daily` | Last count of a day minus last count of the day before. Within a day, an observed count beats a later estimate. Only when both days have one; never spread across a gap. The day before the range may be used for the first day |
 | Aligned | `aligned` | Net growth against days since each account's baseline (day 0) |
 
 ## Acceptance criteria
@@ -120,7 +120,8 @@ decreasing count, 0 followers, and over 100 million followers. "Phone" is 390 px
   so or shows its nearest point with that point's own date.
 - **CH-5** Tooltips work by hover, touch and keyboard.
 - **CH-6** Clicking a legend entry hides or shows its line and rescales the
-  axis. Hidden lines are not saved in the URL; to share without an account, remove it.
+  axis. Hidden lines are written to the URL as `hide`, so a shared link, its
+  preview image and embeds hide them too.
 - **CH-7** Dragging across the chart selects that range and writes it to the
   URL as `from` and `to`. One click resets it. On a phone, dragging vertically
   still scrolls the page.
@@ -160,7 +161,7 @@ decreasing count, 0 followers, and over 100 million followers. "Phone" is 390 px
 
 - **SH-1 ★** `/talboren,shaharglazner?range=90d&mode=growth` opened in a
   private window shows those accounts, in that order, range and mode.
-- **SH-2** Every change to accounts, range or mode updates the URL. Defaults are
+- **SH-2** Every change to accounts, range, mode or hidden lines updates the URL. Defaults are
   omitted. Back, forward and reload restore the chart.
 - **SH-3** In a URL, an unknown range, mode or invalid date falls back to the
   default. Invalid usernames are named and the valid ones still draw.
@@ -176,8 +177,9 @@ decreasing count, 0 followers, and over 100 million followers. "Phone" is 390 px
   time, followers, observed/estimated, source, source URL. No row for a gap.
   A display name starting with `=` cannot run as a formula.
 - **SH-9 ★** The page's HTML, fetched without JavaScript, has a title and an
-  `og:image` for that exact chart: all accounts, range (including custom) and mode.
-- **SH-10 ★** The image is 1200×630, shows every account's name and line, is
+  `og:image` for that exact chart: accounts, range (including custom), mode and
+  hidden lines.
+- **SH-10 ★** The image is 1200×630, shows every visible account's name and line, is
   readable at 600 px wide, and looks deliberate with only one point per account.
 - **SH-11 (live)** A link posted in a real X draft shows the large image.
 - **SH-12** An unknown account or a provider failure still returns a valid image
