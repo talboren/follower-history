@@ -184,6 +184,10 @@ test("a new account shows its count at once and claims no trend", async ({ page 
   await expect(page.getByText("First observation · no trend yet")).toBeVisible();
   await expect(page.getByText(/Tracking since .* No earlier counts were found\./)).toBeVisible();
   await expect(page.getByRole("radio", { name: "Last 7 days" })).toHaveCount(0);
+  // There is no table to open here, so the chart's help must not offer one.
+  await expect(plot(page)).toHaveAccessibleDescription(
+    "Use the left and right arrow keys to read points.",
+  );
   await expect(page.locator(".badge")).toHaveText("Sample data");
   await page.getByRole("button", { name: "Compare with another account" }).click();
   await expect(page.getByRole("combobox")).toBeFocused();

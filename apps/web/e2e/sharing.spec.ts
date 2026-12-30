@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { download, open } from "./helpers";
+import { download, open, plot } from "./helpers";
 
 const PATH = "/talboren,shaharglazner?range=90d&mode=growth";
 
@@ -82,6 +82,7 @@ test("PNG is a full-size image", async ({ page }) => {
 
 test("the table lists every reading, newest first", async ({ page }) => {
   await open(page, "/estimate_demo");
+  await expect(plot(page)).toHaveAccessibleDescription(/View as table lists them all\.$/);
   await page.getByRole("button", { name: "View as table" }).click();
   const table = page.getByRole("region", { name: "Readings Sample data" });
   await expect(table.getByRole("columnheader")).toHaveText([
