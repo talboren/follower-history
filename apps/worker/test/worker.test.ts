@@ -21,6 +21,11 @@ test.each(["d1", "durableObject"] as const)(
       expect([accounts.length, errors, fixture]).toEqual([2, [], true]);
     }
 
+    // Its only reading is its own, not one from before tracking started.
+    const fresh = await server.fetch("/api/history?accounts=new_demo");
+    const { account, observations } = ((await fresh.json()) as HistoryResponse).accounts[0] ?? {};
+    expect(observations?.map(({ at }) => at)).toEqual([account?.trackingStartedAt]);
+
     const worker = server.getWorker();
     expect(await worker.scheduled({ cron: "*/10 * * * *" })).toMatchObject({ outcome: "ok" });
     // Everyone was given the same first reading, and it is still there.

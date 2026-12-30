@@ -1,5 +1,10 @@
 import type { AccountStatus, FollowerProvider, ProviderLookup } from "@follower-history/core";
-import { type ActiveProvider, ProviderFailure } from "@follower-history/providers";
+import {
+  type ActiveProvider,
+  createFixture,
+  fixture,
+  ProviderFailure,
+} from "@follower-history/providers";
 import { beforeEach, expect, test } from "vitest";
 import { Store } from "../src/store";
 import { type Job, Tracker, type TrackerOptions } from "../src/tracker";
@@ -131,6 +136,27 @@ test("an unknown account is looked up, stored, and tracked daily from then on", 
   }
   expect((await look("talboren")).accounts[0]?.counts).toEqual([100, 110, 120]);
   expect(x.calls).toEqual([["talboren"], ["1"], ["1"]]);
+});
+
+test("only backfilled counts are from before tracking started", async () => {
+  // Real time passes between reading a count and saving it.
+  const clock = () => now++;
+  const service = tracker({
+    store: new Store(sqliteDatabase(), true, clock),
+    active: { definition: fixture, provider: createFixture(clock) },
+    now: clock,
+  });
+  const { accounts } = await service.history(["new_demo", "talboren"], "client");
+  const earlier = accounts.map(({ account, backfill, observations }) => [
+    account.username,
+    backfill,
+    observations.length,
+    observations.filter(({ at }) => at < account.trackingStartedAt).length,
+  ]);
+  expect(earlier).toEqual([
+    ["new_demo", "done", 1, 0],
+    ["talboren", "done", 801, 800],
+  ]);
 });
 
 test("spelling, order and repeats cause no second read", async () => {

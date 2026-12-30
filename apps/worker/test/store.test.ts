@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { ProviderLookup } from "@follower-history/core";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import type { SqlDatabase } from "../src/database";
@@ -64,6 +66,45 @@ describe.each([
     now += DAY;
     await store.saveProfiles([profile("1", "a", 120)], false);
     expect(await counts("1")).toEqual([100, 120]);
+  });
+
+  test("tracking starts at the first reading, however long saving it took", async () => {
+    const read = profile("1", "a");
+    const uncounted = profile("2", "b", 0, { observation: null });
+    now += 800;
+    await store.saveProfiles([read, uncounted], true);
+    const started = async (id: string) => (await store.byId([id])).get(id)?.trackingStartedAt;
+    expect(await started("1")).toBe(new Date(START).toISOString());
+    expect(await started("2")).toBe(new Date(START + 800).toISOString());
+    now += DAY;
+    await store.saveProfiles([profile("1", "a", 120)], false);
+    expect(await started("1")).toBe(new Date(START).toISOString());
+  });
+
+  test("the migration repairs accounts whose tracking started after their first reading", async () => {
+    const sql = readFileSync(
+      join(import.meta.dirname, "../migrations/0002_tracking_started.sql"),
+      "utf8",
+    );
+    const early = { followers: 5, kind: "observed" as const, source: "x-api" };
+    await store.saveProfiles([profile("late", "a"), profile("right", "b")], true);
+    await store.saveProfiles([profile("none", "c", 0, { observation: null })], true);
+    for (const id of ["late", "right", "none"]) {
+      await store.saveBackfill(id, [{ ...early, at: new Date(START - 12 * HOUR).toISOString() }]);
+    }
+    await db.batch([
+      {
+        sql: "UPDATE accounts SET tracking_started_at = ? WHERE id = 'late'",
+        params: [new Date(START + 38).toISOString()],
+      },
+    ]);
+    for (let run = 0; run < 2; run++) {
+      await db.batch([{ sql, params: [] }]);
+      const accounts = [...(await store.byId(["late", "right", "none"])).values()];
+      expect(accounts.map(({ trackingStartedAt }) => trackingStartedAt)).toEqual(
+        Array(3).fill(new Date(START).toISOString()),
+      );
+    }
   });
 
   test("a rename keeps one history, and the old name still leads to it", async () => {

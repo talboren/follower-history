@@ -125,6 +125,10 @@ describe("backfillLines", () => {
     expect(texts(history("a", "done"))).toEqual(["No earlier counts were found."]);
   });
 
+  it("does not take the account's own first reading for an earlier count", () => {
+    expect(texts(history("a", "done", "2026-03-01"))).toEqual(["No earlier counts were found."]);
+  });
+
   it("says nothing once the line shows earlier counts, unless the search is not over", () => {
     const early = "2026-02-01";
     expect(texts(history("a", "done", early), history("b", "unsupported", early))).toEqual([]);

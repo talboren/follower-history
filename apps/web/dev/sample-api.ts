@@ -95,7 +95,9 @@ async function history(requested: string): Promise<AccountHistory | AccountError
         : `${name} (sample)`,
     avatarUrl: null,
     status: profile.status,
-    trackingStartedAt: new Date(Date.now() - (isNew ? 0 : 120 * DAY)).toISOString(),
+    trackingStartedAt: isNew
+      ? profile.observation.at
+      : new Date(Date.now() - 120 * DAY).toISOString(),
     lastObservedAt: profile.observation.at,
   };
   const earlier = isNew ? [] : ((await provider.backfill?.(account)) ?? []);
