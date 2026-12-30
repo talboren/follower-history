@@ -18,12 +18,12 @@ const shell = (inner) => `
 <header><div class="wrap"><a class="brand" href="home.html">${MARK}Follower History</a>
 <div class="tools"><a class="btn quiet" href="https://github.com/talboren/follower-history" aria-label="Star Follower History on GitHub">${ic("star")}<span>Star</span></a><button class="btn quiet icon" id="theme" aria-label="Switch theme">${ic("theme")}</button></div></div></header>
 <main><div class="wrap">${inner}</div></main>
-<footer class="site"><div class="wrap"><span>Open source under the MIT license. Not affiliated with X Corp.</span><a href="https://github.com/talboren/follower-history">Source on GitHub</a></div></footer>`;
+<footer class="site"><div class="wrap"><span>Open source under the MIT license. Not affiliated with X Corp.</span><span class="links"><a href="#">Remove an account</a><a href="https://github.com/talboren/follower-history">Source on GitHub</a></span></div></footer>`;
 const search = (home, val = "") => `<form class="search" role="search" onsubmit="return false"><label class="sr" for="u">X usernames, separated by commas</label><span class="at" aria-hidden="true">@</span><input id="u" autocomplete="off" autocapitalize="none" spellcheck="false" value="${val}" placeholder="${home ? "username, username" : "Add an account"}"><button class="btn primary">${home ? "Show history" : "Add"}</button></form>`;
 const avatar = (a) => `<span class="av" aria-hidden="true">${esc((a.displayName || a.username).replace("Sample ", "")[0])}</span>`;
 const chip = (a, sub) => `<li class="chip"><button class="t" aria-pressed="true" data-u="${a.username}" aria-label="${a.displayName}, @${a.username}, shown on chart">${swatch(a.slot)}${avatar(a)}<span class="who"><span class="n">${a.displayName}</span><span class="v">@${a.username}<b>${sub ?? fmtCompact(a.obs.at(-1).followers, 100)}</b></span></span></button><button class="x" aria-label="Remove @${a.username}">${ic("x")}</button></li>`;
 const controls = (s) => `<div class="controls"><div class="seg" role="radiogroup" aria-label="Time range">${Object.keys(RANGE).map((r) => `<button role="radio" data-r="${r}" aria-checked="${r === s.range}" ${s.single && r !== "all" ? "disabled" : ""}>${{ "7d": "7D", "30d": "30D", "90d": "90D", "1y": "1Y", all: "All" }[r]}</button>`).join("")}</div><label class="select"><span class="sr">Show</span><select ${s.single ? "disabled" : ""}>${Object.entries(MODES).map(([k, v]) => `<option value="${k}" ${k === s.mode ? "selected" : ""}>${v}</option>`).join("")}</select>${ic("down")}</label><button class="btn outline icon custom" aria-label="Custom dates" ${s.single ? "disabled" : ""}>${ic("cal")}</button><button class="btn quiet reset" hidden>${ic("reset")}Reset zoom</button></div>`;
-const actions = `<div class="actions"><button class="btn primary">${ic("link")}Copy link</button><button class="btn outline">Share to X</button><button class="btn outline">Embed</button><button class="btn outline">Download${ic("down")}</button><button class="btn quiet">${ic("table")}View as table</button></div>`;
+const actions = `<div class="actions"><button class="btn primary">${ic("link")}Copy link</button><button class="btn outline">Share to X</button><button class="btn outline">Download${ic("down")}</button><button class="btn quiet">${ic("table")}View as table</button></div>`;
 const KEY = {
   observed: '<span><svg width="22" height="8" aria-hidden="true"><path d="M1 4H21" stroke="currentColor" stroke-width="2"/><circle cx="11" cy="4" r="3" fill="currentColor"/></svg>Observed</span>',
   estimated: '<span><svg width="22" height="8" aria-hidden="true"><path d="M1 4H21" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 5" stroke-linecap="round"/><circle cx="11" cy="4" r="3" fill="var(--background)" stroke="currentColor" stroke-width="1.5"/></svg>Estimated</span>',
@@ -33,6 +33,7 @@ const KEY = {
 
 function mountChart(el, s) {
   const st = { hidden: new Set(), mode: "total", range: "all", from: null, to: null, ...s };
+  if (s.hidden) st.hidden = new Set(s.hidden);
   const foot = $(".foot");
   let c, W, H, idx = null;
   const bounds = () => { if (st.from) return [st.from, st.to]; const d = RANGE[st.range]; return [d ? NOW - d * DAY : undefined, NOW]; };
@@ -43,7 +44,7 @@ function mountChart(el, s) {
     el.innerHTML = svgTag(c.svg + '<g class="hov"></g>', W, H, `role="img" aria-label="Line chart, ${MODES[st.mode].toLowerCase()}. Values are in the table below."`) + '<div class="tip" hidden></div>';
     el.classList.toggle("draw", !!anim); if (anim) el.querySelectorAll(".ln").forEach((p) => p.setAttribute("pathLength", 1)), setTimeout(() => el.classList.remove("draw"), 500);
     if (foot) { const P = c.ser.flatMap((x) => x.pts), many = c.ser.length > 1; const ev = many && c.ser.some((x) => x.a.tracking >= c.x0 && x.a.tracking <= c.x1);
-      foot.innerHTML = (c.lone ? "" : KEY.observed + (P.some((p) => p.kind === "estimated") ? KEY.estimated : "") + (c.ser.some((x) => x.pts.some((p, i) => i && !p.join)) ? KEY.gap : "") + (ev && st.mode !== "aligned" ? KEY.started : "")) + (c.cut ? `<span>Axis starts at ${fmtNum(c.lo)}</span>` : "") + `<span>Last reading 30 Dec 2026, 09:00 UTC</span>`; }
+      foot.innerHTML = (c.lone ? "" : KEY.observed + (P.some((p) => p.kind === "estimated") ? KEY.estimated : "") + (c.ser.some((x) => x.pts.some((p, i) => i && !p.join)) ? KEY.gap : "") + (ev && st.mode !== "aligned" ? KEY.started : "")) + (c.cut ? `<span>Axis starts at ${fmtNum(c.lo)}</span>` : "") + `<span>${st.last || "Last reading 30 Dec 2026, 09:00 UTC"}</span>`; }
     const sp = $(".span"); if (sp && !c.lone) sp.textContent = st.mode === "aligned" ? `First ${fmtNum(c.x1 / DAY)} days` : `${fmtDate(c.x0)} to ${fmtDate(c.x1)}`;
     const r = $(".reset"); if (r) r.hidden = !st.from;
   }
@@ -76,7 +77,7 @@ function mountChart(el, s) {
     b.onclick = () => { st.hidden.has(u) ? st.hidden.delete(u) : st.hidden.add(u); b.setAttribute("aria-pressed", !st.hidden.has(u)); draw(); };
     const dim = (on) => el.querySelectorAll("[data-series]").forEach((n) => (n.style.opacity = on && n.dataset.series !== u ? "var(--chart-dimmed)" : "")); b.onpointerenter = () => dim(!st.hidden.has(u)); b.onpointerleave = () => dim(false); });
   new ResizeObserver(() => { if (el.clientWidth !== W || el.clientHeight !== H) draw(); }).observe(el);
-  draw(true); if (st.tip) show(near(c.X(ts(st.tip))));
+  draw(true); if (st.tip && c) show(near(c.X(ts(st.tip))));
   return { draw, show, st };
 }
 function mount(html, s) {

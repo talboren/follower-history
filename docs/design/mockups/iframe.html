@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Website embed</title>
+<link rel="icon" href="../favicon.svg"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&family=Geist+Mono:wght@400..500&display=swap">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/mock.css"></head><body>
+<script src="assets/chart.js"></script><script src="assets/app.js"></script><script src="assets/share.js"></script><script>
+const A = pick("ada", "lin");
+document.body.innerHTML = `<div class="frame"><ul class="keys">${A.map((a) => `<li>${swatch(a.slot)}@${a.username}</li>`).join("")}</ul><div class="plot"></div><div class="foot"></div><div class="open"><span class="badge">Sample data</span><a href="compare.html" target="_blank" rel="noopener">${MARK}Open in Follower History</a></div></div>`;
+mountChart($(".plot"), { accounts: A });
+</script></body></html>

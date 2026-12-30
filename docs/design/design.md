@@ -116,8 +116,8 @@ Try / chips suggestions on home, account chips on a chart page
 Heading     dates or accounts   Sample data   range  mode  calendar
 Chart       300px tall on phones, 420px from 640px
 Key         Observed  Estimated  No data  ...  Last reading
-Actions     Copy link  Share to X  Embed  Download  View as table
-Footer      license, affiliation, source
+Actions     Copy link  Share to X  Download  View as table
+Footer      license, affiliation, remove an account, source
 ```
 
 ### Header
@@ -127,6 +127,13 @@ outline star and the word "Star", linking to the repository. If a real count is
 available and at least 10, add it after the word (`Star 1.2K`). Never show a
 placeholder, and never hold up rendering for it. The theme button is icon only,
 labelled "Switch theme".
+
+### Footer
+
+12px muted text above a hairline. Left: "Open source under the MIT license. Not
+affiliated with X Corp." Right: "Remove an account", then "Source on GitHub".
+"Remove an account" goes to the removal request route required before launch; its
+destination is still to be decided.
 
 ### Homepage: [`home.html`](./mockups/home.html)
 
@@ -364,3 +371,164 @@ the result and the chart as something that has begun.
   focuses search.
 - One new account beside others with history uses the normal chart; it is simply a
   point at the right with its label.
+
+## 7. States
+
+Mockup: [`states.html`](./mockups/states.html), with a menu for every state below.
+
+Put a message where its cause is. A typing mistake is explained under the field, a
+problem with one account on that account's chip, and a problem with the service
+above the chart. Never use a full-width banner or hide a working chart.
+
+Use the `warning` triangle for account and service messages and `destructive` for
+input errors, always with words. Messages about input use `role="alert"`; the rest
+use `role="status"`.
+
+### Under the field
+
+| State | Copy |
+| --- | --- |
+| Not a username | "“not a user!” isn’t an X username. Use letters, numbers and underscores, up to 15 characters." |
+| Already shown | "@name is already on the chart." |
+| Eleventh account | "Up to 10 accounts. Remove one to add another." |
+
+Keep what was typed so it can be corrected.
+
+### On the chip
+
+An account that cannot be drawn keeps a chip so it can be removed. It has a dashed
+`--input` outline, the warning icon instead of line key and avatar, `@username`,
+and the reason. It uses no colour slot, and the others still draw. If it is the
+only account, a message takes the plot's place and the controls, key and actions
+are hidden.
+
+| State | Chip | Message when alone |
+| --- | --- | --- |
+| `not_found` | "No X account with this name" | **No X account called @name**. Check the spelling. It may also have been renamed or deleted. |
+| `suspended` | "Suspended on X" | **@name is suspended on X**. We don’t show follower history for suspended accounts. |
+| `protected` | "Protected account" | **@name is a protected account**. We only show follower history for public accounts. |
+| Provider down, nothing stored | "Not read yet" | **Can’t reach X right now**. We have no stored counts for @name yet. [Try again] |
+| Budget spent, nothing stored | "Not read yet" | **No new accounts today**. Today’s limit for new readings is used up. Try again tomorrow. |
+
+For suspended, protected and missing accounts show only the username that was
+requested: no display name, avatar, count or date, even if we once stored them.
+
+**Renamed.** A normal chip, with "formerly @old" in place of the count. The
+history is one unbroken account.
+
+### Above the chart
+
+A bordered row, 16px under the chips: icon, sentence, and at most one text button.
+
+| State | Copy | Button |
+| --- | --- | --- |
+| `provider_unavailable`, stored data | "Can’t reach X right now. Showing stored counts." | Try again |
+| `rate_limited`, stored data | "Too many requests. Showing stored counts. Try again in a minute." | Try again, once the wait is over |
+| `budget_exhausted`, stored data | "Today’s limit for new readings is used up. Showing stored counts. New counts resume tomorrow." | None |
+| Our own API fails or the reader is offline | "Can’t load follower history. Check your connection." | Try again |
+| Link with more than ten accounts | "This link has 11 accounts. Showing the first 10. Left out: @name." | None |
+| Link with invalid names | "Left out of this link: “name!”. That isn’t an X username." | None |
+
+Show one row at a time, in this order: our API, provider, budget, link problems.
+Combine link problems into one row.
+
+### In the chart
+
+- **Loading.** The frame appears at once: chip with the typed username, gridlines,
+  disabled controls. No spinner, and no placeholder line that looks like data.
+  Fade `--muted` blocks in only after 200ms. When adding to an existing chart, keep
+  the chart as it is and show only the new chip as loading.
+- **Stale.** If an account's last reading is over 48 hours old, its chip shows the
+  count with its date ("17.8K on 12 Dec") and the key says "Last reading 12 Dec
+  2026, 09:00 UTC, 18 days ago". The line simply ends; the empty space to the
+  right is the message. Never extend it. When accounts differ, the key gives the
+  oldest: "Last readings between 12 and 30 Dec 2026".
+- **Nothing to draw.** See the chip reasons in section 4.
+- **Everything hidden.** "All accounts are hidden. Select one above to show it."
+
+**Sample data.** Whenever `fixture` is true, the outlined **Sample data** badge
+sits beside the chart heading, and the words "Sample data" appear in every image,
+embed and export. It cannot be dismissed.
+
+## 8. Sharing
+
+Mockup: [`share.html`](./mockups/share.html), with `?open=download`, `copied` or
+`readme`.
+
+| Control | Component | Behaviour |
+| --- | --- | --- |
+| Copy link | Primary `Button` | Copies the address, then a `Sonner` toast: "Link copied". If refused, a `Dialog` shows the link selected |
+| Share to X | Outline `Button`, words only, no logo | Opens a draft: "Follower history for @a and @b" and the link. It makes no claim about growth |
+| Download | `DropdownMenu` | PNG, SVG, CSV. Under 640px the menu spans the full width |
+| View as table | Ghost `Button` | Opens the table below the chart |
+
+**Embeds are on hold.** The [X data rules](../architecture.md#x-data-rules) keep both
+embeds off the public site. Do not show an Embed button, a disabled one or a
+"coming soon" note there. The two designs below are for builds where they are
+switched on.
+
+### Social image: [`social.html`](./mockups/social.html)
+
+1200x630, 56px margins, no border. Add `?case=one`, `ten` or `missing`, and
+`&theme=dark`.
+
+- **Order:** accounts, chart, key, then mark and name on the left with the last
+  reading on the right. There is no headline; the chart is the statement.
+- **Type:** Geist, embedded in the renderer. Account names 32px for up to three
+  accounts in 362px columns; 22px in four columns of 272px beyond that. Axis 22px
+  mono, key 20px, wordmark 26px, last reading 24px. At 600px wide the smallest text
+  is still 10px.
+- **Marks:** exactly twice the page: 4px lines, 9px newest point, 2px gap dashes.
+  No direct labels and no tracking marker.
+- **One observation:** the count at 160px and 600 weight, "First observation · no
+  trend yet" at 30px, "Tracking since" at 28px, and the single ringed point on an
+  open baseline to the right.
+- **Nothing to show:** the message from section 7 at 56px with its explanation at
+  28px. Always return an image.
+- **Theme:** link previews are always light, because the reader's theme is
+  unknown. "Download PNG" uses this same frame in the theme on screen.
+- For a mode other than Total or a range other than All, add it before the date:
+  "Net growth, last 90 days. Last reading 30 Dec 2026".
+
+### README image: [`embeds.html`](./mockups/embeds.html)
+
+`/embed/:accounts.svg`: 800x420 viewBox, 8px corners, 1px `--border` outline and a
+solid background, so it stays readable on any page. Page-sized marks. An SVG in an
+`<img>` cannot load fonts, so use system font stacks and leave 15% spare width for
+text. Write literal colours, not CSS variables. Include `role="img"`, a label and a
+`<title>`. The files in `mockups/assets/embed-*.svg` are examples of the output.
+
+Where this embed is switched on, an outline **Embed** button follows "Share to X". It
+opens a `Dialog` (a `Sheet` from the bottom under 640px) with a preview, the code
+and "Copy code", which reads "Copied" for 2 seconds. The code links to the full
+chart and uses `<picture>` for both themes. Use the site's real address;
+`example.com` in the mockup is a placeholder.
+
+### Iframe: [`iframe.html`](./mockups/iframe.html)
+
+Sample data only, for local use. No interface offers its code. Fills its frame, from 280x280 up; the suggested height is 400px. It keeps the
+tooltip, touch and keyboard reading. It has no search, controls, zoom or legend
+toggles. Line keys sit above, the data key and last reading below, and "Open in
+Follower History" at the bottom right opens a new tab. It follows
+`prefers-color-scheme` unless `theme` is set.
+
+## 9. Accessibility
+
+- Text is at least 4.5:1, and chart lines and control outlines that identify a
+  control at least 3:1. The faint `--border` on chips, range and mode controls is
+  decoration: their text identifies them. Do not use it for the search field.
+- Focus is a 2px `--ring` outline, 2px away, on everything that can take it.
+- Tab order: wordmark, Star, theme, search, chips (toggle, then remove), controls,
+  chart, actions, footer. Range is one stop with arrow keys inside, as `ToggleGroup`
+  does. Removing a chip moves focus to the next chip, or to search if none is left.
+- Under 640px every target is at least 44px tall; chip remove buttons are 40px wide
+  by 48px tall.
+- Announce politely: account added, loading finished, link copied.
+- At 200% zoom and at 320px nothing scrolls sideways except the chip row.
+
+## 10. Before calling a screen done
+
+1. Looks right at 320, 390 and 1280px, in light and dark.
+2. Works with only a keyboard, and with reduced motion.
+3. One, two and ten accounts; one observation; a gap; an estimate.
+4. Nothing on it is an invented number, and sample data says so.

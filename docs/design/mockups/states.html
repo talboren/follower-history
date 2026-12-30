@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>States</title>
+<link rel="icon" href="../favicon.svg"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&family=Geist+Mono:wght@400..500&display=swap">
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/mock.css"></head><body>
+<script src="assets/chart.js"></script><script src="assets/app.js"></script><script src="assets/share.js"></script><script>
+// ?s=<name>. The bar at the top switches between them.
+const one = pick("ada"), two = pick("ada", "lin"), S = q.get("s") || "loading";
+const bad = (u, why) => `<li class="chip bad"><div class="t">${ic("warn")}<span class="who"><span class="n">@${u}</span><span class="v">${why}</span></span></div><button class="x" aria-label="Remove @${u}">${ic("x")}</button></li>`;
+const notice = (t, act) => `<div class="notice" role="status">${ic("warn")}<p>${t}</p>${act ? `<button class="btn">${act}</button>` : ""}</div>`;
+const field = (t) => `<p class="field-msg" role="alert">${ic("warn")}<span>${t}</span></p>`;
+const blank = (h, p, act) => `<div class="blank"><h2>${h}</h2><p>${p}</p>${act ? `<button class="btn outline">${act}</button>` : ""}</div>`;
+const chips = (h) => `<ul class="chips">${h}</ul>`;
+const chart = (s = {}, acts = true) => `<div class="chart-head"><h2><span class="span num"></span> <span class="badge">Sample data</span></h2>${controls({ range: s.range || "all", mode: "total" })}</div><div class="plot"></div><div class="foot"></div>${acts ? actions : ""}`;
+const empty = (b) => `<div class="plot">${b}</div>`;
+const C = (A) => A.map((a) => chip(a)).join("");
+const old = { ...one[0], obs: one[0].obs.filter((o) => o.t <= ts("2026-12-12")) };
+const STATES = {
+  loading: [search(false) + chips(`<li class="chip"><div class="t">${`<span class="sk" style="width:28px;height:28px;border-radius:50%"></span>`}<span class="who"><span class="n">@sample_ada</span><span class="v">Loading</span></span></div></li>`) + `<div class="chart-head"><h2><span class="sk" style="width:220px;height:16px"></span></h2>${controls({ range: "all", mode: "total" }).replaceAll("<button", "<button disabled").replace("<select", "<select disabled")}</div>` + empty(`<svg width="100%" height="100%" aria-hidden="true">${[7, 27, 47, 67, 87].map((y) => `<path d="M0 0" /><line x1="0" x2="100%" y1="${y}%" y2="${y}%" stroke="var(--chart-grid)"/>`).join("")}</svg><p class="sr" role="status">Loading follower history for @sample_ada</p>`)],
+  search: [search(false, "sam") + `<ul class="list" role="listbox" aria-label="Accounts we already track">${["ada", "lin", "mo"].map((n, i) => `<li role="option" aria-selected="${!i}">${avatar(SAMPLE["sample_" + n])}<span>${SAMPLE["sample_" + n].displayName}</span><span class="muted">@sample_${n}</span></li>`).join("")}</ul>`],
+  invalid: [search(false, "not a user!") + field("“not a user!” isn’t an X username. Use letters, numbers and underscores, up to 15 characters.") + chips(C(one)) + chart(), { accounts: one }],
+  "not-found": [search(false) + chips(bad("sample_gone", "No X account with this name")) + empty(blank("No X account called @sample_gone", "Check the spelling. It may also have been renamed or deleted."))],
+  suspended: [search(false) + chips(bad("sample_sus", "Suspended on X")) + empty(blank("@sample_sus is suspended on X", "We don’t show follower history for suspended accounts."))],
+  protected: [search(false) + chips(bad("sample_priv", "Protected account")) + empty(blank("@sample_priv is a protected account", "We only show follower history for public accounts."))],
+  mixed: [search(false) + chips(C(two) + bad("sample_sus", "Suspended on X")) + chart(), { accounts: two }],
+  renamed: [search(false) + chips(chip({ ...one[0] }, "formerly @sample_old")) + chart(), { accounts: one }],
+  stale: [search(false) + chips(chip(old, "17.8K on 12 Dec")) + chart({ range: "90d" }), { accounts: [old], range: "90d", last: "Last reading 12 Dec 2026, 09:00 UTC, 18 days ago" }],
+  unavailable: [search(false) + chips(C(one)) + notice("Can’t reach X right now. Showing stored counts.", "Try again") + chart(), { accounts: one }],
+  "unavailable-new": [search(false) + chips(bad("sample_new", "Not read yet")) + empty(blank("Can’t reach X right now", "We have no stored counts for @sample_new yet.", "Try again"))],
+  budget: [search(false) + chips(C(one)) + notice("Today’s limit for new readings is used up. Showing stored counts. New counts resume tomorrow.") + chart(), { accounts: one }],
+  "too-many": [search(false, "sample_extra") + field("Up to 10 accounts. Remove one to add another.") + `<ul class="chips many">${C(pick("rae", "kit", "ola", "ben", "ivy", "noa", "gus", "zed", "ada", "lin"))}</ul>` + chart({ range: "90d" }), { accounts: pick("rae", "kit", "ola", "ben", "ivy", "noa", "gus", "zed", "ada", "lin"), range: "90d" }],
+  "too-many-link": [search(false) + `<ul class="chips many">${C(pick("rae", "kit", "ola", "ben", "ivy", "noa", "gus", "zed", "ada", "lin"))}</ul>` + notice("This link has 11 accounts. Showing the first 10. Left out: @sample_extra.") + chart({ range: "90d" }), { accounts: pick("rae", "kit", "ola", "ben", "ivy", "noa", "gus", "zed", "ada", "lin"), range: "90d" }],
+  hidden: [search(false) + chips(C(one).replace("aria-pressed=\"true\"", "aria-pressed=\"false\"")) + chart(), { accounts: one, hidden: new Set(["sample_ada"]) }],
+};
+mount(`<h1 class="sr">State: ${S}</h1>` + STATES[S][0], STATES[S][1]);
+$(".mockbar").innerHTML = `Design mockup, sample data. State: <select aria-label="State">${Object.keys(STATES).map((k) => `<option ${k === S ? "selected" : ""}>${k}</option>`).join("")}</select>`;
+$(".mockbar select").onchange = (e) => (location.search = "?s=" + e.target.value);
+</script></body></html>
