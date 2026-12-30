@@ -315,11 +315,56 @@ test("without a credential stored data is still served", async () => {
   expect(result.errors).toEqual([["b", "provider_unavailable"]]);
 });
 
-test("an account removed on request is deleted and not tracked again", async () => {
+test.each(["active", "protected", "suspended"] as const)(
+  "an account removed on request is unavailable when X returns its id as %s",
+  async (status) => {
+    user("1", "a");
+    await look("a");
+    await tracker().remove("1");
+    // A lookup of a suspended name may come back with the profile, and so with the id.
+    const named: FollowerProvider = {
+      ...provider,
+      lookup: async (names) => {
+        const { profiles } = read(names, "lookup");
+        return { profiles: profiles.map((profile) => ({ ...profile, status })), errors: [] };
+      },
+    };
+    const answer = await look("a", tracker({}, named));
+    expect(answer).toEqual({ accounts: [], errors: [["a", "unavailable"]] });
+    expect((await store.byId(["1"])).size).toBe(0);
+    expect((await store.observations(["1"])).get("1")).toEqual([]);
+    expect((await store.byFormerUsername(["a"])).size).toBe(0);
+  },
+);
+
+test.each(["active", "suspended"] as const)(
+  "an account removed while it is being refreshed as %s is unavailable",
+  async (status) => {
+    user("1", "a");
+    await look("a");
+    user("1", "a", 100, status);
+    now += 2 * DAY;
+    const racing: FollowerProvider = {
+      ...provider,
+      refresh: async (ids) => {
+        await store.remove("1", true);
+        return read(ids, "refresh");
+      },
+    };
+    expect(await look("a", tracker({}, racing))).toEqual({
+      accounts: [],
+      errors: [["a", "unavailable"]],
+    });
+    expect((await store.byId(["1"])).size).toBe(0);
+  },
+);
+
+test("when X returns no id for a removed account, X's own answer stands", async () => {
   user("1", "a");
   await look("a");
   await tracker().remove("1");
-  expect(await look("a")).toEqual({ accounts: [], errors: [["a", "not_found"]] });
+  user("1", "a", 100, "suspended");
+  expect(await look("a")).toEqual({ accounts: [], errors: [["a", "suspended"]] });
   expect((await store.byId(["1"])).size).toBe(0);
 });
 
