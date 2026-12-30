@@ -410,6 +410,7 @@ are hidden.
 | `unavailable` | "Not available here" | **@name isn’t available here** |
 | Provider down, nothing stored | "Not read yet" | **Can’t reach X right now**. We have no stored counts for @name yet. [Try again] |
 | Budget spent, nothing stored | "Not read yet" | **No new accounts today**. Today’s limit for new readings is used up. Try again tomorrow. |
+| `rate_limited`, nothing stored | "Not read yet" | **No more new accounts for you today**. You have looked up many new accounts today. Try again tomorrow. |
 
 `unavailable` means the account was removed on request. Give no reason and no second
 sentence, and do not hint at one elsewhere.
@@ -429,7 +430,8 @@ A bordered row, 16px under the chips: icon, sentence, and at most one text butto
 | State | Copy | Button |
 | --- | --- | --- |
 | `provider_unavailable`, stored data | "Can’t reach X right now. Showing stored counts." | Try again |
-| `rate_limited`, stored data | "Too many requests. Showing stored counts. Try again in a minute." | Try again, once the wait is over |
+| `rate_limited`, stored data: the visitor's daily allowance is used up | "You have looked up many new accounts today. Showing stored counts. Try again tomorrow." | None |
+| HTTP 429 from our API, stored data | "Too many requests. Showing stored counts. Try again in a minute." | Try again, once the wait is over |
 | `budget_exhausted`, stored data | "Today’s limit for new readings is used up. Showing stored counts. New counts resume tomorrow." | None |
 | Our own API fails or the reader is offline | "Can’t load follower history. Check your connection." | Try again |
 | Link with more than ten accounts | "This link has 11 accounts. Showing the first 10. Left out: @name." | None |

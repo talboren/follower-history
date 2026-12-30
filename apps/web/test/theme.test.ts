@@ -18,6 +18,7 @@ describe.each([
     expect(theme.label).toBe(token(block, "chart-label"));
     expect(theme.grid).toBe(token(block, "chart-grid"));
     expect(theme.axis).toBe(token(block, "chart-axis"));
+    expect(theme.border).toBe(token(block, "border"));
     expect(theme.gap).toBe(token(block, "chart-gap"));
     expect(theme.series).toEqual(
       Array.from({ length: 10 }, (_, i) => token(block, `chart-${i + 1}`)),

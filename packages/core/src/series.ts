@@ -52,6 +52,8 @@ export interface Series {
   /** The account has one count on record in total, so nothing can be said about a trend. */
   isFirstObservation: boolean;
   points: SeriesPoint[];
+  /** The latest reading on record as a total, even if the range ends earlier. */
+  latest: SeriesPoint | null;
   /** When set, there is nothing to draw and this says why. */
   note: SeriesNote | null;
 }
@@ -174,6 +176,18 @@ export function drawnSeries(model: ChartModel): Series[] {
 }
 
 /**
+ * How the latest readings of accounts with a line compare. When their UTC days
+ * differ, one date cannot stand for them all and each account needs its own.
+ */
+export function lastReadingDays(series: Series[]): { earliest: number | null; differ: boolean } {
+  const times = series.flatMap((item) => (item.note === null && item.latest ? item.latest.t : []));
+  return {
+    earliest: times.length > 0 ? Math.min(...times) : null,
+    differ: new Set(times.map(dayIndex)).size > 1,
+  };
+}
+
+/**
  * Everything needed to draw a view, with no dependence on size or theme.
  *
  * `slots` maps username keys to colours. The page uses it to keep colours when an
@@ -194,12 +208,15 @@ export function buildChart(
     // An account that was not asked for goes last rather than being lost.
     const position = positions.length > 0 ? Math.min(...positions) : keys.length + i;
     const former = history.requestedAs.find((name) => usernameKey(name) !== own);
+    const samples = clean(history.observations);
+    const latest = samples.at(-1);
     const series: Series = {
       account: history.account,
       slot: slots?.get(keys[position] ?? own) ?? position,
       formerly: former ?? null,
       hidden: names.some((name) => hidden.has(name)),
-      isFirstObservation: clean(history.observations).length === 1,
+      isFirstObservation: samples.length === 1,
+      latest: latest ? point(latest, latest.t, latest.observation.followers) : null,
       ...seriesValues(history.observations, view.mode, view.range, now),
     };
     return { position, series };
@@ -230,5 +247,10 @@ function xDomain(series: Series[], view: ChartState, now: number): [number, numb
   const end = Math.max(now, ...ends);
   if (end - start >= MIN_SPAN) return [start, end];
   const isLone = drawable.length === 1 && drawable[0]?.points.length === 1;
-  return isLone ? [start - 2 * DAY_MS, start + 28 * DAY_MS] : [start - DAY_MS, start + 8 * DAY_MS];
+  return isLone ? loneDomain(start) : [start - DAY_MS, start + 8 * DAY_MS];
+}
+
+/** Room to the right of a single reading, for what has yet to happen. */
+export function loneDomain(t: number): [number, number] {
+  return [t - 2 * DAY_MS, t + 28 * DAY_MS];
 }

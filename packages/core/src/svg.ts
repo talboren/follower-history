@@ -19,6 +19,40 @@ export function textWidth(text: string, size: number): number {
   return text.length * size * 0.6;
 }
 
+// Advance widths of Geist at weight 500, in hundredths of the text size.
+const GEIST: Record<number, string> = {
+  20: "',.!",
+  25: " `i|",
+  29: "Ijl():;",
+  37: '"[]',
+  40: "r1ft{}-",
+  44: "*^",
+  48: "\\/",
+  53: "#~7=s",
+  56: "<>yz+Z_cv?Ta",
+  59: "LeYhnou6F",
+  61: "9EJbdgkpqx8",
+  64: "234X$5&S",
+  67: "KP0RABUV",
+  72: "DCGH",
+  75: "NOQ",
+  83: "%w",
+  89: "Mm",
+  97: "@W",
+};
+const GEIST_WIDTH = new Map(
+  Object.entries(GEIST).flatMap(([width, letters]) =>
+    [...letters].map((letter) => [letter, Number(width) / 100] as const),
+  ),
+);
+
+/** The width of text in Geist. Close, not exact: letters of similar width share a value. */
+export function geistWidth(text: string, size: number): number {
+  let width = 0;
+  for (const letter of text) width += GEIST_WIDTH.get(letter) ?? 0.65;
+  return width * size;
+}
+
 /** A coordinate, rounded so the output stays small. */
 export function num(value: number): string {
   return String(Math.round(value * 100) / 100);
@@ -54,11 +88,14 @@ export function svgMark(
   y: number,
   radius: number,
   hollow = false,
+  /** Relative to the page, for the outline. */
+  scale = 1,
 ): string {
   const color = seriesColor(theme, slot);
+  const outline = `stroke-width="${num(1.5 * scale)}"`;
   const paint = hollow
-    ? `fill="${theme.background}" stroke="${color}" stroke-width="1.5"`
-    : `fill="${color}" stroke="${theme.background}" stroke-width="1.5" paint-order="stroke"`;
+    ? `fill="${theme.background}" stroke="${color}" ${outline}`
+    : `fill="${color}" stroke="${theme.background}" ${outline} paint-order="stroke"`;
   const k = radius * 1.25;
   switch (slot % 5) {
     case 0:
@@ -79,4 +116,16 @@ export function svgMark(
 /** Legend key: a short line with the point of the series on it, 16 by 12. */
 export function svgSwatch(theme: ChartTheme, slot: number, x = 0, y = 0): string {
   return `<path d="M${num(x)} ${num(y + 6)}h16" stroke="${seriesColor(theme, slot)}" stroke-width="2"/>${svgMark(theme, slot, x + 8, y + 6, 3.4)}`;
+}
+
+/** Wraps drawn parts in a complete document. */
+export function svgDocument(
+  options: { width: number; height: number; label: string; hasTitle?: boolean; css?: string },
+  content: string,
+): string {
+  const { width, height, css } = options;
+  const label = escapeXml(options.label);
+  // Browsers show a title as a tooltip, which would cover the page's own.
+  const title = options.hasTitle ? `<title>${label}</title>` : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}">${title}${css ? `<style>${css}</style>` : ""}${content}</svg>`;
 }

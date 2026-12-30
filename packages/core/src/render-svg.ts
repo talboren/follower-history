@@ -17,25 +17,13 @@ import {
   type SeriesNote,
   type SeriesPoint,
 } from "./series";
-import { escapeXml, num, svgMark, svgSwatch, svgText, type TextStyle, textWidth } from "./svg";
+import { escapeXml, num, svgDocument, svgMark, svgText, type TextStyle, textWidth } from "./svg";
 import { type ChartTheme, LIGHT_THEME, seriesColor } from "./theme";
 
 export interface RenderOptions {
   width: number;
   height: number;
   theme?: ChartTheme;
-  /** Text size in pixels; lines and points grow with it. Raise it for images shown scaled down. */
-  fontSize?: number;
-  /**
-   * Adds a heading, legend and footer, for a chart that stands on its own. Without
-   * it only the plot is drawn, and the page around it has to say when the data is
-   * sample data and which lines are estimates.
-   */
-  frame?: boolean;
-  /** CSS placed inside the image, for example embedded fonts. Must come from the caller's own code. */
-  css?: string;
-  /** Footer text of a framed chart, for example the site's address. */
-  credit?: string;
 }
 
 export interface ChartLayout {
@@ -47,18 +35,20 @@ export interface ChartLayout {
   yDomain: [number, number];
 }
 
-export function toX(layout: ChartLayout, value: number): number {
+type PlotLayout = Pick<ChartLayout, "plot" | "xDomain" | "yDomain">;
+
+export function toX(layout: PlotLayout, value: number): number {
   const [min, max] = layout.xDomain;
   return layout.plot.x + ((value - min) / (max - min)) * layout.plot.width;
 }
 
-export function toY(layout: ChartLayout, value: number): number {
+export function toY(layout: PlotLayout, value: number): number {
   const [min, max] = layout.yDomain;
   return layout.plot.y + (1 - (value - min) / (max - min)) * layout.plot.height;
 }
 
 /** The inverse of `toX`, limited to the visible domain. */
-export function fromX(layout: ChartLayout, px: number): number {
+export function fromX(layout: PlotLayout, px: number): number {
   const [min, max] = layout.xDomain;
   const share = (px - layout.plot.x) / layout.plot.width;
   return min + Math.min(1, Math.max(0, share)) * (max - min);
@@ -96,25 +86,30 @@ export function describeChart(model: ChartModel): string {
       const words = value ? [value, first] : [first ?? noteText(series.note ?? "none_in_range")];
       return `@${series.account.username} ${words.filter(Boolean).join(", ")}`;
     });
-  const label = `${MODE_LABELS[model.mode]}, ${formatRange(model.range).toLowerCase()}`;
-  return `${model.fixture ? "Sample data. " : ""}${label}: ${accounts.join(", ") || "no accounts"}`;
+  return `${model.fixture ? "Sample data. " : ""}${describeView(model)}: ${accounts.join(", ") || "no accounts"}`;
+}
+
+/** "Net growth, last 90 days" */
+export function describeView({ mode, range }: Pick<ChartModel, "mode" | "range">): string {
+  // Only the first letter: a custom range has the names of months in it.
+  const words = formatRange(range).replace(/^./, (letter) => letter.toLowerCase());
+  return `${MODE_LABELS[mode]}, ${words}`;
 }
 
 /** What the reader has to be told about the lines in view. */
 export interface ChartKey {
+  observed: boolean;
   estimated: boolean;
   gaps: boolean;
-  /** Time of the newest reading in view, in milliseconds. */
-  lastReading: number | null;
 }
 
 export function chartKey(model: ChartModel): ChartKey {
   const drawn = drawnSeries(model);
-  const ends = drawn.map((series) => series.points.at(-1)?.t ?? 0);
+  const kinds = new Set(drawn.flatMap((series) => series.points.map((p) => p.kind)));
   return {
-    estimated: drawn.some((series) => series.points.some((p) => p.kind === "estimated")),
+    observed: kinds.has("observed"),
+    estimated: kinds.has("estimated"),
     gaps: drawn.some((series) => pairs(series.points).some(([a, b]) => isGap(a, b))),
-    lastReading: ends.length > 0 ? Math.max(...ends) : null,
   };
 }
 
@@ -133,42 +128,53 @@ interface Pen {
   model: ChartModel;
   drawn: Series[];
   theme: ChartTheme;
-  layout: ChartLayout;
+  layout: PlotLayout;
   /** Text size. */
   size: number;
-  /** Size of lines and points relative to the design's 12px text. */
+  /** Size of lines and points relative to the page. */
   scale: number;
   label: TextStyle;
   caption: TextStyle;
 }
 
-/**
- * Draws a chart as a complete SVG document. Pure: the same input always gives the
- * same string, in a browser, a Worker or a test. Every name is escaped.
- */
-export function renderChart(
+/** Where and how a chart is drawn inside an image. */
+export interface PlotOptions {
+  theme: ChartTheme;
+  /** Text size in pixels. */
+  size: number;
+  /** Size of lines and points relative to the page. */
+  scale: number;
+  /** The space for the axis labels and everything between them. */
+  left: number;
+  right: number;
+  /** Top and bottom of the area lines are drawn in. */
+  top: number;
+  bottom: number;
+  /** Writes each name at the end of its line where there is room. */
+  hasNames: boolean;
+  /** Marks when tracking started. */
+  hasTracking: boolean;
+}
+
+/** Under this height the value axis gets fewer steps. */
+const SHORT_PLOT = 288;
+
+/** Axes, lines and points, to be placed inside an SVG document. */
+export function drawPlot(
   model: ChartModel,
-  options: RenderOptions,
-): { svg: string; layout: ChartLayout } {
-  const { width, height } = options;
-  const theme = options.theme ?? LIGHT_THEME;
-  const size = options.fontSize ?? 12;
+  { theme, size, scale, left: edgeLeft, right: edge, top, bottom, ...show }: PlotOptions,
+): { svg: string; plot: ChartLayout["plot"]; yDomain: ChartLayout["yDomain"] } {
   const drawn = drawnSeries(model);
   const only = drawn.length === 1 ? drawn[0] : undefined;
   const isLone = only?.points.length === 1;
   const label: TextStyle = { size, fill: theme.label, font: theme.fontMono };
   const caption: TextStyle = { size, fill: theme.label, font: theme.fontSans };
-
-  const pad = options.frame ? size * 2 : 0;
-  const frame = options.frame ? drawFrame(model, options, theme, size, pad) : null;
-  const top = (frame?.top ?? 0) + size * 2.35;
-  const bottom = (frame?.bottom ?? height) - size * 2.5;
   const plotHeight = Math.max(1, bottom - top);
 
   const { ticks, step } = valueTicks(
     drawn.flatMap((series) => series.points.map((p) => p.value)),
     model.mode,
-    plotHeight < size * 24 ? 4 : 5,
+    plotHeight < SHORT_PLOT ? 4 : 5,
   );
   const largest = Math.max(...ticks.map(Math.abs));
   // A lone point gets its own value on the axis and nothing else.
@@ -177,42 +183,77 @@ export function renderChart(
     ? [{ value: lone.value, label: formatValue(lone.value, model.mode) }]
     : ticks.map((value) => ({ value, label: formatTick(value, step, largest, model.mode) }));
 
-  const left = pad + Math.max(...yLabels.map((t) => textWidth(t.label, size))) + size;
+  const left = edgeLeft + Math.max(...yLabels.map((t) => textWidth(t.label, size))) + size;
   const hasEndLabels =
-    !isLone && drawn.length > 0 && drawn.length <= 4 && width - pad * 2 >= size * 50;
+    show.hasNames &&
+    !isLone &&
+    drawn.length > 0 &&
+    drawn.length <= 4 &&
+    edge - edgeLeft >= size * 50;
   // Names are cut off if this is too small, so allow for wide letters.
   const names = drawn.map((series) => textWidth(`@${series.account.username}`, size * 1.12));
-  const right = width - pad - (hasEndLabels ? Math.max(...names) + size * 1.5 : size * 0.8);
+  const right = edge - (hasEndLabels ? Math.max(...names) + size * 1.5 : size * 0.8);
 
-  const layout: ChartLayout = {
-    width,
-    height,
+  const layout: PlotLayout = {
     plot: { x: left, y: top, width: Math.max(1, right - left), height: plotHeight },
     xDomain: model.domain,
     yDomain: [ticks[0] ?? 0, ticks.at(-1) ?? 1],
   };
-  const pen: Pen = { model, drawn, theme, layout, size, scale: size / 12, label, caption };
+  const pen: Pen = { model, drawn, theme, layout, size, scale, label, caption };
 
-  const parts = [`<rect width="${width}" height="${height}" fill="${theme.background}"/>`];
-  if (frame) parts.push(frame.svg);
+  const parts: string[] = [];
   if (drawn.length === 0) {
     parts.push(drawEmpty(pen));
   } else {
-    parts.push(drawYAxis(pen, yLabels, !isLone), drawXAxis(pen, width - pad, lone));
-    // Several accounts get small triangles, which only the page has a key for.
-    if (only || !frame) parts.push(drawTrackingStarted(pen, width - pad));
+    parts.push(drawYAxis(pen, yLabels, !isLone), drawXAxis(pen, edgeLeft, edge, lone));
+    if (show.hasTracking) parts.push(drawTrackingStarted(pen, edge));
     parts.push(...drawn.map((series) => drawLine(pen, series)));
     parts.push(...drawn.map((series) => drawPoints(pen, series, isLone)));
     if (hasEndLabels) parts.push(drawEndLabels(pen));
-    // Alone on the page, the words are already beside the chart.
-    const saysFirst = drawn.every((series) => series.isFirstObservation);
-    if (saysFirst && (frame || !only)) parts.push(drawFirstObservation(pen));
   }
+  return { svg: parts.join(""), plot: layout.plot, yDomain: layout.yDomain };
+}
 
-  // Browsers show a title as a tooltip, which would cover the page's own.
-  const title = escapeXml(describeChart(model));
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${title}">${options.frame ? `<title>${title}</title>` : ""}${options.css ? `<style>${options.css}</style>` : ""}${parts.join("")}</svg>`;
-  return { svg, layout };
+/**
+ * Draws the page's chart as a complete SVG document. The page around it has to say
+ * when the data is sample data and which lines are estimates; for a chart that stands
+ * on its own see image.ts. Pure: the same input always gives the same string, in a
+ * browser, a Worker or a test. Every name is escaped.
+ */
+export function renderChart(
+  model: ChartModel,
+  { width, height, theme = LIGHT_THEME }: RenderOptions,
+): { svg: string; layout: ChartLayout } {
+  const size = 12;
+  const { svg, plot, yDomain } = drawPlot(model, {
+    theme,
+    size,
+    scale: 1,
+    left: 0,
+    right: width,
+    top: size * 2.35,
+    bottom: height - size * 2.5,
+    hasNames: true,
+    hasTracking: true,
+  });
+  const drawn = drawnSeries(model);
+  // Alone on the page, the words are already beside the chart.
+  const saysFirst = drawn.length > 1 && drawn.every((series) => series.isFirstObservation);
+  const first = saysFirst
+    ? svgText(plot.x + plot.width, plot.y - size * 0.8, FIRST_OBSERVATION, {
+        size,
+        fill: theme.label,
+        font: theme.fontSans,
+        anchor: "end",
+      })
+    : "";
+  return {
+    svg: svgDocument(
+      { width, height, label: describeChart(model) },
+      `<rect width="${width}" height="${height}" fill="${theme.background}"/>${svg}${first}`,
+    ),
+    layout: { width, height, plot, xDomain: model.domain, yDomain },
+  };
 }
 
 /** `renderChart` for callers that only want the image. */
@@ -220,17 +261,22 @@ export function renderChartSvg(model: ChartModel, options: RenderOptions): strin
   return renderChart(model, options).svg;
 }
 
+/** Why an account is not drawn, which for a single count on record is no fault of the view. */
+function emptyText({ note, isFirstObservation }: Series): string | null {
+  if (note === null) return null;
+  return isFirstObservation && note !== "none_in_range" ? FIRST_OBSERVATION : noteText(note);
+}
+
 function drawEmpty({ model, layout, theme, caption, size }: Pen): string {
   const { plot } = layout;
-  const shown = model.series.filter((series) => !series.hidden);
-  const first = shown.find((series) => series.note);
-  const message = first?.note
-    ? first.isFirstObservation && first.note !== "none_in_range"
-      ? FIRST_OBSERVATION
-      : noteText(first.note)
-    : model.series.length > 0
-      ? "All accounts are hidden"
-      : "No accounts to show";
+  const reasons = new Set(
+    model.series.flatMap((series) => (series.hidden ? [] : (emptyText(series) ?? []))),
+  );
+  const [reason] = reasons;
+  const message =
+    reasons.size > 1
+      ? "Nothing to draw in this view"
+      : (reason ?? (model.series.length > 0 ? "All accounts are hidden" : "No accounts to show"));
   const x = plot.x + plot.width / 2;
   return svgText(x, plot.y + plot.height / 2, message, {
     ...caption,
@@ -238,23 +284,6 @@ function drawEmpty({ model, layout, theme, caption, size }: Pen): string {
     size: size * 1.15,
     anchor: "middle",
   });
-}
-
-/** Beside a lone point, or in the empty part of the plot when there are several. */
-function drawFirstObservation({ drawn, layout, caption, size }: Pen): string {
-  const { plot } = layout;
-  const lone = drawn.length === 1 ? drawn[0]?.points[0] : undefined;
-  return lone
-    ? svgText(
-        toX(layout, lone.x) + size * 1.8,
-        toY(layout, lone.value) + size * 0.35,
-        FIRST_OBSERVATION,
-        caption,
-      )
-    : svgText(plot.x + plot.width, plot.y - size * 0.8, FIRST_OBSERVATION, {
-        ...caption,
-        anchor: "end",
-      });
 }
 
 function drawYAxis(
@@ -279,6 +308,7 @@ function drawYAxis(
 
 function drawXAxis(
   { model, layout, theme, label, size }: Pen,
+  edgeLeft: number,
   edge: number,
   lone: SeriesPoint | undefined,
 ): string {
@@ -299,7 +329,7 @@ function drawXAxis(
     const x = toX(layout, tick.value);
     const half = textWidth(tick.label, size) / 2;
     // Labels at either end shift inwards instead of being cut off.
-    const labelX = Math.max(half, Math.min(edge - half, x));
+    const labelX = Math.max(edgeLeft + half, Math.min(edge - half, x));
     if (labelX - half < taken + size * 0.7) continue;
     taken = labelX + half;
     parts.push(
@@ -420,7 +450,7 @@ function drawPoints({ layout, theme, scale }: Pen, series: Series, isLone: boole
     );
     if (!isEnd && space < 16 * scale) return;
     const radius = after ? (space < 8 * scale ? 2 : 3) : isLone ? 6 : 4.5;
-    parts.push(svgMark(theme, slot, x, y, radius * scale, p.kind === "estimated"));
+    parts.push(svgMark(theme, slot, x, y, radius * scale, p.kind === "estimated", scale));
     if (isLone) {
       parts.push(
         `<circle cx="${num(x)}" cy="${num(y)}" r="${num(13 * scale)}" fill="none" stroke="${seriesColor(theme, slot)}" stroke-opacity="0.35"/>`,
@@ -466,106 +496,6 @@ function drawEndLabels({ drawn, layout, theme, size }: Pen): string {
     .join("");
 }
 
-/** Heading, legend and footer. Returns the space left between them. */
-function drawFrame(
-  model: ChartModel,
-  { width, height, credit }: RenderOptions,
-  theme: ChartTheme,
-  size: number,
-  pad: number,
-): { svg: string; top: number; bottom: number } {
-  const parts: string[] = [];
-  const inner = width - pad * 2;
-  const sans = { size, fill: theme.text, font: theme.fontSans };
-
-  const heading = `${MODE_LABELS[model.mode]}, ${formatRange(model.range).toLowerCase()}`;
-  parts.push(svgText(pad, pad + size * 1.1, heading, { ...sans, size: size * 1.5, weight: 500 }));
-  let y = pad + size * 3.2;
-  if (model.fixture) {
-    // Beside the heading, or on its own line when there is no room.
-    const badge = "Sample data";
-    const badgeWidth = textWidth(badge, size) + size;
-    const fits = textWidth(heading, size * 1.5) + badgeWidth + size <= inner;
-    const right = fits ? width - pad : pad + badgeWidth;
-    const top = fits ? pad - size * 0.2 : pad + size * 2.1;
-    parts.push(
-      `<rect x="${num(right - badgeWidth)}" y="${num(top)}" width="${num(badgeWidth)}" height="${num(size * 1.7)}" rx="${num(size / 3)}" fill="none" stroke="${theme.label}"/>`,
-      svgText(right - badgeWidth / 2, top + size * 1.2, badge, {
-        ...sans,
-        anchor: "middle",
-        weight: 500,
-      }),
-    );
-    if (!fits) y += size * 2.2;
-  }
-
-  // Swatches are 16 by 12 at the design's 12px text.
-  const scale = size / 12;
-  let x = pad;
-  const days = new Set(drawnSeries(model).map((s) => s.points.at(-1)?.at.slice(0, 10)));
-  for (const series of model.series) {
-    if (series.hidden) continue;
-    const name = `@${series.account.username}`;
-    // One date in the footer is enough when every account was last read on the same day.
-    const last = series.note === null && days.size > 1 ? series.points.at(-1) : undefined;
-    const date = last ? `, ${formatDate(last.t)}` : "";
-    const value = `${latestValue(series, model.mode) ?? "no data"}${date}`;
-    const nameWidth = textWidth(name, size);
-    const itemWidth = size * 1.8 + nameWidth + size * 0.4 + textWidth(value, size);
-    if (x > pad && x + itemWidth > width - pad) {
-      x = pad;
-      y += size * 1.8;
-    }
-    parts.push(
-      `<g transform="translate(${num(x)} ${num(y - size * 0.85)}) scale(${num(scale)})">${svgSwatch(theme, series.slot)}</g>`,
-      `<text x="${num(x + size * 1.8)}" y="${num(y)}" font-family="${escapeXml(theme.fontSans)}" font-size="${num(size)}" fill="${theme.text}"><tspan font-weight="500">${escapeXml(name)}</tspan> <tspan fill="${theme.label}">${escapeXml(value)}</tspan></text>`,
-    );
-    x += itemWidth + size * 1.6;
-  }
-
-  const key = chartKey(model);
-  const notes: string[] = [];
-  if (key.estimated) notes.push("dotted lines and hollow points are estimates");
-  if (key.gaps) {
-    notes.push(
-      model.mode === "daily" ? "empty stretches have no data" : "grey dashes have no data",
-    );
-  }
-  if (key.lastReading !== null) notes.push(`last reading ${formatDate(key.lastReading)}`);
-  const note = notes.join("; ").replace(/^./, (letter) => letter.toUpperCase());
-  const creditWidth = credit ? textWidth(credit, size) + size * 2 : 0;
-  const lines = wrap(note, inner, size);
-  const isOneLine = lines.length <= 1 && textWidth(note, size) + creditWidth <= inner;
-  const baseline = height - pad;
-  const rows = isOneLine || !credit ? lines.length - 1 : lines.length;
-  lines.forEach((line, i) => {
-    parts.push(
-      svgText(pad, baseline - (rows - i) * size * 1.4, line, { ...sans, fill: theme.label }),
-    );
-  });
-  if (credit) {
-    parts.push(svgText(width - pad, baseline, credit, { ...sans, anchor: "end", weight: 500 }));
-  }
-  return {
-    svg: parts.join(""),
-    top: y,
-    bottom: baseline - Math.max(0, rows) * size * 1.4 - size * 1.6,
-  };
-}
-
-function wrap(text: string, width: number, size: number): string[] {
-  const lines: string[] = [];
-  for (const word of text.split(" ")) {
-    const line = lines.at(-1);
-    if (line !== undefined && textWidth(`${line} ${word}`, size) <= width) {
-      lines[lines.length - 1] = `${line} ${word}`;
-    } else {
-      lines.push(word);
-    }
-  }
-  return lines;
-}
-
 /** One point in words, for tooltips and tables. */
 export function describePoint(p: SeriesPoint, mode: ChartMode): { value: string; date: string } {
   return {
@@ -575,7 +505,7 @@ export function describePoint(p: SeriesPoint, mode: ChartMode): { value: string;
 }
 
 /** The note a chart needs when its axis does not start at zero, or null. */
-export function axisNote(model: ChartModel, layout: ChartLayout): string | null {
+export function axisNote(model: ChartModel, layout: Pick<ChartLayout, "yDomain">): string | null {
   const isLone = drawnSeries(model).reduce((sum, series) => sum + series.points.length, 0) <= 1;
   const start = layout.yDomain[0];
   return model.mode === "total" && start > 0 && !isLone

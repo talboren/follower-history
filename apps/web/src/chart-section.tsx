@@ -95,7 +95,7 @@ function Key({ model, lastReading }: { model: ChartModel; lastReading: string | 
     () => axisNote(model, renderChart(model, { width: 800, height: 420, theme }).layout),
     [model, theme],
   );
-  if (key.lastReading === null) return null;
+  if (drawn.length === 0) return null;
   const [start, end] = model.domain;
   const hasTriangles =
     drawn.length > 1 &&
@@ -104,11 +104,10 @@ function Key({ model, lastReading }: { model: ChartModel; lastReading: string | 
       const started = Date.parse(account.trackingStartedAt);
       return started >= start && started <= end;
     });
-  const kinds = new Set(drawn.flatMap((series) => series.points.map((point) => point.kind)));
 
   return (
     <div className="key">
-      {kinds.has("observed") && (
+      {key.observed && (
         <span>
           <svg width="22" height="8" aria-hidden="true">
             <path d={KEY_LINE} stroke="currentColor" strokeWidth="2" />

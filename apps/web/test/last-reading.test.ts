@@ -27,7 +27,7 @@ function read(accounts: AccountHistory[], extra: { hidden?: string[]; to?: strin
   const range = extra.to ? { from: "2026-01-01", to: extra.to } : ("all" as const);
   const view = { usernames, range, mode: "total" as const, hidden: extra.hidden ?? [] };
   const response = { accounts, fixture: true };
-  return lastReadings(accounts, buildChart(response, view, NOW), NOW);
+  return lastReadings(buildChart(response, view, NOW), NOW);
 }
 const fresh = account("a", "2026-12-29T09:00", "2026-12-30T09:00");
 const old = account("b", "2026-12-11T09:00", "2026-12-12T09:00");
