@@ -58,6 +58,19 @@ test("SVG is a labelled image of this chart that loads nothing", async ({ page }
   );
 });
 
+test("a download dates every account when they were last read on different days", async ({ page }) => {
+  await open(page, "/talboren,stale_demo");
+  const differing = (await download(page, "SVG")).toString();
+  expect(differing.match(/>Read \d+ [A-Z][a-z]{2} \d{4}</g)).toHaveLength(2);
+  expect(differing).not.toContain("Last reading");
+  // Only the accounts in the image are compared.
+  await open(page, "/talboren,stale_demo?hide=stale_demo");
+  const same = (await download(page, "SVG")).toString();
+  expect(same).toMatch(/Last reading \d+ [A-Z][a-z]{2} \d{4}</);
+  expect(same).not.toContain(">Read ");
+  expect(same).not.toContain("stale_demo");
+});
+
 test("PNG is a full-size image", async ({ page }) => {
   await open(page, PATH);
   const png = await download(page, "PNG");

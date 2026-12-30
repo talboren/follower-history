@@ -139,10 +139,7 @@ function ChartPage({
   );
 
   const { accounts } = data.response;
-  const readings = useMemo(
-    () => lastReadings(accounts, model, data.now),
-    [accounts, model, data.now],
-  );
+  const readings = useMemo(() => lastReadings(model, data.now), [model, data.now]);
   const problems = data.errors.map(({ username, code }) => ({
     username,
     code,

@@ -48,7 +48,7 @@ export function Home({ onOpen }: { onOpen: (usernames: string[]) => void }) {
     return buildChart({ ...data.response, accounts }, view, data.now);
   }, [data.response, data.now, view]);
 
-  const readings = lastReadings(data.response.accounts, model, data.now);
+  const readings = lastReadings(model, data.now);
 
   return (
     <>

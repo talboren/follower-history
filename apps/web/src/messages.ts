@@ -1,10 +1,14 @@
-import { type BackfillStatus, MAX_ACCOUNTS } from "@follower-history/core";
+import {
+  type BackfillStatus,
+  errorText,
+  LIMIT_TEXT,
+  MAX_ACCOUNTS,
+  type Message,
+} from "@follower-history/core";
 import type { Entry } from "./api";
 
 /** All wording for docs/design/design.md, section 7. */
 export type Code = NonNullable<Entry["error"]>["code"];
-
-export const LIMIT_TEXT = `Up to ${MAX_ACCOUNTS} accounts`;
 
 /** Asking again may help. */
 const RETRYABLE: ReadonlySet<Code> = new Set<Code>(["busy", "provider_unavailable", "offline"]);
@@ -27,49 +31,14 @@ export const CHIP_TEXT: Record<Code, string> = {
 };
 
 /** Takes the chart's place when the only account cannot be drawn. */
-export function aloneText(code: Code, username: string): { title: string; detail?: string } {
-  const name = `@${username}`;
+export function aloneText(code: Code, username: string): Message {
   switch (code) {
-    case "not_found":
-      return {
-        title: `No X account called ${name}`,
-        detail: "Check the spelling. It may also have been renamed or deleted.",
-      };
-    case "suspended":
-      return {
-        title: `${name} is suspended on X`,
-        detail: "We don’t show follower history for suspended accounts.",
-      };
-    case "protected":
-      return {
-        title: `${name} is a protected account`,
-        detail: "We only show follower history for public accounts.",
-      };
-    case "unavailable":
-      return { title: `${name} isn’t available here` };
-    case "provider_unavailable":
-      return {
-        title: "Can’t reach X right now",
-        detail: `We have no stored counts for ${name} yet.`,
-      };
-    case "budget_exhausted":
-      return {
-        title: "No new accounts today",
-        detail: "Today’s limit for new readings is used up. Try again tomorrow.",
-      };
-    case "rate_limited":
-      return {
-        title: "No more new accounts for you today",
-        detail: "You have looked up many new accounts today. Try again tomorrow.",
-      };
     case "busy":
       return { title: "Too many requests", detail: "Try again in a minute." };
     case "offline":
       return { title: "Can’t load follower history", detail: "Check your connection." };
-    case "invalid_username":
-      return { title: `“${username}” isn’t an X username` };
-    case "too_many_accounts":
-      return { title: LIMIT_TEXT };
+    default:
+      return errorText(code, username);
   }
 }
 

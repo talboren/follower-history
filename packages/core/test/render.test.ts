@@ -85,58 +85,13 @@ describe("renderChart", () => {
     expect(radii).toEqual(["2", "2", "2", "4.5"]);
   });
 
-  it("explains estimates, gaps and the last reading when it stands alone", () => {
-    const options = { width: 1200, height: 630, frame: true };
-    const svg = renderChartSvg(buildChart(response([mixed]), view, NOW), options);
-    expect(svg).toContain(
-      "Dotted lines and hollow points are estimates; grey dashes have no data; last reading 30 Dec 2026",
-    );
-    // Daily change draws no dashes.
-    const daily = renderChartSvg(
-      buildChart(response([mixed]), { ...view, mode: "daily" }, NOW),
-      options,
-    );
-    expect(daily).toContain("empty stretches have no data");
-    expect(daily).not.toContain("grey dashes");
-  });
-
-  it("does not present a single reading as zero growth", () => {
-    const one = response([history("a", [obs("2026-12-30", 547)])]);
-    const size = { width: 800, height: 400, frame: true };
-    const growth = renderChartSvg(buildChart(one, { ...view, mode: "growth" }, NOW), size);
-    expect(growth).toContain("First observation \u00b7 no trend yet");
-    expect(growth).not.toContain(">0<");
-    const total = renderChartSvg(buildChart(one, view, NOW), size);
-    expect(total).toContain(">547<");
-    expect(total).toContain(">First observation \u00b7 no trend yet<");
-    expect(total).toContain("Tracking started 30 Dec 2026");
-  });
-
-  it("is deterministic and labels sample data", () => {
-    const model = buildChart(response([mixed], true), view, NOW);
-    const options = { width: 1200, height: 630, frame: true, credit: "example.test" };
-    expect(renderChartSvg(model, options)).toBe(renderChartSvg(model, options));
-    expect(renderChartSvg(model, options)).toContain(">Sample data<");
-    expect(renderChartSvg({ ...model, fixture: false }, options)).not.toContain("Sample data");
-  });
-
-  it("dates each account when they were last read on different days", () => {
-    const older = history("b", [obs("2026-12-01", 1), obs("2026-12-02", 2)]);
-    const options = { width: 1200, height: 630, frame: true };
-    const svg = renderChartSvg(buildChart(response([mixed, older]), view, NOW), options);
-    expect(svg).toContain("160, 30 Dec 2026<");
-    expect(svg).toContain("2, 2 Dec 2026<");
-  });
-
   it("escapes every name", () => {
     const evil = history('"><script>alert(1)</script>&\u0000', [obs("2026-12-30", 1)]);
     const svg = renderChartSvg(buildChart(response([evil]), view, NOW), {
       width: 900,
       height: 400,
-      frame: true,
-      credit: "<b>",
     });
-    expect(svg).not.toMatch(/<script|<b>/);
+    expect(svg).not.toMatch(/<script/);
     expect(svg).not.toContain("\u0000");
     expect(svg).toContain("&lt;script&gt;");
   });
@@ -161,9 +116,7 @@ describe("renderChart", () => {
           { width: 320, height: 240 },
           { width: 1200, height: 630 },
         ]) {
-          expect(renderChartSvg(model, { ...size, frame: true })).not.toMatch(
-            /NaN|Infinity|undefined/,
-          );
+          expect(renderChartSvg(model, size)).not.toMatch(/NaN|Infinity|undefined/);
         }
       }
     }

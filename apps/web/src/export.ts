@@ -4,16 +4,14 @@ import {
   type ChartTheme,
   chartCsv,
   chartSearch,
-  renderChartSvg,
+  renderSocialImage,
+  SOCIAL_HEIGHT,
+  SOCIAL_WIDTH,
   toDateString,
 } from "@follower-history/core";
 import sans from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
 import mono from "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url";
 import { nameList } from "./messages";
-
-/** The size of the social image. */
-const WIDTH = 1200;
-const HEIGHT = 630;
 
 let fontCss: Promise<string> | undefined;
 
@@ -37,15 +35,7 @@ function loadFontCss(): Promise<string> {
 }
 
 export async function chartImage(model: ChartModel, theme: ChartTheme): Promise<string> {
-  return renderChartSvg(model, {
-    width: WIDTH,
-    height: HEIGHT,
-    fontSize: 18,
-    frame: true,
-    theme,
-    credit: location.host,
-    css: await loadFontCss(),
-  });
+  return renderSocialImage(model, { theme, credit: location.host, css: await loadFontCss() });
 }
 
 async function toPng(svg: string): Promise<Blob> {
@@ -55,8 +45,8 @@ async function toPng(svg: string): Promise<Blob> {
     image.src = url;
     await image.decode();
     const canvas = document.createElement("canvas");
-    canvas.width = WIDTH;
-    canvas.height = HEIGHT;
+    canvas.width = SOCIAL_WIDTH;
+    canvas.height = SOCIAL_HEIGHT;
     const context = canvas.getContext("2d");
     if (!context) throw new Error("Canvas is not available");
     // WebKit reports an image as ready before the fonts inside it are. The first
