@@ -8,7 +8,12 @@
     "dev": "pnpm web && CI=true wrangler d1 migrations apply DB --local && wrangler dev",
     "dev:test": "pnpm web && CI=true wrangler d1 migrations apply DB --local && wrangler dev --var DEV_CONTROLS:true --var EMBEDS:true",
     "build": "wrangler deploy --dry-run --outdir dist",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "deploy:production": "pnpm web && wrangler deploy --env=\"\"",
+    "preview:check": "pnpm web && wrangler deploy --dry-run --env preview && wrangler deploy --dry-run --env preview-durable-object",
+    "preview:deploy": "pnpm web && wrangler deploy --env preview",
+    "preview:deploy-durable-object": "pnpm web && wrangler deploy --env preview-durable-object",
+    "check-site": "node scripts/check-site.mjs"
   },
   "dependencies": {
     "@follower-history/core": "workspace:*",
