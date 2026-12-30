@@ -27,7 +27,10 @@ export interface Account {
   displayName: string;
   avatarUrl: string | null;
   status: AccountStatus;
-  /** When this service first recorded the account, ISO 8601 UTC. */
+  /**
+   * When this service first read the account, ISO 8601 UTC. Its own first reading is
+   * never before this, so every observation that is came from the backfill.
+   */
   trackingStartedAt: string;
   /** Last successful live read, or null if there has been none. */
   lastObservedAt: string | null;

@@ -128,6 +128,7 @@ export class Store {
           status: profile.status,
           followers,
           observedAt: profile.observation?.at ?? null,
+          startedAt: iso(trackingStart(profile.observation, now)),
           requestedAt: lastRequestedAt,
           next: iso(next),
         };
@@ -148,7 +149,7 @@ export class Store {
         sql: `INSERT INTO accounts (id, fixture, username, username_key, display_name, avatar_url,
                 status, followers, tracking_started_at, last_observed_at, last_requested_at, next_poll_at)
               SELECT value ->> 'id', ?, value ->> 'username', value ->> 'key', value ->> 'name',
-                value ->> 'avatar', value ->> 'status', value ->> 'followers', ?,
+                value ->> 'avatar', value ->> 'status', value ->> 'followers', value ->> 'startedAt',
                 value ->> 'observedAt', value ->> 'requestedAt', value ->> 'next'
               FROM json_each(?) WHERE true
               ON CONFLICT (id) DO UPDATE SET
@@ -158,7 +159,7 @@ export class Store {
                 last_observed_at = COALESCE(excluded.last_observed_at, last_observed_at),
                 last_requested_at = excluded.last_requested_at,
                 next_poll_at = excluded.next_poll_at, withdrawn_since = NULL`,
-        params: [this.fixture, at, list],
+        params: [this.fixture, list],
       },
       {
         sql: `INSERT INTO usernames
@@ -531,6 +532,15 @@ export class Store {
 
 const lower = (text: string) => text.toLowerCase();
 const json = (value: unknown) => JSON.stringify(value);
+
+/**
+ * A new account is tracked from its first reading, which is a moment older than `now`.
+ * Otherwise that reading would count as one from before tracking started.
+ */
+function trackingStart(first: Observation | null, now: number): number {
+  const at = Date.parse(first?.at ?? "");
+  return Number.isNaN(at) ? now : Math.min(at, now);
+}
 
 /** Avatars are loaded by browsers and by our image renderer: only from X's own hosts. */
 function avatar(url: string | null): string | null {

@@ -63,6 +63,10 @@ the same database.
 wr d1 migrations apply DB --env preview --remote
 ```
 
+When updating a site that has accounts, run it for each new file in
+`apps/worker/migrations`. `0002_tracking_started.sql` only repairs data, so run it right
+after step 4: accounts that the old version adds after the repair would be missed.
+
 ## 4. Deploy
 
 ```sh
