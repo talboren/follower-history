@@ -58,7 +58,7 @@ Not in the MVP. Ordered by how well each fits a chart people share.
 | Leaderboards | Same limit, and Soarlytics already does this | As above |
 | Fastest growing by category | Needs trustworthy categories | Leaderboards are used |
 | Browser extension | A second product to maintain | People ask for charts on X profiles |
-| Public API | X restricts redistributing its content through an API | A maintainer has settled what X allows |
+| Public API | Ruled out for now by the [X data rules](../architecture.md#x-data-rules): X restricts redistributing its content | X's terms change, or X agrees |
 
 Also worth considering, from the research:
 
@@ -68,6 +68,7 @@ Also worth considering, from the research:
   It could give people a past that no provider sells.
 - **More archive sources.** Some archived Social Blade pages hold older counts,
   but coverage is patchy and reuse rights are unchecked.
+  Backfill also has to be allowed on the public site first.
 
 ## Not planned
 

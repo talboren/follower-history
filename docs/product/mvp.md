@@ -152,9 +152,10 @@ decreasing count, 0 followers, and over 100 million followers. "Phone" is 390 px
   with time and source. The first is unchanged. Both survive a redeploy.
 - **DA-5 (live)** A tracked account gains one observation per UTC day with
   nobody visiting. A missed day stays a gap.
-- **DA-6** The page distinguishes: looking for past counts, none found, and the
-  archive could not be reached. The last can be retried later.
-- **DA-7** Backfilled points carry the date the count was true and link to
+- **DA-6** The page distinguishes: looking for past counts, none found, the
+  archive could not be reached (it will be tried again), and no search made
+  because backfill is off. The last is never shown as "none found".
+- **DA-7** Backfill is off on the public site. Where it is on, backfilled points carry the date the count was true and link to
   their source.
 - **DA-8** Any screen, image, embed or export made from fixtures says it is sample data.
 - **DA-9** For any chart, every plotted number can be traced to an observation
@@ -195,7 +196,8 @@ decreasing count, 0 followers, and over 100 million followers. "Phone" is 390 px
   that says so, never a broken one.
 - **SH-13** The README snippet shows the chart in a GitHub README, in light and
   dark, and links to the full chart. The website snippet works in an iframe on another domain.
-- **SH-14** Embeds state the date of their latest data and are cached. Loading
+- **SH-14** Embeds state the date of their latest data and are cached for at most
+  24 hours. Loading
   one repeatedly does not cause repeated paid reads.
 
 ### Homepage
@@ -216,11 +218,17 @@ One failing account never hides the others (**ER-1 ★**).
 | --- | --- | --- |
 | ER-2 | Renamed | An old link still works, shows the current name and "formerly @old", and keeps one continuous history |
 | ER-3 | Old name now belongs to someone else | The current owner is shown. The two people's histories are never joined |
-| ER-4 | Suspended | "@name is suspended on X". Stored history stays, dated, with no new points. Never shown as 0 followers |
-| ER-5 | Protected | "Protected" label. The public count only; never posts or follower names |
-| ER-6 | Never existed or deleted | "No X account called @name". No line, legend entry or point |
+| ER-4 | Suspended | "@name is suspended on X". No display name, avatar, count or line, here or in images, embeds and exports. Never shown as 0 followers |
+| ER-5 | Protected | "@name is protected on X". Otherwise as ER-4, even though X still gives the count |
+| ER-6 | Never existed or deleted | "No X account called @name". Otherwise as ER-4 |
 | ER-7 | Provider down or rate limited | Stored history and "Last updated *time*". With nothing stored: "Can't reach X right now" and a retry. Never "account not found" |
 | ER-8 | Daily budget spent | As ER-7, saying new counts resume tomorrow. No request for a token |
+
+- **ER-9** After ER-4, ER-5 or a deletion, stored data is deleted once a second
+  read at least 24 hours later confirms it. If that read is normal, the history
+  returns. An outage, rate limit or spent budget never triggers this.
+- **ER-10 (live)** The site shows how to ask for an account's removal. Requests
+  are completed within 24 hours and the account is not tracked again.
 
 ### Quality
 
@@ -241,12 +249,9 @@ One failing account never hides the others (**ER-1 ★**).
   is about $30 and 1,000 about $300. Because any visitor can start tracking,
   the budget guard must cover scheduled reads too. When it cannot cover
   everyone, read the most recently viewed accounts first and leave gaps for the rest.
-- **Backfill may often find nothing.** The Wayback Machine refused our server
+- **Backfill is off by default**, and stays off on the public site until a
+  maintainer accepts the policy risk. It may also find little: the Wayback Machine refused our server
   with "429 Too Many Requests" on 30 December 2026, so we could not check what it
   holds for the two milestone accounts. The first milestone must not depend on it.
-- **X's rules.** The [developer policy](https://docs.x.com/developer-terms/policy)
-  says stored content must be deleted or modified when an account is suspended
-  or its content removed, asks for consent before republishing content obtained
-  outside X's own tools, and restricts redistribution. How that applies to
-  follower counts is not spelled out. ER-4, backfill and any public API
-  need a maintainer decision before public launch.
+- **X's rules.** The [X data rules](../architecture.md#x-data-rules) set out our
+  cautious reading of X's policy. ER-4 to ER-6, ER-9, ER-10 and DA-7 follow them.
