@@ -69,8 +69,8 @@ is no exception for old data or for data already published.
 - **So:** store the source of every reading and estimate, keep the owner's own starting
   total, and never promise users that their history is permanent.
 
-This does not contradict our [X data rules](../architecture.md#x-data-rules). They have two
-gaps: they do not mention the iframe ban, and they do not say what happens if X ends access.
+Our [X data rules](../architecture.md#x-data-rules) 8 and 9 cover the iframe ban and the
+loss of access.
 
 ### Questions for X
 
@@ -90,8 +90,8 @@ profiles to collect counts, even when they are public and need no login.
 
 - X's terms say "crawling or scraping the Services in any form, for any purpose without
   our prior written consent is expressly prohibited". Verified in
-  [the official text](https://x.com/en/tos), in the version effective 17 January 2027. We
-  did not read the version in force today.
+  [the official text](https://x.com/en/tos), both in the version in force today (effective
+  9 October 2026) and in the one that replaces it on 17 January 2027.
 - X's [robots.txt](https://x.com/robots.txt) disallows everything for crawlers it does not
   name (verified).
 - An account owner's agreement does not change this. The consent required is X's.
@@ -309,7 +309,7 @@ per million, but not X reads: an account is charged at most once a UTC day.
 The [X data rules](../architecture.md#x-data-rules) already cover deletion, removal
 requests, a private API and web archives being off by default. This report adds:
 
-1. Hold the iframe embed. The agreement bans it outright, and it is still in our routes.
+1. Hold the iframe embed. The agreement bans it outright.
 2. Ship the SVG embed only if X agrees, or if the founder accepts the risk.
 3. Ask people to accept X's terms before a CSV download.
 4. Set the paid-read guard to 160 a day, which keeps a month under $50.
