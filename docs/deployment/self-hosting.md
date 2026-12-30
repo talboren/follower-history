@@ -61,8 +61,8 @@ about $30 a month if it is all used. **Also set a spending limit in X's console.
   curl -X DELETE -H "Authorization: Bearer $ADMIN_TOKEN" https://<your address>/api/accounts/<X user id>
   ```
 
-  The footer's "Remove an account" link leads to this repository. Point it at yourself in
-  `apps/web/src/app.tsx`.
+  The footer's "Remove an account" link emails this project's maintainer, who cannot
+  remove anything from your copy. Put your own address in `apps/web/src/app.tsx`.
 - **If X ends your access,** you have to delete everything that came from its API.
 - The full list is in [X data rules](../architecture.md#x-data-rules).
 
