@@ -1,0 +1,347 @@
+import type { AccountStatus, FollowerProvider, ProviderLookup } from "@follower-history/core";
+import { type ActiveProvider, ProviderFailure } from "@follower-history/providers";
+import { beforeEach, expect, test } from "vitest";
+import { Store } from "../src/store";
+import { type Job, Tracker, type TrackerOptions } from "../src/tracker";
+import { sqliteDatabase } from "./sqlite";
+
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+const CENT = 10_000;
+
+/** A pretend X: change `users` to rename, suspend or delete someone. */
+const x = {
+  users: new Map<string, { username: string; followers: number; status: AccountStatus }>(),
+  failure: null as ProviderFailure | null,
+  calls: [] as string[][],
+};
+
+let now: number;
+let store: Store;
+let jobs: Job[];
+
+function read(keys: string[], method: "lookup" | "refresh"): ProviderLookup {
+  x.calls.push(keys);
+  if (x.failure) throw x.failure;
+  const result: ProviderLookup = { profiles: [], errors: [] };
+  for (const key of keys) {
+    const [id, user] =
+      [...x.users].find(([id, { username }]) =>
+        method === "refresh" ? id === key : username.toLowerCase() === key.toLowerCase(),
+      ) ?? [];
+    if (!id || !user || user.status === "not_found" || user.status === "suspended") {
+      result.errors.push({
+        username: key,
+        code: user?.status === "suspended" ? "suspended" : "not_found",
+        message: "",
+      });
+      continue;
+    }
+    const observation = {
+      at: new Date(now).toISOString(),
+      followers: user.followers,
+      kind: "observed" as const,
+      source: "x-api",
+    };
+    result.profiles.push({
+      id,
+      username: user.username,
+      displayName: user.username,
+      avatarUrl: null,
+      status: user.status,
+      observation,
+    });
+  }
+  return result;
+}
+
+const provider: FollowerProvider = {
+  id: "x-api",
+  lookup: async (names) => read(names, "lookup"),
+  refresh: async (ids) => read(ids, "refresh"),
+};
+
+function tracker(over: Partial<TrackerOptions> = {}, source: FollowerProvider | null = provider) {
+  const active: ActiveProvider = {
+    provider: source,
+    definition: {
+      id: "x-api",
+      fixture: false,
+      batchSize: 100,
+      cost: { perAccount: CENT, oncePerDay: true, perBackfill: 0 },
+      create: () => source,
+    },
+  };
+  return new Tracker({
+    store,
+    active,
+    dailyBudget: 100 * CENT,
+    clientDailyReads: 100,
+    enqueue: async (more) => void jobs.push(...more),
+    now: () => now,
+    sleep: () => new Promise((resolve) => setTimeout(resolve, 1)),
+    ...over,
+  });
+}
+
+const user = (id: string, username: string, followers = 100, status: AccountStatus = "active") =>
+  x.users.set(id, { username, followers, status });
+
+async function look(names: string, service = tracker()) {
+  const { accounts, errors } = await service.history(names.split(","), "client");
+  return {
+    accounts: accounts.map(({ account, requestedAs, observations }) => ({
+      name: account.username,
+      requestedAs,
+      counts: observations.map(({ followers }) => followers),
+    })),
+    errors: errors.map(({ username, code }) => [username, code]),
+  };
+}
+
+/** What cron and the queue do together. */
+async function poll(service = tracker()) {
+  await service.schedule();
+  for (const job of jobs.splice(0)) await service.run(job);
+}
+
+beforeEach(() => {
+  now = Date.parse("2026-12-30T12:00:00Z");
+  store = new Store(sqliteDatabase(), false, () => now);
+  jobs = [];
+  x.users.clear();
+  x.calls = [];
+  x.failure = null;
+});
+
+test("an unknown account is looked up, stored, and tracked daily from then on", async () => {
+  user("1", "TalBoren", 100);
+  const first = await tracker().history(["@talboren"], "client");
+  expect(first).toMatchObject({ errors: [], fixture: false });
+  expect(first.accounts[0]).toMatchObject({
+    account: { id: "1", username: "TalBoren", trackingStartedAt: "2026-12-30T12:00:00.000Z" },
+    requestedAs: ["talboren"],
+    backfill: "unsupported",
+  });
+  for (const followers of [110, 120]) {
+    now += DAY;
+    user("1", "TalBoren", followers);
+    now = Date.parse(new Date(now).toISOString().slice(0, 10)) + 21 * HOUR;
+    await poll();
+  }
+  expect((await look("talboren")).accounts[0]?.counts).toEqual([100, 110, 120]);
+  expect(x.calls).toEqual([["talboren"], ["1"], ["1"]]);
+});
+
+test("spelling, order and repeats cause no second read", async () => {
+  user("1", "a");
+  user("2", "b");
+  await look("a,b");
+  const again = await look("@B, A,b,a,");
+  expect(again.accounts.map(({ name }) => name)).toEqual(["b", "a"]);
+  expect(x.calls).toHaveLength(1);
+});
+
+test("50 simultaneous requests for a new account make one call", async () => {
+  user("1", "a", 7);
+  const slow: FollowerProvider = {
+    ...provider,
+    lookup: async (names) => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return read(names, "lookup");
+    },
+  };
+  const results = await Promise.all(Array.from({ length: 50 }, () => look("a", tracker({}, slow))));
+  expect(x.calls).toHaveLength(1);
+  expect(results.every(({ accounts }) => accounts[0]?.counts[0] === 7)).toBe(true);
+});
+
+test("invalid names and an eleventh account are named, and the rest are drawn", async () => {
+  const names = Array.from({ length: 11 }, (_, i) => `user${i}`);
+  names.forEach((name, i) => {
+    user(String(i), name);
+  });
+  const result = await look(["bad name", "waytoolongusername", ...names].join(","));
+  expect(result.accounts).toHaveLength(10);
+  expect(result.errors).toEqual([
+    ["bad name", "invalid_username"],
+    ["waytoolongusername", "invalid_username"],
+    ["user10", "too_many_accounts"],
+  ]);
+});
+
+test("the budget is never exceeded, even by parallel requests", async () => {
+  for (let i = 0; i < 20; i++) user(String(i), `user${i}`);
+  const results = await Promise.all(
+    Array.from({ length: 20 }, (_, i) => look(`user${i}`, tracker({ dailyBudget: 5 * CENT }))),
+  );
+  // Half of the five, rounded up, is for visitors. The rest is for scheduled reads.
+  expect(x.calls.flat()).toHaveLength(3);
+  expect(results.filter(({ errors }) => errors[0]?.[1] === "budget_exhausted")).toHaveLength(17);
+
+  now += DAY + 9 * HOUR;
+  x.calls = [];
+  await poll(tracker({ dailyBudget: 5 * CENT }));
+  await poll(tracker({ dailyBudget: 5 * CENT }));
+  expect(x.calls.flat()).toHaveLength(2);
+});
+
+test("a spent budget still serves stored data and says why it is old", async () => {
+  user("1", "a", 100);
+  await look("a");
+  now += 2 * DAY;
+  expect(await look("a", tracker({ dailyBudget: 0 }))).toEqual({
+    accounts: [{ name: "a", requestedAs: ["a"], counts: [100] }],
+    errors: [["a", "budget_exhausted"]],
+  });
+  expect(x.calls).toHaveLength(1);
+});
+
+test("one client cannot spend the budget, and missing names are remembered", async () => {
+  const limited = tracker({ clientDailyReads: 2 });
+  expect((await look("n1,n2,n3", limited)).errors).toEqual([
+    ["n1", "not_found"],
+    ["n2", "not_found"],
+    ["n3", "rate_limited"],
+  ]);
+  expect((await look("n1", limited)).errors).toEqual([["n1", "not_found"]]);
+  expect(x.calls).toEqual([["n1", "n2"]]);
+});
+
+test("a renamed account keeps one history, found by either name", async () => {
+  user("1", "before", 100);
+  await look("before");
+  user("1", "after", 110);
+  now += DAY + 9 * HOUR;
+  await poll();
+  expect(await look("before,after")).toEqual({
+    accounts: [{ name: "after", requestedAs: ["before", "after"], counts: [100, 110] }],
+    errors: [],
+  });
+});
+
+test("an old name that now belongs to someone else shows its new owner", async () => {
+  user("1", "name", 100);
+  await look("name");
+  user("1", "moved", 110);
+  user("2", "name", 5);
+  now += DAY + 9 * HOUR;
+  await poll();
+  expect((await look("name,moved")).accounts).toEqual([
+    { name: "name", requestedAs: ["name"], counts: [5] },
+    { name: "moved", requestedAs: ["moved"], counts: [100, 110] },
+  ]);
+});
+
+test.each(["suspended", "protected", "not_found"] as const)(
+  "a %s account is hidden at once, then deleted by a second read",
+  async (status) => {
+    user("1", "a");
+    await look("a");
+    user("1", "a", 100, status);
+    now += DAY + 9 * HOUR;
+    await poll();
+    expect(await look("a")).toEqual({ accounts: [], errors: [["a", status]] });
+    expect(await store.search("a", 8)).toEqual([]);
+    expect((await store.observations(["1"])).get("1")).toHaveLength(1);
+    now += DAY + HOUR;
+    await poll();
+    expect((await store.byId(["1"])).size).toBe(0);
+    expect((await store.observations(["1"])).get("1")).toEqual([]);
+  },
+);
+
+test("an account that comes back in time keeps its history", async () => {
+  user("1", "a", 100);
+  await look("a");
+  user("1", "a", 100, "suspended");
+  now += DAY + 9 * HOUR;
+  await poll();
+  user("1", "a", 90);
+  now += DAY + HOUR;
+  await poll();
+  expect((await look("a")).accounts[0]?.counts).toEqual([100, 90]);
+});
+
+test("an account that was never public is not stored", async () => {
+  user("1", "a", 100, "protected");
+  expect((await look("a")).errors).toEqual([["a", "protected"]]);
+  expect((await store.byId(["1"])).size).toBe(0);
+});
+
+test("a view that finds a stored account suspended says so", async () => {
+  user("1", "a");
+  await look("a");
+  now += 3 * DAY;
+  user("1", "a", 0, "not_found");
+  expect(await look("a")).toEqual({ accounts: [], errors: [["a", "not_found"]] });
+});
+
+test("an outage hides nothing, stores nothing, costs nothing and is not hammered", async () => {
+  user("1", "a", 100);
+  await look("a");
+  now += 2 * DAY;
+  x.failure = new ProviderFailure("HTTP 503", { retryable: true, unbilled: true });
+  const small = tracker({ dailyBudget: 2 * CENT });
+  for (let i = 0; i < 3; i++) {
+    expect(await look("a,new", small)).toEqual({
+      accounts: [{ name: "a", requestedAs: ["a"], counts: [100] }],
+      errors: expect.arrayContaining([["new", expect.stringMatching(/unavailable|exhausted/)]]),
+    });
+  }
+  expect(x.calls.length).toBeLessThanOrEqual(4);
+  x.failure = null;
+  now += 60_000;
+  user("2", "new", 1);
+  expect((await look("new", small)).accounts[0]?.counts).toEqual([1]);
+});
+
+test("a failed scheduled read is passed back to the queue to retry", async () => {
+  user("1", "a", 100);
+  await look("a");
+  now += DAY + 9 * HOUR;
+  x.failure = new ProviderFailure("HTTP 429", { retryable: true, unbilled: true });
+  await expect(poll()).rejects.toBe(x.failure);
+  x.failure = null;
+  await tracker().run({ type: "refresh", ids: ["1"] });
+  expect((await look("a")).accounts[0]?.counts).toEqual([100, 100]);
+});
+
+test("without a credential stored data is still served", async () => {
+  user("1", "a", 100);
+  await look("a");
+  const result = await look("a,b", tracker({}, null));
+  expect(result.accounts[0]?.counts).toEqual([100]);
+  expect(result.errors).toEqual([["b", "provider_unavailable"]]);
+});
+
+test("an account removed on request is deleted and not tracked again", async () => {
+  user("1", "a");
+  await look("a");
+  await tracker().remove("1");
+  expect(await look("a")).toEqual({ accounts: [], errors: [["a", "not_found"]] });
+  expect((await store.byId(["1"])).size).toBe(0);
+});
+
+test("backfill is queued, never blocks the first answer, and is retried", async () => {
+  user("1", "a", 100);
+  let archive: "down" | "up" = "down";
+  const withArchive: FollowerProvider = {
+    ...provider,
+    backfill: async () => {
+      if (archive === "down") throw new ProviderFailure("x", { retryable: true, unbilled: true });
+      return [{ at: "2020-01-01T00:00:00Z", followers: 1, kind: "observed", source: "archive" }];
+    },
+  };
+  const service = tracker({}, withArchive);
+  const status = async () => (await service.history(["a"], "client")).accounts[0]?.backfill;
+  expect(await status()).toBe("pending");
+  await expect(poll(service)).rejects.toBeInstanceOf(ProviderFailure);
+  expect(await status()).toBe("unavailable");
+  archive = "up";
+  now += DAY + 9 * HOUR;
+  await poll(service);
+  await poll(service);
+  expect(await status()).toBe("done");
+  expect((await look("a", service)).accounts[0]?.counts).toEqual([1, 100, 100]);
+});

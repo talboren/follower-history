@@ -16,5 +16,7 @@ You need Node 24 and pnpm (`corepack enable`). No accounts or credentials.
 pnpm install && pnpm dev
 ```
 
-The API is on <http://localhost:8787>. Before opening a pull request, run
+The API is on <http://localhost:8787>, for example
+<http://localhost:8787/api/history?accounts=talboren>. It serves invented sample
+data until you set `X_BEARER_TOKEN`; see [.env.example](.env.example). Before opening a pull request, run
 `pnpm check`: lint, types, tests and build, the same as CI.
