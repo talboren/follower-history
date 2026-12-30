@@ -11,13 +11,16 @@ is the largest thing on every page and everything else stays quiet.
   are invented and labelled as sample data.
 
 `mockups/assets/chart.js` is a working reference for the geometry described
-here. Where it and this page disagree, this page is right.
+here, and its values match every case in `docs/qa/datasets`. What a number means is
+defined in [architecture.md](../architecture.md) and
+[mvp.md](../product/mvp.md); this page says how it looks. If they disagree, those
+win.
 
 ## 1. Principles
 
 1. **Chart first.** No marketing section, sidebar or card sits above it.
-2. **Never draw a number we do not have.** No smoothing, no interpolation across
-   gaps, no invented starting point.
+2. **Never draw a number we do not have.** No smoothing, no value inside a gap,
+   no invented starting point.
 3. **Colour belongs to data.** Controls are black, white and grey. The only other
    colours are focus, warning and error.
 4. **One screen, shareable as it stands.** What you see is in the URL.
@@ -113,7 +116,7 @@ Try / chips suggestions on home, account chips on a chart page
 Heading     dates or accounts   Sample data   range  mode  calendar
 Chart       300px tall on phones, 420px from 640px
 Key         Observed  Estimated  No data  ...  Last reading
-Actions     Copy link  Share or embed  Download PNG  View as table
+Actions     Copy link  Share to X  Embed  Download  View as table
 Footer      license, affiliation, source
 ```
 
@@ -131,11 +134,12 @@ labelled "Switch theme".
   introduction.
 - Search takes focus on load only on devices with a fine pointer, so phones do
   not open the keyboard.
-- "Try" has up to four text links. Offer only accounts with at least two observed
-  points in our own data. The list is a config file; do not hard-code it in the
-  component. With no qualifying accounts, hide the row.
+- "Try" has three to five text links, from a config file. Offer only accounts with
+  at least two stored observations. With none, hide the row.
 - The example is a real, interactive chart from that same list, with its line
-  keys as the heading. In fixture mode it carries the **Sample data** badge.
+  keys as the heading. It uses stored observations and shows their last date. If
+  few accounts qualify, show fewer. Only a fixture build shows sample accounts,
+  and then with the **Sample data** badge.
 - No Share actions here: there is nothing of the reader's to share yet.
 
 ### Chart page: [`compare.html`](./mockups/compare.html)
@@ -150,24 +154,32 @@ labelled "Switch theme".
 
 `InputGroup` with an `@` prefix, 44px tall at every width, with the button inside
 the outline. Accept pasted lists separated by commas, spaces or new lines, with
-or without `@`, and `x.com` or `twitter.com` profile links. Drop duplicates
-silently. Suggestions from `/api/search` open under the field in a `Command`
+or without `@`, and `x.com` or `twitter.com` profile links. After adding, clear the
+field and keep focus in it. For an account already shown, say "@name is already on
+the chart" under the field. Suggestions from `/api/search` open under the field in a `Command`
 list after 2 characters and a 150ms pause: avatar 20px, name, then `@username` in
 muted text. Enter submits what was typed unless a suggestion is highlighted.
 
 ### Account chips
 
-The chips are the chart's legend. Each is one 36px outline group (44px under
-640px) with two buttons:
+The chips are the chart's legend. Each is one 48px outline group with two buttons:
 
-1. **Toggle**: line key, `@username`, latest count. `aria-pressed` is true while
-   the line is on the chart. Off: name struck through and muted, key at 30%.
-2. **Remove**: 16px cross, labelled "Remove @username".
+1. **Toggle**: line key, 28px round avatar, then two lines: display name (14/16,
+   500), and `@username` (12/16, muted) with the latest count (12/16, 500).
+   `aria-pressed` is true while the line is on the chart. Off: name struck through
+   and muted, key at 30%.
+2. **Remove**: 16px cross in a target 32px wide, 40px on phones, labelled "Remove
+   @username".
 
-Hovering or focusing a toggle fades the other lines to 20%. Hidden lines are not
-part of the URL. Usernames never truncate below 15 characters, X's own limit.
-"Clear all" appears from two accounts. Under 640px, four or more chips become one
-sideways-scrolling row, so ten accounts never push the chart off the screen.
+If an avatar is missing or fails, show the first letter on `--muted`. Truncate the
+display name at 20 characters; never truncate a username. Isolate display names
+with `<bdi>`, since they may be right-to-left.
+
+Hovering or focusing a toggle fades the other lines to 20%. Toggling writes `hide`
+to the URL and rescales the axis. With every line hidden, the plot says "All
+accounts are hidden. Select one above to show it." "Clear all" appears from two
+accounts. Under 640px, four or more chips become one sideways-scrolling row, so
+ten accounts never push the chart off the screen.
 
 ### Controls
 
@@ -178,22 +190,29 @@ sideways-scrolling row, so ten accounts never push the chart off the screen.
 | Custom dates | `Button` opening `Popover` with range `Calendar` | `Sheet` under 640px |
 | Reset zoom | Ghost `Button` | Only while a custom range is set |
 
-A custom range leaves every preset unselected. Changing a control updates the
-URL with `replaceState`; adding or removing an account uses `pushState`, so Back
-undoes it.
+A custom range leaves every preset unselected. Every change updates the URL, and
+Back steps through them. Reversed or future dates are refused under the calendar:
+"Choose an end date after the start date" or "Choose dates up to today".
 
-| `mode` | Label | Y value | Y axis |
-| --- | --- | --- | --- |
-| `total` | Total followers | the count | see below |
-| `growth` | Net change | count minus first count in range | includes 0, signed |
-| `percent` | Percent change | the same, over the first count | includes 0, signed |
-| `daily` | Daily change | change since previous reading, per day | includes 0, signed |
-| `aligned` | Aligned at day 0 | the count | days since first point in range |
+| `mode` | Label | Y axis |
+| --- | --- | --- |
+| `total` | Total followers | see "Where the Y axis starts" |
+| `growth` | Net growth | signed, includes 0 |
+| `percent` | Percentage growth | signed, includes 0 |
+| `daily` | Daily change | signed, includes 0 |
+| `aligned` | Aligned at day 0 | net growth, signed, includes 0; X is "Day 0", 100, 200 |
 
-Net and percent change start at each account's own first reading in the range,
-which may differ between accounts. If a first count is 0, percent change leaves
-that account out and its chip says "No percent from 0". Daily change divides by
-the days between two readings and is never drawn across a gap.
+When an account cannot be drawn in the current view its chip stays, and the reason
+replaces the count:
+
+| Case | Chip text |
+| --- | --- |
+| No reading in the range | "No data in this range" |
+| One reading, any mode but Total | "Needs more history" |
+| Percentage growth from 0 | "Not available from 0" |
+
+If no account can be drawn, keep the axes' space and centre the same sentence in
+the plot.
 
 ## 5. Chart
 
@@ -222,16 +241,19 @@ instead, all three outputs must still match these rules.
 - 2px, straight segments, round joins. No curves, fills or shadows.
 - Points have a 3px radius and a 1.5px background-colour ring. Draw them where
   neighbours on both sides are at least 16px away. Always draw a point at both
-  ends of every unbroken run, and always draw the newest one at 4.5px.
+  ends of every unbroken run, at 2px radius if a neighbour is within 8px. Always
+  draw the newest one at 4.5px.
 - Direct labels: from 600px wide with up to four visible accounts, put
   `@username` 10px right of each line's last point, 12px/500, in text colour with
   a 3px background-colour outline. Push labels apart to at least 17px.
 
 ### Ten account colours
 
-An account's colour and point shape come from its position in the URL. Slot 1 is
-always blue with a circle. The page, social image and embeds therefore always
-match. Removing an account moves later ones up a slot; hiding one does not.
+Each colour has a fixed point shape. Accounts take slots 1 to 10 in URL order, so
+slot 1 is always blue with a circle. On the page, removing or hiding an account
+does not repaint the others, and a new account takes the lowest free slot.
+Downloads use the colours on screen. A link carries only the order, so after a
+removal a reopened link, its social image and its embed number the slots afresh.
 
 | Slot | Shape | Light | Contrast on white | Dark | Contrast on black |
 | --- | --- | --- | --- | --- | --- |
@@ -261,23 +283,19 @@ Series colour is for marks only. Text beside a mark uses a text colour.
 
 | Data | Line | Point | Words |
 | --- | --- | --- | --- |
-| `observed` | 2px solid | filled | "Observed" |
-| `estimated` | 1.5px dotted, dash `2 5`, round caps | hollow, 1.5px outline | "Estimated" |
-| gap | none | the run's end points | "No data" |
+| `observed` | 2px solid, account colour | filled | "Observed" |
+| `estimated` | 1.5px dotted, dash `2 5`, round caps, account colour | hollow, 1.5px outline | "Estimated" |
+| gap | 1px dashed `4 4`, neutral `--chart-gap` | none | "No data" |
 
-A segment is dotted if either end is estimated. Estimates keep the full series
-colour; do not fade them, or they fall below 3:1.
-
-**What counts as a gap.** Work this out per source, before applying the range:
-
-```text
-limit(source) = clamp(3 x median interval between its readings, 7 days, 120 days)
-break the line when interval > max(limit(source of a), limit(source of b))
-```
-
-Monthly archive snapshots therefore join up while a missed fortnight of daily
-readings shows as a break. With one visible account, a bracket labelled "No data"
-sits on the baseline under any gap at least 66px wide.
+- A segment is dotted if either end is estimated. In every other mode, a value
+  worked out from an estimate is an estimate, so a line whose baseline was
+  estimated is dotted throughout.
+- Estimates keep the full account colour. Fading them would drop below 3:1.
+- **A gap** is one or more whole UTC days without a reading. The dashed join only
+  helps the eye follow one account between readings. It is grey because it is not
+  data, and it has no tooltip. Daily change leaves the space empty instead.
+- Sparse archive history therefore looks like separate points on a grey thread,
+  and daily tracking like a solid line. That contrast is intended.
 
 **Tracking started.** With one visible account: a 1px dotted vertical line in
 `--chart-event` at `trackingStartedAt`, labelled "Tracking started 3 Aug 2026" at
@@ -290,22 +308,24 @@ The key under the chart lists only the treatments in view, then the last reading
 
 - **Pointer:** a 1px crosshair snaps to the nearest reading. One tooltip lists
   every visible account, highest first: line key, `@username`, exact value.
-  Add a second line, "Estimated" or "Observed, web archive", when it applies. An
-  account with no reading within 8px says "No data". Never interpolate.
+  A second line says "Observed" or "Estimated", plus "web archive" for that source.
+  An account with no reading within 8px says "No data". Never interpolate. Dates
+  are UTC.
 - **Tooltip:** 184 to 260px wide, 10px 12px padding, 14px from the crosshair,
   flipping sides at the edge, never outside the plot. It ignores the pointer.
 - **Touch:** press or drag sideways to read; vertical drags scroll the page. The
   tooltip stays until the next tap elsewhere.
 - **Zoom:** drag across the plot with a mouse to select dates (minimum 12px,
-  `--chart-selection`). This sets a custom range in the URL. On touch, use
+  `--chart-selection`). It snaps outwards to whole UTC days and sets a custom range. On touch, use
   presets or custom dates. The wheel always scrolls the page.
 - **Keyboard:** the plot is one tab stop. Left and Right move one reading, Page Up
   and Page Down ten, Home and End to the ends, Escape closes the tooltip.
   Announce the tooltip text through a polite live region. Custom dates is the
   keyboard route to zoom.
 - **Table:** "View as table" opens every visible reading as date, account,
-  followers, type and source, with archive links. It is the text alternative to
-  the chart.
+  followers, type and source, with source links, newest first. It is the text
+  alternative to the chart. The SVG's own label is one sentence: accounts, mode,
+  range and each latest count.
 
 ### Motion
 
@@ -320,18 +340,27 @@ Mockup: [`first-point.html`](./mockups/first-point.html). A new account has one
 reading, and this is the first thing most people will see. Present the count as
 the result and the chart as something that has begun.
 
-- The number leads: line key and `@username`, the exact count at 48px, then:
-  > First point recorded today. We found no earlier history for this account, so
-  > the chart starts here. Each new reading adds a point.
-- If earlier history is still being fetched, use: "First point recorded today.
-  Looking for earlier history." On a later day, replace "today" with the date.
-- Promise no schedule in this text unless the backend guarantees one.
+- The number leads: line key and `@username`, the exact count at 48px, then
+  "First observation · no trend yet" (16/24, 500).
+- Below, muted: "Tracking since 30 Dec 2026." followed by one sentence about the
+  past, which depends on the search for earlier counts:
+
+  | Search | Sentence |
+  | --- | --- |
+  | Still running | "Looking for earlier counts." |
+  | Finished, nothing found | "No earlier counts were found." |
+  | Source unreachable | "We couldn't check for earlier counts. We'll try again later." |
+  | Not switched on | "Earlier counts are unknown." |
+
+- Show the count at once. When earlier counts arrive, replace this view with the
+  normal chart without moving search or chips.
+- Promise no schedule for the next reading.
 - The plot is shorter: 220px on phones, 260px from 640px. It shows one 6px point
   with a 13px ring at 35% opacity, near the left of a 30-day axis, on the
   "Tracking started" line. One Y label (the exact count), one X label (the
   date), a baseline and no gridlines.
 - Hide range and mode: they have nothing to act on.
-- Actions: "Copy link", then "Compare with another account", which focuses search.
+- Actions: "Copy link", "Share to X", then "Compare with another account", which
+  focuses search.
 - One new account beside others with history uses the normal chart; it is simply a
-  point at the right with its label. Net, percent and daily change need two
-  readings, so there its chip says "Needs 2 points".
+  point at the right with its label.

@@ -31,31 +31,30 @@ function mark(slot, x, y, r, hollow, extra = "") {
 }
 const swatch = (slot) => `<svg class="swatch" viewBox="0 0 16 12" width="16" height="12" aria-hidden="true"><path d="M0 6H16" stroke="var(--chart-${slot})" stroke-width="2"/>${mark(slot, 8, 6, 3.4, false)}</svg>`;
 
-/* Longest interval we join with a line, per source:
-   3x that source's median interval, never under 7 or over 120 days. */
-function joinLimits(obs) {
-  const by = {};
-  obs.forEach((o) => (by[o.source] ??= []).push(o.t));
-  const out = {};
-  for (const k in by) {
-    const d = by[k].slice(1).map((t, i) => t - by[k][i]).sort((a, b) => a - b);
-    out[k] = Math.min(120, Math.max(7, d.length ? (3 * d[Math.floor(d.length / 2)]) / DAY : 7)) * DAY;
-  }
-  return out;
-}
+const dayOf = (t) => Math.floor(t / DAY); // whole UTC days
 
+/* Values per docs/architecture.md, "Chart and URL rules".
+   join is false where one or more whole UTC days have no reading. */
 function transform(acc, mode, from, to) {
-  const lim = joinLimits(acc.obs);
   const o = acc.obs.filter((p) => p.t >= from && p.t <= to);
-  const joined = (i) => i > 0 && o[i].t - o[i - 1].t <= Math.max(lim[o[i].source], lim[o[i - 1].source]);
-  let pts = o.map((p, i) => ({ ...p, x: p.t, y: p.followers, join: joined(i) }));
-  if (!pts.length) return pts;
-  const f = pts[0].followers, t0 = pts[0].t;
-  if (mode === "growth") pts.forEach((p) => (p.y = p.followers - f));
-  if (mode === "percent") pts.forEach((p) => (p.y = f ? (100 * (p.followers - f)) / f : 0));
-  if (mode === "aligned") pts.forEach((p) => (p.x = p.t - t0));
-  if (mode === "daily") pts = pts.map((p, i) => i && p.join ? { ...p, y: (p.followers - pts[i - 1].followers) / ((p.t - pts[i - 1].t) / DAY), kind: p.kind === "estimated" || pts[i - 1].kind === "estimated" ? "estimated" : "observed", join: i > 1 && pts[i - 1].join } : null).filter(Boolean);
-  return pts;
+  if (!o.length) return [];
+  const est = (...a) => (a.some((p) => p.kind === "estimated") ? "estimated" : "observed");
+  if (mode === "daily") {
+    const last = new Map(); // an observed reading beats a later estimate
+    acc.obs.forEach((p) => { const q = last.get(dayOf(p.t)); if (!q || !(q.kind === "observed" && p.kind === "estimated")) last.set(dayOf(p.t), p); });
+    const out = [];
+    for (const [d, p] of last) { const q = last.get(d - 1); if (q && p.t >= from && p.t <= to) out.push({ ...p, x: d * DAY, y: p.followers - q.followers, kind: est(p, q), join: out.length > 0 && out.at(-1).x === (d - 1) * DAY }); }
+    return out;
+  }
+  const b = o[0];
+  if (mode === "percent" && b.followers === 0) return [];
+  return o.map((p, i) => ({
+    ...p,
+    x: mode === "aligned" ? p.t - b.t : p.t,
+    y: mode === "total" ? p.followers : mode === "percent" ? (100 * (p.followers - b.followers)) / b.followers : p.followers - b.followers,
+    kind: mode === "total" ? p.kind : est(p, b),
+    join: i > 0 && dayOf(p.t) - dayOf(o[i - 1].t) <= 1,
+  }));
 }
 
 function niceTicks(lo, hi, n) {
@@ -98,11 +97,11 @@ function renderChart(o) {
   let lo = Math.min(...all.map((p) => p.y)), hi = Math.max(...all.map((p) => p.y)), cut = false, yt;
   if (lone || lo === hi) { const pad = Math.max(1, hi * 0.05); yt = { ticks: [hi], step: 0 }; lo = hi - pad; hi = hi + pad * 1.1; if (!lone) yt.ticks = [ (lo + hi) / 2 ]; }
   else {
-    if (mode === "total" || mode === "aligned") { if (lo < hi * 0.5) lo = 0; else cut = true; }
+    if (mode === "total") { if (lo < hi * 0.5) lo = 0; else cut = true; }
     else { lo = Math.min(0, lo); hi = Math.max(0, hi); }
     yt = niceTicks(lo, hi, H < 340 ? 4 : 5); lo = yt.ticks[0]; hi = yt.ticks.at(-1);
   }
-  const lab = (v) => pct ? signed(v, `${+v.toFixed(1)}%`) : mode === "growth" || mode === "daily" ? signed(v, fmtCompact(v, yt.step)) : lone ? fmtNum(v) : fmtCompact(v, yt.step);
+  const lab = (v) => pct ? signed(v, `${+v.toFixed(1)}%`) : mode !== "total" ? signed(v, fmtCompact(v, yt.step)) : lone ? fmtNum(v) : fmtCompact(v, yt.step);
   const L = o.left ?? Math.ceil(Math.max(...yt.ticks.map((t) => lab(t).length)) * fs * 0.61 + 12);
   const R = direct ? Math.ceil(Math.max(...ser.map((s) => (s.a.username.length + 1) * fs * 0.6)) + 18) : 10;
   const T = o.top ?? 28, B = fs + 18;
@@ -131,17 +130,13 @@ function renderChart(o) {
       g += `<path d="M${x} ${T - 14}V${H - B}" stroke="var(--chart-event)" stroke-dasharray="1 3"/><text x="${x + (end ? -8 : 8)}" y="${T - 6}" ${end ? 'text-anchor="end"' : ""} font-family="${sans}" font-size="${fs}" fill="var(--chart-label)">${txt}</text>`;
     } else ev.forEach((s) => { const x = X(s.a.tracking); g += `<path d="M${x - 4} ${H - B - 1}h8l-4 -7z" fill="var(--chart-${s.a.slot})" stroke="var(--background)"><title>@${esc(s.a.username)}: tracking started ${fmtDate(s.a.tracking)}</title></path>`; });
   }
-  // gap captions, one account only
-  if (ser.length === 1) ser[0].pts.forEach((p, i, a) => {
-    if (i && !p.join && mode !== "daily") { const xa = X(a[i - 1].x), xb = X(p.x); if (xb - xa > fs * 5.5) g += `<path d="M${xa + 6} ${H - B - 8}v4H${xb - 6}v-4" fill="none" stroke="var(--chart-axis)"/><text x="${(xa + xb) / 2}" y="${H - B - 13}" text-anchor="middle" font-family="${sans}" font-size="${fs}" fill="var(--chart-label)">No data</text>`; }
-  });
   // lines, then points
   let lines = "", dots = "";
   ser.forEach((s) => {
     const c = `var(--chart-${s.a.slot})`, P = s.pts;
-    const solid = [], dash = []; let run = null, kind = null;
+    const solid = [], dash = [], gaps = []; let run = null, kind = null;
     P.forEach((p, i) => {
-      if (!p.join) { run = null; kind = null; }
+      if (!p.join) { run = null; kind = null; if (i && mode !== "daily") gaps.push([`M${X(P[i - 1].x)} ${Y(P[i - 1].y)}L${X(p.x)} ${Y(p.y)}`]); }
       if (i && p.join) {
         const q = P[i - 1], k = p.kind === "estimated" || q.kind === "estimated" ? "e" : "o";
         if (!run || k !== kind) { run = [`M${X(q.x)} ${Y(q.y)}`]; (k === "e" ? dash : solid).push(run); kind = k; }
@@ -150,6 +145,7 @@ function renderChart(o) {
     });
     const d = (a) => a.map((r) => r.join("")).join("");
     let l = `<g data-series="${esc(s.a.username)}">`;
+    if (gaps.length) l += `<path d="${d(gaps)}" fill="none" stroke="var(--chart-gap)" stroke-width="${lw / 2}" stroke-dasharray="${2 * lw} ${2 * lw}"/>`;
     if (dash.length) l += `<path d="${d(dash)}" fill="none" stroke="${c}" stroke-width="${lw * 0.75}" stroke-dasharray="${lw} ${lw * 2.5}" stroke-linecap="round"/>`;
     if (solid.length) l += `<path class="ln" d="${d(solid)}" fill="none" stroke="${c}" stroke-width="${lw}" stroke-linejoin="round" stroke-linecap="round"/>`;
     lines += l + "</g>";
@@ -158,7 +154,7 @@ function renderChart(o) {
       const last = i === P.length - 1, dl = i ? X(p.x) - X(P[i - 1].x) : 1e9, dr = last ? 1e9 : X(P[i + 1].x) - X(p.x);
       const edge = !p.join || last || !P[i + 1].join; // both ends of every unbroken run
       const est = p.kind === "estimated";
-      if (edge || Math.min(dl, dr) >= 16) dt += mark(s.a.slot, X(p.x), Y(p.y), last ? (lone ? 6 : 4.5) * (lw / 2) : 3 * (lw / 2), est);
+      if (edge || Math.min(dl, dr) >= 16) dt += mark(s.a.slot, X(p.x), Y(p.y), last ? (lone ? 6 : 4.5) * (lw / 2) : (Math.min(dl, dr) < 8 ? 2 : 3) * (lw / 2), est);
     });
     dots += dt + "</g>";
   });
@@ -182,7 +178,7 @@ function daily(from, start, perDay, seed, wobble = 0.8) {
 const pre = (rows, kind, source) => rows.map(([d, f]) => ({ t: ts(d), followers: f, kind, source }));
 const SAMPLE = {
   sample_ada: { username: "sample_ada", displayName: "Sample Ada", tracking: ts("2026-08-03"), obs: [
-    ...pre([["2025-01-10", 2100], ["2025-02-12", 2480], ["2025-03-11", 2890], ["2025-04-14", 3400], ["2025-05-12", 3820]], "estimated", "estimate"),
+    ...Array.from({ length: 110 }, (_, i) => ({ t: ts("2025-01-10") + i * DAY, followers: Math.round((2100 + i * 13.5) / 100) * 100, kind: "estimated", source: "wayback" })),
     ...pre([["2025-06-09", 4310], ["2025-07-14", 4890], ["2025-08-11", 5420], ["2025-09-15", 6350], ["2025-10-13", 6900], ["2026-05-18", 11050], ["2026-06-15", 11620], ["2026-07-13", 12180]], "observed", "wayback"),
     ...daily("2026-08-03", 12640, 39, 11)] },
   sample_lin: { username: "sample_lin", displayName: "Sample Lin", tracking: ts("2026-06-01"), obs: [

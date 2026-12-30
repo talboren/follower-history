@@ -10,7 +10,7 @@ const I = {
 };
 const ic = (n) => `<svg class="i" viewBox="0 0 16 16" aria-hidden="true">${I[n]}</svg>`;
 const MARK = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="2.4" cy="13" r="1.4"/><circle cx="6.6" cy="9.6" r="2"/><circle cx="12" cy="4" r="3"/></svg>';
-const MODES = { total: "Total followers", growth: "Net change", percent: "Percent change", daily: "Daily change", aligned: "Aligned at day 0" };
+const MODES = { total: "Total followers", growth: "Net growth", percent: "Percentage growth", daily: "Daily change", aligned: "Aligned at day 0" };
 const RANGE = { "7d": 7, "30d": 30, "90d": 90, "1y": 365, all: 0 };
 
 const shell = (inner) => `
@@ -20,13 +20,14 @@ const shell = (inner) => `
 <main><div class="wrap">${inner}</div></main>
 <footer class="site"><div class="wrap"><span>Open source under the MIT license. Not affiliated with X Corp.</span><a href="https://github.com/talboren/follower-history">Source on GitHub</a></div></footer>`;
 const search = (home, val = "") => `<form class="search" role="search" onsubmit="return false"><label class="sr" for="u">X usernames, separated by commas</label><span class="at" aria-hidden="true">@</span><input id="u" autocomplete="off" autocapitalize="none" spellcheck="false" value="${val}" placeholder="${home ? "username, username" : "Add an account"}"><button class="btn primary">${home ? "Show history" : "Add"}</button></form>`;
-const chip = (a, v) => `<li class="chip"><button class="t" aria-pressed="true" data-u="${a.username}" aria-label="@${a.username}, shown on chart">${swatch(a.slot)}<span class="n">@${a.username}</span><span class="v">${v ?? fmtCompact(a.obs.at(-1).followers, 100)}</span></button><button class="x" aria-label="Remove @${a.username}">${ic("x")}</button></li>`;
+const avatar = (a) => `<span class="av" aria-hidden="true">${esc((a.displayName || a.username).replace("Sample ", "")[0])}</span>`;
+const chip = (a, sub) => `<li class="chip"><button class="t" aria-pressed="true" data-u="${a.username}" aria-label="${a.displayName}, @${a.username}, shown on chart">${swatch(a.slot)}${avatar(a)}<span class="who"><span class="n">${a.displayName}</span><span class="v">@${a.username}<b>${sub ?? fmtCompact(a.obs.at(-1).followers, 100)}</b></span></span></button><button class="x" aria-label="Remove @${a.username}">${ic("x")}</button></li>`;
 const controls = (s) => `<div class="controls"><div class="seg" role="radiogroup" aria-label="Time range">${Object.keys(RANGE).map((r) => `<button role="radio" data-r="${r}" aria-checked="${r === s.range}" ${s.single && r !== "all" ? "disabled" : ""}>${{ "7d": "7D", "30d": "30D", "90d": "90D", "1y": "1Y", all: "All" }[r]}</button>`).join("")}</div><label class="select"><span class="sr">Show</span><select ${s.single ? "disabled" : ""}>${Object.entries(MODES).map(([k, v]) => `<option value="${k}" ${k === s.mode ? "selected" : ""}>${v}</option>`).join("")}</select>${ic("down")}</label><button class="btn outline icon custom" aria-label="Custom dates" ${s.single ? "disabled" : ""}>${ic("cal")}</button><button class="btn quiet reset" hidden>${ic("reset")}Reset zoom</button></div>`;
-const actions = `<div class="actions"><button class="btn primary">${ic("link")}Copy link</button><button class="btn outline">${ic("share")}Share or embed</button><button class="btn outline">${ic("img")}Download PNG</button><button class="btn quiet">${ic("table")}View as table</button></div>`;
+const actions = `<div class="actions"><button class="btn primary">${ic("link")}Copy link</button><button class="btn outline">Share to X</button><button class="btn outline">Embed</button><button class="btn outline">Download${ic("down")}</button><button class="btn quiet">${ic("table")}View as table</button></div>`;
 const KEY = {
   observed: '<span><svg width="22" height="8" aria-hidden="true"><path d="M1 4H21" stroke="currentColor" stroke-width="2"/><circle cx="11" cy="4" r="3" fill="currentColor"/></svg>Observed</span>',
   estimated: '<span><svg width="22" height="8" aria-hidden="true"><path d="M1 4H21" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 5" stroke-linecap="round"/><circle cx="11" cy="4" r="3" fill="var(--background)" stroke="currentColor" stroke-width="1.5"/></svg>Estimated</span>',
-  gap: '<span><svg width="22" height="8" aria-hidden="true"><path d="M1 4H6M16 4H21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>No data</span>',
+  gap: '<span><svg width="22" height="8" aria-hidden="true"><path d="M1 4H21" stroke="var(--chart-gap)" stroke-dasharray="4 4"/></svg>No data</span>',
   started: '<span><svg width="10" height="8" aria-hidden="true"><path d="M1 7h8L5 0z" fill="currentColor"/></svg>Tracking started</span>',
 };
 
@@ -51,8 +52,8 @@ function mountChart(el, s) {
     const h = $(".hov", el), tip = $(".tip", el), X = c.X(t); let g = `<path d="M${X} ${c.T}V${H - c.B}" stroke="var(--chart-crosshair)"/>`, rows = [];
     c.ser.forEach((x) => { const near = x.pts.reduce((a, b) => (Math.abs(b.x - t) < Math.abs(a.x - t) ? b : a)); const hit = Math.abs(c.X(near.x) - X) <= 8;
       if (hit) g += mark(x.a.slot, c.X(near.x), c.Y(near.y), 4.5, near.kind === "estimated");
-      const v = !hit ? "No data" : st.mode === "percent" ? signed(near.y, near.y.toFixed(1) + "%") : st.mode === "growth" || st.mode === "daily" ? signed(near.y, fmtNum(near.y)) : fmtNum(near.y);
-      rows.push([hit ? near.y : -1e12, `<li>${swatch(x.a.slot)}<span>@${esc(x.a.username)}</span><b>${v}</b>${hit && near.kind === "estimated" ? "<small>Estimated</small>" : hit && near.source === "wayback" ? "<small>Observed, web archive</small>" : ""}</li>`]); });
+      const v = !hit ? "No data" : st.mode === "percent" ? signed(near.y, near.y.toFixed(1) + "%") : st.mode !== "total" ? signed(near.y, fmtNum(near.y)) : fmtNum(near.y);
+      rows.push([hit ? near.y : -1e12, `<li>${swatch(x.a.slot)}<span>@${esc(x.a.username)}</span><b>${v}</b>${hit ? `<small>${near.kind === "estimated" ? "Estimated" : "Observed"}${near.source === "wayback" ? ", web archive" : ""}</small>` : ""}</li>`]); });
     h.innerHTML = g; tip.innerHTML = `<div class="d">${st.mode === "aligned" ? "Day " + fmtNum(t / DAY) : fmtDate(t)}</div><ul>${rows.sort((a, b) => b[0] - a[0]).map((r) => r[1]).join("")}</ul>`; tip.hidden = false;
     const w = tip.offsetWidth; tip.style.left = Math.max(0, Math.min(W - w, X + 14 + w > W ? X - 14 - w : X + 14)) + "px"; tip.style.top = c.T + "px";
   }
@@ -63,7 +64,7 @@ function mountChart(el, s) {
   el.tabIndex = 0; el.setAttribute("role", "group"); el.setAttribute("aria-label", "Chart. Use left and right arrow keys to read points.");
   el.onpointerdown = (e) => { if (c && !c.lone && e.pointerType === "mouse" && st.mode !== "aligned") start = px(e); };
   el.onpointermove = (e) => { if (!c) return; show(near(px(e))); if (start != null) { const a = Math.min(start, px(e)), b = Math.max(start, px(e)); $(".hov", el).innerHTML += `<rect x="${a}" y="${c.T}" width="${b - a}" height="${H - c.B - c.T}" fill="var(--chart-selection)"/>`; } };
-  el.onpointerup = (e) => { if (start == null) return; const a = c.inv(Math.min(start, px(e))), b = c.inv(Math.max(start, px(e))); const big = Math.abs(px(e) - start) > 12; start = null; if (big) { st.from = a; st.to = Math.min(b, NOW); draw(); syncRange(); } };
+  el.onpointerup = (e) => { if (start == null) return; const a = c.inv(Math.min(start, px(e))), b = c.inv(Math.max(start, px(e))); const big = Math.abs(px(e) - start) > 12; start = null; if (big) { st.from = Math.floor(a / DAY) * DAY; st.to = Math.min(Math.ceil(b / DAY) * DAY - 1, NOW); draw(); syncRange(); } };
   el.onpointerleave = () => { start = null; hide(); };
   el.onblur = () => { idx = null; hide(); };
   el.onkeydown = (e) => { if (!c) return; const S = stops(); if (e.key === "Escape") { idx = null; return hide(); } const m = { ArrowLeft: -1, ArrowRight: 1, PageUp: -10, PageDown: 10, Home: -1e6, End: 1e6 }[e.key]; if (!m) return; e.preventDefault(); idx = Math.max(0, Math.min(S.length - 1, (idx ?? (m > 0 ? -1 : S.length)) + m)); show(S[idx]); };

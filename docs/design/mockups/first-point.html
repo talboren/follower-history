@@ -6,7 +6,7 @@
 const A = pick("mo");
 mount(`<h1 class="sr">Follower history for @sample_mo</h1>${search(false)}<ul class="chips${A.length > 3 ? " many" : ""}">${A.map((a) => chip(a, "1,284")).join("")}</ul>
 <section class="first"><div class="cap">${swatch(1)}<span>@sample_mo</span><span class="badge">Sample data</span></div><div class="fig">1,284</div>
-<p class="muted">First point recorded today. We found no earlier history for this account, so the chart starts here. Each new reading adds a point.</p></section>
+<p>First observation · no trend yet</p><p class="muted">Tracking since 30 Dec 2026. No earlier counts were found.</p></section>
 <div class="plot"></div><div class="foot"></div>
-<div class="actions"><button class="btn primary">${ic("link")}Copy link</button><button class="btn outline" onclick="u.focus()">Compare with another account</button></div>`, { accounts: A });
+<div class="actions"><button class="btn primary">${ic("link")}Copy link</button><button class="btn outline">Share to X</button><button class="btn quiet" onclick="u.focus()">Compare with another account</button></div>`, { accounts: A });
 </script></body></html>

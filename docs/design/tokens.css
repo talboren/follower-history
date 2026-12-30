@@ -49,6 +49,7 @@
   --chart-grid: #eaeaea;
   --chart-axis: #c9c9c9;
   --chart-label: #666666;
+  --chart-gap: #8f8f8f; /* dashed join across days without a reading, 3.2:1 */
   --chart-crosshair: #8f8f8f;
   --chart-event: #8f8f8f; /* "Tracking started" line */
   --chart-selection: rgb(0 0 0 / 0.06);
@@ -57,8 +58,7 @@
 
   /* Type */
   --font-sans: "Geist Variable", Geist, ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, SFMono-Regular,
-    Menlo, monospace;
+  --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --weight-body: 400;
   --weight-heading: 450;
   --weight-label: 500;
@@ -103,6 +103,8 @@
   --chart-line: 2px;
   --chart-line-estimated: 1.5px;
   --chart-dash-estimated: 2 5; /* with round caps */
+  --chart-line-gap: 1px;
+  --chart-dash-gap: 4 4;
   --chart-point: 3px; /* radius */
   --chart-point-latest: 4.5px;
   --chart-dimmed: 0.2; /* other accounts while one is emphasised */
@@ -159,6 +161,7 @@
   --chart-grid: #1f1f1f;
   --chart-axis: #454545;
   --chart-label: #a1a1a1;
+  --chart-gap: #6e6e6e;
   --chart-crosshair: #6e6e6e;
   --chart-event: #6e6e6e;
   --chart-selection: rgb(255 255 255 / 0.1);
