@@ -1,5 +1,5 @@
 {
-  "description": "Requests to /api/history after a rename. `known` is every account and the usernames it has had, oldest first; the last is current. `accounts` is what the response should hold, in order: one entry, and one line on the chart, per user id. All accounts are active and invented.",
+  "description": "Requests to /api/history after a rename. `known` is every account and the usernames it has had, oldest first; the last is current. `accounts` is what the response should hold, in order: one entry, and one line on the chart, per user id. `hide` lists addresses: `hidden` is the ids whose line is hidden, and `afterShowing` is the address once the line of the id in `show` is shown again. All accounts are active and invented.",
   "known": [
     {
       "id": "9000000000000000101",
@@ -98,6 +98,53 @@
         }
       ],
       "why": "two people, two lines, never merged"
+    }
+  ],
+  "hide": [
+    {
+      "url": "/qa_old,qa_renamed?hide=qa_old",
+      "hidden": ["9000000000000000101"],
+      "show": "9000000000000000101",
+      "afterShowing": "/qa_old,qa_renamed",
+      "why": "any name in requestedAs hides the one line"
+    },
+    {
+      "url": "/qa_old,qa_renamed?hide=qa_renamed",
+      "hidden": ["9000000000000000101"],
+      "show": "9000000000000000101",
+      "afterShowing": "/qa_old,qa_renamed"
+    },
+    {
+      "url": "/qa_old,qa_renamed?hide=qa_old,qa_renamed",
+      "hidden": ["9000000000000000101"],
+      "show": "9000000000000000101",
+      "afterShowing": "/qa_old,qa_renamed",
+      "why": "showing it removes all its names"
+    },
+    {
+      "url": "/qa_old?hide=qa_old",
+      "hidden": ["9000000000000000101"],
+      "show": "9000000000000000101",
+      "afterShowing": "/qa_old"
+    },
+    {
+      "url": "/qa_old,qa_renamed,qa_third?hide=qa_old,qa_third",
+      "hidden": ["9000000000000000101", "9000000000000000102"],
+      "show": "9000000000000000101",
+      "afterShowing": "/qa_old,qa_renamed,qa_third?hide=qa_third",
+      "why": "other hidden lines stay hidden"
+    },
+    {
+      "url": "/qa_handed_on,qa_moved_away?hide=qa_handed_on",
+      "hidden": ["9000000000000000104"],
+      "show": "9000000000000000104",
+      "afterShowing": "/qa_handed_on,qa_moved_away",
+      "why": "the previous owner's line stays visible"
+    },
+    {
+      "url": "/qa_old?hide=qa_renamed",
+      "hidden": [],
+      "why": "not a name in the address, so ignored"
     }
   ]
 }

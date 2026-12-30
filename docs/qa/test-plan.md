@@ -61,7 +61,7 @@ The files in [`datasets/`](datasets) hold inputs and hand-calculated answers.
 | `07-estimates` | Observed and estimated readings mixed |
 | `08-very-different-sizes` | 150 million beside 8, ids beyond 2^53 |
 | `usernames`, `url-states` | Search input and addresses, including `hide` |
-| `renamed` | Old and new names, asked for alone and together |
+| `renamed` | Old and new names, asked for alone and together, and hidden |
 
 `accounts` has the shape used in `HistoryResponse`, so it can also be served as a
 mock API response (add `errors`, `generatedAt` and `fixture: true`). `now` is the
@@ -129,6 +129,8 @@ The answers follow [Chart and URL rules](../architecture.md#chart-and-url-rules)
 - **U5** Hiding a line in the legend rescales the axis and adds `hide`, last in the
   URL; showing it removes it. The reopened page, social image and both embeds hide
   the same lines. The last visible one can be hidden without breaking the axes.
+  A renamed account's one line follows every `hide` case in `renamed.json`: any name
+  in its `requestedAs` hides it, and showing it removes all its names from `hide`.
 - **U6** Custom range: one day, reversed dates, a future date, 30 February, one
   date missing, and before the first reading. The controls refuse reversed and
   wholly future ranges with a message.
@@ -177,8 +179,9 @@ Run locally with a provider that can be made to fail.
 | F9 | Timeout, 500, malformed or empty reply | `provider_unavailable`; no zero or null stored as a count; stored data shown |
 | F10 | Offline, or our API down | A message and a retry that works; the page stays usable |
 | F11 | Count falls sharply | Shown as read, not smoothed |
+| F12 | Removed on request | `unavailable`, "@name isn't available here", without the reason; see D6 |
 
-After each, except the deletions in F4 to F6, the stored observations are unchanged
+After each, except the deletions in F4 to F6 and F12, stored observations are unchanged
 apart from genuine new reads, and messages show no internal details.
 
 ### Backfill states
@@ -221,8 +224,13 @@ and look in the database, not only at the page.
   reading, nothing from before.
 - **D6 Removal request.** The site shows how to ask. Within 24 hours only the user id is
   stored, and looking up the current name, an old name or a new name, the scheduled
-  reads and backfill do not track the account again. What the visitor is told is an
-  [open question](#open-questions).
+  reads and backfill do not track the account again.
+  - When X returns the removed id, the answer is `unavailable`, shown as "@name isn't
+    available here", on the page and in `errors` only. Nothing says why. This holds
+    whether X reports the account active, renamed, suspended or protected; it is never
+    `not_found`, `suspended` or `protected`.
+  - When X returns no id, X's own answer is shown, such as `not_found`.
+  - A healthy account beside it still draws.
 - **D7 Caches.** `/api`, `/og` and `/embed` responses, errors included, can be reused
   for at most 24 hours in total, counting `s-maxage`, `stale-while-revalidate`,
   `stale-if-error` and our own stored copies.
@@ -389,15 +397,6 @@ javascript:window.__xss=1
 3. A daily budget that can be set to a small number in configuration.
 
 None of these switches may be reachable on a public deployment.
-
-## Open questions
-
-Neither document answers these.
-
-| # | Question | Proposed answer |
-| --- | --- | --- |
-| Q10 | What does a visitor see for an account removed on request? No `ErrorCode` fits, and `not_found` would be untrue | Add `unavailable`: "@name isn't available here", without the reason |
-| Q11 | `/old,new?hide=old` when both names are one account | Hide the line if any name in its `requestedAs` is hidden |
 
 ## Acceptance criteria
 
