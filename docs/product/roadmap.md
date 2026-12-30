@@ -12,7 +12,11 @@ not recorded usually cannot be recovered later.
 
 ## 2. MVP
 
-The remaining criteria. If time is short, build in this order:
+The remaining criteria. Promote and polish sharing in this order: comparison
+links, then social previews, then README embeds. All three stay in the MVP, and
+one username still gives a chart.
+
+If time is short, build in this order:
 
 1. Failures, renames and staleness, because wrong data costs trust.
 2. Ranges, modes, zoom and legend toggles.
@@ -21,6 +25,10 @@ The remaining criteria. If time is short, build in this order:
 
 **Done when** QA passes every criterion, or a failure is listed as a known issue
 and accepted by a maintainer.
+
+**Before posting about growth:** every account in the post needs observed counts
+on at least 7 shared dates. Estimates and sample data do not count. Until then,
+posts may show first observations but claim no trend.
 
 ## 3. Learn before adding more
 
@@ -43,7 +51,7 @@ Not in the MVP. Ordered by how well each fits a chart people share.
 
 | Item | Why wait | Start when |
 | --- | --- | --- |
-| Milestones ("passed 10,000 on 3 March") | Needs observations on both sides of the date | Accounts have about 30 days of history |
+| Milestones and milestone cards ("passed 10,000 on 3 March") | Needs observations on both sides of the date | Accounts have about 30 days of history |
 | Posts annotated on spikes | Extra paid reads; timing is not proof of cause | Daily history is reliable |
 | Milestone estimates ("20,000 by June") | A forecast, so it must look unlike data | Milestones exist, and we can test past forecasts |
 | Trending accounts | Only covers accounts we track, which misleads if called "trending on X" | Enough accounts are tracked daily to rank fairly |

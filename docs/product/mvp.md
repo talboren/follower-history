@@ -131,8 +131,11 @@ decreasing count, 0 followers, and over 100 million followers. "Phone" is 390 px
   with a message.
 - **CH-10** All five modes match the definitions above on a hand-checked
   fixture, including a decrease, a gap and a baseline of 0. Total is the default.
-- **CH-11** If a range holds one point, Total shows the point. The other modes
-  say more history is needed, not a flat line or a 0.
+- **CH-11 ★** An account with one count on record shows a dated dot labelled
+  "First observation · no trend yet", with no line, change or percentage. It can
+  be shared, and its preview image and embeds say the same.
+- **CH-13** If the selected range holds one point of a longer history, Total shows
+  the point. The other modes say more history is needed, not a flat line or a 0.
 - **CH-12** An account with no points in the range stays in the legend, marked
   "No data in this range".
 
@@ -156,6 +159,12 @@ decreasing count, 0 followers, and over 100 million followers. "Phone" is 390 px
 - **DA-8** Any screen, image, embed or export made from fixtures says it is sample data.
 - **DA-9** For any chart, every plotted number can be traced to an observation
   in the API response, or calculated from them by the definitions above.
+- **DA-10** Any statement comparing accounts' growth, such as share text or a
+  chart summary, uses only dates on which every named account has an observed
+  count, and gives those dates. With fewer than two such dates it makes no
+  growth claim. Lines in the growth modes still start at each account's own baseline.
+- **DA-11 ★** The page and the preview image show the date of the latest count. If
+  accounts differ, each account's date is clear.
 
 ### URL and sharing
 
@@ -166,7 +175,7 @@ decreasing count, 0 followers, and over 100 million followers. "Phone" is 390 px
 - **SH-3** In a URL, an unknown range, mode or invalid date falls back to the
   default. Invalid usernames are named and the valid ones still draw.
 - **SH-4** `/api`, `/og` and `/embed` alone open the X accounts with those names.
-- **SH-5** Copy link copies the current URL and confirms it. If the browser
+- **SH-5 ★** Copy link copies the current URL and confirms it. If the browser
   refuses, the link is shown for manual copying.
 - **SH-6** Share to X opens a draft with a short text and the current URL.
   Nothing is posted automatically.
