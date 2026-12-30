@@ -56,6 +56,22 @@ Three more that affect the design:
 - **Self-hosting.** Requiring users to register their own X apps to use a tool "could
   result in enforcement actions". Self-hosting with one's own key needs X's answer.
 
+### If X ends our access
+
+X may end the agreement "for any reason". We must then permanently delete everything
+obtained through the API, including copies and derived works, and prove it if asked. There
+is no exception for old data or for data already published.
+
+- **Lost:** every count we polled, and any estimate worked out from one.
+- **May survive:** counts that owners typed in, and exports, if X agrees they are not X
+  Content. An export survives only with a starting total the owner gave us, because a
+  total from the API would have to go.
+- **So:** store the source of every reading and estimate, keep the owner's own starting
+  total, and never promise users that their history is permanent.
+
+This does not contradict our [X data rules](../architecture.md#x-data-rules). They have two
+gaps: they do not mention the iframe ban, and they do not say what happens if X ends access.
+
 ### Questions for X
 
 The founder would send these; we have contacted nobody.
@@ -63,8 +79,60 @@ The founder would send these; we have contacted nobody.
 > We run a website charting public follower counts over time, using GET /2/users.
 > May we (1) store past counts and show them publicly, (2) serve chart images in
 > GitHub READMEs and other sites, (3) offer CSV download, and (4) publish open-source
-> code that people run with their own X app? At what size would we need Enterprise,
+> code that people run with their own X app? (5) Do your limits also cover X Analytics
+> exports that account owners upload to us? At what size would we need Enterprise,
 > and at what price?
+
+## Can we read counts with a browser?
+
+**Not automatically.** A person may look at a profile, but our software may not load
+profiles to collect counts, even when they are public and need no login.
+
+- X's terms say "crawling or scraping the Services in any form, for any purpose without
+  our prior written consent is expressly prohibited". Verified in
+  [the official text](https://x.com/en/tos), in the version effective 17 January 2027. We
+  did not read the version in force today.
+- X's [robots.txt](https://x.com/robots.txt) disallows everything for crawlers it does not
+  name (verified).
+- An account owner's agreement does not change this. The consent required is X's.
+
+The permitted way to read the same number is the API, at $0.010 per account per day.
+
+## What an account owner can give us
+
+| Option | What we get | How far back | Cost to us | Label |
+| --- | --- | --- | --- | --- |
+| Upload an X Analytics export | Daily gains and losses, no total that we could confirm | Up to a year (reported) | None for data | Estimate, "supplied by the account owner" |
+| Sign in with X | Today's count, proof of ownership, and consent | None | $0.010 per read | Observed |
+| Type in past counts | Whatever they remember or have saved | Any | None for data | "Reported by owner" |
+
+**Analytics export**
+
+- One user's export of 10 December 2026 held 365 daily rows
+  ([reported](https://trowlet.com/blog/how-to-get-twitter-wrapped-2026)). The columns
+  listed in [developer notes](https://github.com/scott/xstats/pull/26) include "New
+  follows" and "Unfollows", and no username or total. Other guides say some versions omit
+  unfollows, which would make a reconstruction unusable.
+- It needs a paid X plan, which the owner pays for.
+- Totals are worked backwards from a known count. They are an **estimate**, because X's bulk
+  removals of spam accounts do not always appear as unfollows
+  ([guide, 2 November 2026](https://datavisuals.xyz/guides/x-follower-growth-charts/)).
+- **Before building,** get one real export.
+
+**Sign in with X**
+
+- It brings no history and no discount. X's $0.001 "owned reads" require that the user "is
+  the owner of the developer app", and user lookup is not on the list (verified).
+- Its value is proof: a file or a typed number can be faked, so sign-in should come first.
+  It does not prove that the numbers are right.
+
+**Typed counts**
+
+- Never label them "observed". The contract has only `observed` and `estimated`, so this
+  needs a third kind, such as `reported`, with its own look in charts and CSV.
+
+For uploads and typed counts, ask the owner to agree to publication, and let them delete
+the data at any time.
 
 ## Sources compared
 
@@ -83,6 +151,19 @@ site that may later earn money.
 | Scraping resellers | 1 | 3 | 5 | 3 | 1 | 1 | 1 | **No: X forbids scraping** |
 | Santiment, Quiver | 2 | 3 | – | 1 | 3 | 1 | 2 | No |
 
+### Which sources permit public display?
+
+| Source | Public display |
+| --- | --- |
+| Official X API | Probably on our own site. No in an iframe |
+| Owner's export or typed counts | With the owner's consent. Whether X's limits also cover an export is unclear |
+| Wayback Machine | Not established. X's policy asks for each person's consent, and we could not read the Archive's terms |
+| Zenodo dataset | Its CC BY 4.0 licence allows it with credit, but X's consent rule may still apply |
+| Archive Team samples, Common Crawl | No grant of display rights that we found |
+| Social Blade | Reported: with credit, for example in a blog post, but not in another product or a similar service. **Not for us** |
+| Scraping resellers | No right to pass on that we found. X forbids the collection itself |
+| Santiment, Quiver | No licence that we found |
+
 ### Official X API
 
 - **Verified.** [Pricing](https://docs.x.com/x-api/getting-started/pricing): $0.010 per
@@ -99,19 +180,6 @@ site that may later earn money.
   month in March 2025 ([via Weir](https://weirapp.io/blog/social-blade-twitter)).
 - **Not verified.** Live behaviour, including whether failed lookups are charged. We
   have no credential.
-
-### Owner's X Analytics export
-
-- **Reported.** The daily overview CSV has "New follows" and "Unfollows" columns, and no
-  username or running total
-  ([developer notes, 22 October 2026](https://github.com/scott/xstats/pull/26)). It
-  needs a paid X plan. Reports of the longest range vary from 90 days to a year.
-- **How it would work.** Start from an observed count and subtract each day's net change.
-  The result is an **estimate**: X's bulk removals of spam accounts do not always appear
-  as unfollows ([guide, 2 November 2026](https://datavisuals.xyz/guides/x-follower-growth-charts/)).
-- **Before building.** Get one real export. A CSV can be edited, so the uploader must sign
-  in with X to prove ownership, agree to publication, and be able to delete it. Label
-  the line "supplied by the account owner".
 
 ### Wayback Machine
 
@@ -245,12 +313,13 @@ requests, a private API and web archives being off by default. This report adds:
 2. Ship the SVG embed only if X agrees, or if the founder accepts the risk.
 3. Ask people to accept X's terms before a CSV download.
 4. Set the paid-read guard to 160 a day, which keeps a month under $50.
-5. Look for the moat elsewhere: distribution, product quality, and history that owners
+5. Add a `reported` kind to the contract before accepting counts typed in by owners.
+6. Look for the moat elsewhere: distribution, product quality, and history that owners
    choose to share.
 
 ## Still unknown
 
 - X's answers to the questions above, and its Enterprise price.
 - The Internet Archive's terms and allowed request rate.
-- What a real X Analytics export contains, and how far back it goes.
+- What a real X Analytics export contains. We have only other people's descriptions.
 - How many accounts people will view, and how often. This decides the real bill.
