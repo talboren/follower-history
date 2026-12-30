@@ -15,7 +15,7 @@ import { Home } from "./home";
 import { Icon, Mark, ThemeIcon } from "./icons";
 import { lastReadings } from "./last-reading";
 import { findHistory } from "./legend";
-import { BACKFILL_TEXT, CHIP_TEXT } from "./messages";
+import { backfillLines, CHIP_TEXT } from "./messages";
 import { Search } from "./search";
 import { Actions, ShareButtons } from "./share";
 import { assignSlots } from "./slots";
@@ -233,19 +233,10 @@ function progressText({ loading, response, errors }: HistoryData): string {
 
 /** What is known about the time before the lines begin. */
 function Backfill({ accounts }: { accounts: AccountHistory[] }) {
-  const lines = accounts.flatMap(({ account, backfill, observations }) => {
-    const isSettled = backfill === "done" || backfill === "unsupported";
-    const started = Date.parse(account.trackingStartedAt);
-    const hasEarlier = observations.some(({ at }) => Date.parse(at) < started);
-    // Several accounts would only repeat it, and their triangles already show the start.
-    if (isSettled && (hasEarlier || accounts.length > 1)) return [];
-    const name = accounts.length > 1 ? `@${account.username}: ` : "";
-    return [{ id: account.id, text: name + BACKFILL_TEXT[backfill] }];
-  });
   return (
     <div className="key" role="status">
-      {lines.map((line) => (
-        <span key={line.id}>{line.text}</span>
+      {backfillLines(accounts).map(({ status, text }) => (
+        <span key={status}>{text}</span>
       ))}
     </div>
   );

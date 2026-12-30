@@ -359,6 +359,10 @@ the result and the chart as something that has begun.
   | Source unreachable | "We couldn't check for earlier counts. We'll try again later." |
   | Not switched on | "Earlier counts are unknown." |
 
+  Under a chart with several accounts, each state gets one line that names its
+  accounts: "Earlier counts are unknown for @a and @b." Once a finished or
+  switched-off account's line shows earlier counts, it needs no sentence.
+
 - Show the count at once. When earlier counts arrive, replace this view with the
   normal chart without moving search or chips.
 - Promise no schedule for the next reading.

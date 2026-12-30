@@ -1,9 +1,11 @@
 import {
+  type AccountHistory,
   type BackfillStatus,
   errorText,
   LIMIT_TEXT,
   MAX_ACCOUNTS,
   type Message,
+  nameList,
 } from "@follower-history/core";
 import type { Entry } from "./api";
 
@@ -136,3 +138,36 @@ export const BACKFILL_TEXT: Record<BackfillStatus, string> = {
   unavailable: "We couldn’t check for earlier counts. We’ll try again later.",
   unsupported: "Earlier counts are unknown.",
 };
+
+/** The same, on a chart with several accounts. */
+const BACKFILL_TEXT_FOR: Record<BackfillStatus, (names: string) => string> = {
+  pending: (names) => `Looking for earlier counts for ${names}.`,
+  done: (names) => `No earlier counts were found for ${names}.`,
+  unavailable: (names) =>
+    `We couldn’t check for earlier counts for ${names}. We’ll try again later.`,
+  unsupported: (names) => `Earlier counts are unknown for ${names}.`,
+};
+
+const BACKFILL_ORDER: BackfillStatus[] = ["pending", "done", "unavailable", "unsupported"];
+
+/** One line for each state of the search, naming its accounts when the chart has several. */
+export function backfillLines(
+  accounts: AccountHistory[],
+): { status: BackfillStatus; text: string }[] {
+  return BACKFILL_ORDER.flatMap((status) => {
+    const names = accounts
+      .filter((history) => history.backfill === status && !isAnswered(history))
+      .map(({ account }) => account.username);
+    if (names.length === 0) return [];
+    const text =
+      accounts.length > 1 ? BACKFILL_TEXT_FOR[status](nameList(names)) : BACKFILL_TEXT[status];
+    return [{ status, text }];
+  });
+}
+
+/** The search is over and the line itself shows earlier counts. */
+function isAnswered({ account, backfill, observations }: AccountHistory): boolean {
+  if (backfill !== "done" && backfill !== "unsupported") return false;
+  const started = Date.parse(account.trackingStartedAt);
+  return observations.some(({ at }) => Date.parse(at) < started);
+}
