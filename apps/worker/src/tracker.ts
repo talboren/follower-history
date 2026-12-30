@@ -26,7 +26,7 @@ export interface TrackerOptions {
   active: ActiveProvider;
   /** Millionths of a US dollar. Nothing is ever spent beyond this in one UTC day. */
   dailyBudget: number;
-  /** Live reads one client may cause per UTC day. */
+  /** Live reads one client may cause per UTC day. Unbilled failures do not count. */
   clientDailyReads: number;
   enqueue: (jobs: Job[]) => Promise<void>;
   now?: () => number;
@@ -199,6 +199,8 @@ export class Tracker {
           await release(mine, cached("provider_unavailable"));
           throw error;
         }
+        // An outage is not the visitor's doing, so trying again later must stay possible.
+        if (error.options.unbilled) await this.store.giveBack(counter, mine.length, 1);
         const wait = (error.options.retryAfterSeconds ?? 0) * SECOND;
         rememberFailureMs = Math.min(Math.max(wait, REMEMBER_FAILURE_MS), HOUR / 4);
         outcomes = new Map(mine.map((key) => [key, cached("provider_unavailable")]));
