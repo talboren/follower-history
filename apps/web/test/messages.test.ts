@@ -1,7 +1,7 @@
-import { nameList } from "@follower-history/core";
+import { type AccountHistory, type BackfillStatus, nameList } from "@follower-history/core";
 import { describe, expect, it } from "vitest";
 import { mergeEntry } from "../src/merge-entry";
-import { aloneText, CHIP_TEXT, linkNotice, serviceNotice } from "../src/messages";
+import { aloneText, backfillLines, CHIP_TEXT, linkNotice, serviceNotice } from "../src/messages";
 
 describe("an account removed on request", () => {
   it("is named as typed, without a reason", () => {
@@ -83,6 +83,54 @@ describe("nameList", () => {
       "@a",
       "@a and @b",
       "@a, @b and @c",
+    ]);
+  });
+});
+
+describe("backfillLines", () => {
+  const history = (username: string, backfill: BackfillStatus, first = "2026-03-02") =>
+    ({
+      account: { username, trackingStartedAt: "2026-03-01T00:00:00.000Z" },
+      backfill,
+      observations: [{ at: `${first}T00:00:00.000Z` }],
+    }) as AccountHistory;
+  const texts = (...accounts: AccountHistory[]) => backfillLines(accounts).map(({ text }) => text);
+
+  it("states every account's search on a shared chart", () => {
+    expect(
+      texts(
+        history("a", "unsupported"),
+        history("b", "unavailable"),
+        history("c", "done"),
+        history("d", "pending"),
+      ),
+    ).toEqual([
+      "Looking for earlier counts for @d.",
+      "No earlier counts were found for @c.",
+      "We couldn’t check for earlier counts for @b. We’ll try again later.",
+      "Earlier counts are unknown for @a.",
+    ]);
+  });
+
+  it("gives accounts in the same state one line", () => {
+    expect(
+      texts(history("a", "unsupported"), history("b", "done"), history("c", "unsupported")),
+    ).toEqual([
+      "No earlier counts were found for @b.",
+      "Earlier counts are unknown for @a and @c.",
+    ]);
+  });
+
+  it("does not name the only account", () => {
+    expect(texts(history("a", "done"))).toEqual(["No earlier counts were found."]);
+  });
+
+  it("says nothing once the line shows earlier counts, unless the search is not over", () => {
+    const early = "2026-02-01";
+    expect(texts(history("a", "done", early), history("b", "unsupported", early))).toEqual([]);
+    expect(texts(history("a", "unavailable", early), history("b", "done"))).toEqual([
+      "No earlier counts were found for @b.",
+      "We couldn’t check for earlier counts for @a. We’ll try again later.",
     ]);
   });
 });

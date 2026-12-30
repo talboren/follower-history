@@ -222,6 +222,25 @@ test("shows earlier counts when the search for them finishes", async ({ page }) 
   await expect(page.getByText("Looking for earlier counts.")).toHaveCount(0);
 });
 
+test("several accounts on one chart each keep their search message", async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  const states = ["pending", "done", "unavailable", "unsupported"] as const;
+  await mockHistory(page, {
+    accounts: states.map((backfill, index) => ({
+      account: account(`${backfill}_1`),
+      backfill,
+      observations: [reading(2, 100 + index), reading(6, 200 + index)],
+    })),
+  });
+  await open(page, `/${states.map((state) => `${state}_1`).join(",")}`);
+  await expect(page.locator(".key[role=status] span")).toHaveText([
+    "Looking for earlier counts for @pending_1.",
+    "No earlier counts were found for @done_1.",
+    "We couldn’t check for earlier counts for @unavailable_1. We’ll try again later.",
+    "Earlier counts are unknown for @unsupported_1.",
+  ]);
+});
+
 test("an account without data in the range keeps its chip and says so", async ({ page }) => {
   await page.clock.setFixedTime("2026-03-01T00:00:00.000Z");
   await mockHistory(page, { accounts: [gapped] });
