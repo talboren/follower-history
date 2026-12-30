@@ -194,8 +194,9 @@ decreasing count, 0 followers, and over 100 million followers. "Phone" is 390 px
 - **SH-11 (live)** A link posted in a real X draft shows the large image.
 - **SH-12** An unknown account or a provider failure still returns a valid image
   that says so, never a broken one.
-- **SH-13** The README snippet shows the chart in a GitHub README, in light and
-  dark, and links to the full chart. The website snippet works in an iframe on another domain.
+- **SH-13 (on hold)** The README snippet shows the chart in a GitHub README, in light and
+  dark, and links to the full chart. It stays off on the public site, which
+  offers no iframe snippet either: see [X data rules](../architecture.md#x-data-rules), 8.
 - **SH-14** Embeds state the date of their latest data and are cached for at most
   24 hours. Loading
   one repeatedly does not cause repeated paid reads.

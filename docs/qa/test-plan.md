@@ -156,7 +156,9 @@ mistakes in the datasets. It does not test the app.
   the right content type, is 1200x630, and is readable at 600 px wide. An unknown
   account yields a sensible image, not an error or an empty chart.
 - **S7** The SVG embed renders in a GitHub README, through GitHub's image proxy, in
-  both themes. The iframe embed works on another origin at 320 px and links back.
+  both themes, once it is allowed. The iframe embed works on another origin at
+  320 px and links back. Until then, test both locally with sample data, and check
+  that both addresses return "not found" on the public site (X data rules, 8).
   The main app itself cannot be framed.
 - **S8** Exports, social images and embeds carry the same sample, estimate and gap
   labels as the page.
