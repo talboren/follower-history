@@ -233,6 +233,84 @@ test("an old name that now belongs to someone else shows its new owner", async (
   ]);
 });
 
+/** Account 1 was tracked as `a`, and we know that it is now `a2`. */
+async function renamedAway() {
+  user("1", "a", 100);
+  await look("a");
+  user("1", "a2", 110);
+  now += DAY + 9 * HOUR;
+  await poll();
+}
+
+test.each(["protected", "suspended"] as const)(
+  "an old name whose new owner is %s does not lead to the former owner",
+  async (status) => {
+    await renamedAway();
+    user("9", "a", 5, status);
+    expect(await look("a")).toEqual({ accounts: [], errors: [["a", status]] });
+  },
+);
+
+test("an old name whose new owner was removed does not lead to the former owner", async () => {
+  await renamedAway();
+  user("9", "a", 5);
+  await tracker().remove("9");
+  expect(await look("a,a2")).toEqual({
+    accounts: [{ name: "a2", requestedAs: ["a2"], counts: [100, 110] }],
+    errors: [["a", "unavailable"]],
+  });
+});
+
+test.each([
+  ["provider_unavailable", {}],
+  ["rate_limited", { clientDailyReads: 0 }],
+  ["budget_exhausted", { dailyBudget: 0 }],
+] as const)("an old name shows only the error on %s: its owner is unknown", async (code, over) => {
+  await renamedAway();
+  if (code === "provider_unavailable") {
+    x.failure = new ProviderFailure("HTTP 503", { retryable: true, unbilled: true });
+  }
+  expect(await look("a", tracker(over))).toEqual({ accounts: [], errors: [["a", code]] });
+  // The new name still works, and so does the old one once X confirms it is free.
+  expect((await look("a2", tracker(over))).accounts[0]?.requestedAs).toEqual(["a2"]);
+  x.failure = null;
+  now += 60_000;
+  expect((await look("a")).accounts[0]).toMatchObject({ name: "a2", requestedAs: ["a"] });
+});
+
+test("a view that discovers a rename asks who has the old name now", async () => {
+  user("1", "a", 100);
+  await look("a");
+  now += 2 * DAY;
+  user("1", "a2", 110);
+  user("9", "a", 5);
+  expect(await look("a")).toEqual({
+    accounts: [{ name: "a", requestedAs: ["a"], counts: [5] }],
+    errors: [],
+  });
+});
+
+test("a view that discovers a rename follows it when the old name is free", async () => {
+  user("1", "a", 100);
+  await look("a");
+  now += 2 * DAY;
+  user("1", "a2", 110);
+  expect(await look("a")).toEqual({
+    accounts: [{ name: "a2", requestedAs: ["a"], counts: [100, 110] }],
+    errors: [],
+  });
+});
+
+test("a numeric username is not mistaken for a removed id", async () => {
+  user("123", "a");
+  await look("a");
+  await tracker().remove("123");
+  expect((await look("a,123")).errors).toEqual([
+    ["a", "unavailable"],
+    ["123", "not_found"],
+  ]);
+});
+
 test.each(["suspended", "protected", "not_found"] as const)(
   "a %s account is hidden at once, then deleted by a second read",
   async (status) => {
