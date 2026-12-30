@@ -4,5 +4,38 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "send_metrics": false,
-  "dev": { "port": 8787 }
+  "dev": { "port": 8787 },
+  "observability": { "enabled": true },
+
+  // The hard limit on paid reads per UTC day, across the whole service.
+  "vars": { "DAILY_BUDGET_USD": "1", "CLIENT_DAILY_READS": "20" },
+
+  "d1_databases": [{ "binding": "DB", "database_name": "follower-history" }],
+  "queues": {
+    "producers": [{ "binding": "JOBS", "queue": "follower-history-jobs" }],
+    "consumers": [{ "queue": "follower-history-jobs", "max_batch_size": 5, "max_retries": 4 }]
+  },
+  "triggers": { "crons": ["*/10 * * * *"] },
+  "ratelimits": [
+    { "name": "API_LIMITER", "namespace_id": "4721", "simple": { "limit": 120, "period": 60 } }
+  ],
+
+  "env": {
+    // The same service on a SQLite-backed Durable Object, for accounts without D1.
+    // Wrangler does not inherit bindings, so they are repeated.
+    "durable-object": {
+      "vars": { "DAILY_BUDGET_USD": "1", "CLIENT_DAILY_READS": "20" },
+      "durable_objects": {
+        "bindings": [{ "name": "STORE", "class_name": "FollowerHistoryStore" }]
+      },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["FollowerHistoryStore"] }],
+      "queues": {
+        "producers": [{ "binding": "JOBS", "queue": "follower-history-jobs" }],
+        "consumers": [{ "queue": "follower-history-jobs", "max_batch_size": 5, "max_retries": 4 }]
+      },
+      "ratelimits": [
+        { "name": "API_LIMITER", "namespace_id": "4721", "simple": { "limit": 120, "period": 60 } }
+      ]
+    }
+  }
 }

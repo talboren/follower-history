@@ -41,6 +41,19 @@ after them; a bare `/api` is still a username.
 7. It must run locally and self-hosted with no paid credentials, using fixtures.
 8. No secrets in the repository, logs or client bundle.
 
+## Tracking
+
+- **Lookups.** An account we do not know is read once, stored, and tracked from
+  then on. A name that X does not know is remembered for 6 hours.
+- **Schedule.** Cron runs every 10 minutes and queues the accounts that are due:
+  each one once per UTC day, and every 2 to 12 hours for accounts above 10,000
+  followers viewed in the last week. X charges once per account per UTC day, so the
+  extra reads are free (X calls this a soft guarantee).
+- **Budget.** `DAILY_BUDGET_USD` is split in half between visitors and scheduled
+  reads. If it cannot cover every account, the most recently viewed are read.
+- **Locks and limits** are single SQL statements, so they hold across Workers on
+  either storage option.
+
 ## Chart and URL rules
 
 The page, social images, embeds, exports and tests all follow these.
