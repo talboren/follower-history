@@ -4,6 +4,7 @@ import {
   type HistoryResponse,
   MAX_ACCOUNTS,
   type ProviderLookup,
+  parseUsernames,
 } from "@follower-history/core";
 import { type ActiveProvider, ProviderFailure } from "@follower-history/providers";
 import type { CachedError, Store, StoredAccount, WithdrawnStatus } from "./store";
@@ -398,20 +399,16 @@ export class Tracker {
 const lower = (text: string) => text.toLowerCase();
 
 function parseNames(requested: string[]): { names: string[]; errors: AccountError[] } {
-  const names: string[] = [];
-  const errors: AccountError[] = [];
-  const seen = new Set<string>();
-  for (const raw of requested) {
-    const name = raw.trim().replace(/^@/, "");
-    if (name === "" || seen.has(name.toLowerCase())) continue;
-    seen.add(name.toLowerCase());
-    const code = !/^[A-Za-z0-9_]{1,15}$/.test(name)
-      ? "invalid_username"
-      : names.length === MAX_ACCOUNTS
-        ? "too_many_accounts"
-        : null;
-    if (code) errors.push({ username: name, ...cached(code) });
-    else names.push(name);
-  }
-  return { names, errors };
+  const { usernames, invalid } = parseUsernames(requested.join(","));
+  const refuse = (code: AccountError["code"]) => (username: string) => ({
+    username,
+    ...cached(code),
+  });
+  return {
+    names: usernames.slice(0, MAX_ACCOUNTS),
+    errors: [
+      ...[...new Set(invalid)].map(refuse("invalid_username")),
+      ...usernames.slice(MAX_ACCOUNTS).map(refuse("too_many_accounts")),
+    ],
+  };
 }
