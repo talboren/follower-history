@@ -28,6 +28,15 @@ pnpm workspaces, Node 24, strict TypeScript, Vitest, Playwright.
 `api`, `og`, `embed` and `assets` are lower-case first segments with something
 after them; a bare `/api` is still a username.
 
+- **Link previews** are made from the address alone, so opening a link reads nothing.
+  Drawing its image has the same limits as opening the page.
+- **Social images** are drawn in a Durable Object, one per chart. Drawing takes 30 to
+  100 ms of processor time, and Cloudflare's free plan allows a Worker 10 ms. The object
+  keeps its image for up to a day, but answers with it only while the stored counts,
+  accounts and errors are the same, so a withdrawn account is gone at once.
+- **Fonts.** The image converter leaves out text it has no font for, without an error.
+  Geist and Geist Mono are bundled, and tests check that the words are in the PNG.
+
 ## Rules
 
 1. Accounts are keyed by immutable X user id. Usernames are a lookup with history.
@@ -89,8 +98,8 @@ The page, social images, embeds, exports and tests all follow these.
    it could not be refreshed in `errors`. The page shows both. The exception is an
    account that is suspended, protected, deleted or removed on request: see X data
    rules, 1 and 3.
-9. **Bad URLs.** Draw the valid accounts and name the invalid ones, including any
-   past the tenth. A bad range or mode uses the default. `from` and `to` win over
+9. **Bad URLs.** Draw the valid accounts. The page names the invalid ones, including
+   any past the tenth; an image names them only when it has nothing to draw. A bad range or mode uses the default. `from` and `to` win over
    `range`, but only when both are real dates in order; otherwise they are ignored.
    Names in `hide` that are not in the chart are ignored.
 
@@ -131,6 +140,7 @@ cautious reading. This is not legal advice.
    sample data, and other sites may not frame the rest of the app. The SVG embed may
    count as similar, so it stays off until X agrees or the founder accepts the risk.
    Both are off by default, and neither is offered on the public site or in the README.
+   `EMBEDS=true` switches them on for local use.
 9. **If X ends our access, everything from its API is deleted**, copies included
    (agreement, VII.I): profiles, every polled count, and every estimate worked out
    from one, in storage, caches, images and backups. X can ask for proof, due within
@@ -140,7 +150,7 @@ cautious reading. This is not legal advice.
 
 ## Local test controls
 
-`pnpm dev:test` starts the API with these. They answer only on localhost, only with
+`pnpm dev:test` starts the whole site on <http://localhost:8787> with these and the embeds. They answer only on localhost, only with
 the fixture provider, and only with `DEV_CONTROLS=true`, which no deployment sets.
 In this mode a fixture read costs $0.01, as X does, so budgets can be tested. Set
 limits with `pnpm dev:test --var DAILY_BUDGET_USD:0.05 --var CLIENT_DAILY_READS:100`.

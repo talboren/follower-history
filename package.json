@@ -11,7 +11,7 @@
     "dev": "pnpm --parallel --filter \"./apps/*\" run dev",
     "dev:test": "pnpm --filter ./apps/worker run dev:test",
     "build": "pnpm -r --if-present run build",
-    "test": "vitest run",
+    "test": "pnpm --filter ./apps/web run build && vitest run",
     "typecheck": "pnpm -r --if-present run typecheck",
     "lint": "biome check --error-on-warnings",
     "format": "biome check --write",

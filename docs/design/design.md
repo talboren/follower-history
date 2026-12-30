@@ -509,6 +509,14 @@ switched on.
   open baseline to the right.
 - **Nothing to show:** the message from section 7 at 56px with its explanation at
   28px, if it has one. Always return an image.
+- **Some accounts fail:** draw the others and say nothing about the failure. The page
+  names them.
+- **An account in view without a line** has the reason under its name, for example "No
+  data in this range".
+- **Address:** the site's address stands beside the name, at 20px in muted text.
+- **Several accounts fail and none draws:** "None of these accounts can be shown",
+  naming up to three, then "and 2 more". For `rate_limited`: "No counts for @name yet",
+  because the visitor who used up the allowance is not the one who sees the image.
 - **Theme:** link previews are always light, because the reader's theme is
   unknown. "Download PNG" uses this same frame in the theme on screen.
 - For a mode other than Total or a range other than All, add it before the date:

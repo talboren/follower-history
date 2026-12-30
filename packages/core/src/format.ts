@@ -124,3 +124,10 @@ export function formatRange(range: ChartState["range"]): string {
     }
   }
 }
+
+/** "@a", "@a and @b" or "@a, @b and @c". */
+export function nameList(usernames: string[]): string {
+  const names = usernames.map((name) => `@${name}`);
+  const last = names.pop() ?? "";
+  return names.length > 0 ? `${names.join(", ")} and ${last}` : last;
+}

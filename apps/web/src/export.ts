@@ -4,6 +4,7 @@ import {
   type ChartTheme,
   chartCsv,
   chartSearch,
+  nameList,
   renderSocialImage,
   SOCIAL_HEIGHT,
   SOCIAL_WIDTH,
@@ -11,7 +12,6 @@ import {
 } from "@follower-history/core";
 import sans from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
 import mono from "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url";
-import { nameList } from "./messages";
 
 let fontCss: Promise<string> | undefined;
 

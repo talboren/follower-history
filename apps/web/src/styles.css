@@ -1016,3 +1016,49 @@ th {
     width: var(--control-height-touch);
   }
 }
+
+/* Iframe embed */
+.embed {
+  display: flex;
+  flex-direction: column;
+  min-width: 280px;
+  height: 100vh;
+  min-height: 280px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.embed-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--space-4);
+  font-weight: var(--weight-label);
+}
+.embed .plot {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  margin-top: var(--space-2);
+}
+.embed .key {
+  margin-top: var(--space-2);
+}
+.embed-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: var(--space-2);
+}
+.embed-foot a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 24px;
+  margin-left: auto;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-label);
+}
+.embed-foot svg {
+  width: 12px;
+  height: 12px;
+}

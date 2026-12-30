@@ -1,6 +1,7 @@
+import { nameList } from "@follower-history/core";
 import { describe, expect, it } from "vitest";
 import { mergeEntry } from "../src/merge-entry";
-import { aloneText, CHIP_TEXT, linkNotice, nameList, serviceNotice } from "../src/messages";
+import { aloneText, CHIP_TEXT, linkNotice, serviceNotice } from "../src/messages";
 
 describe("an account removed on request", () => {
   it("is named as typed, without a reason", () => {

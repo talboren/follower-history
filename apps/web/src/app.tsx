@@ -4,6 +4,7 @@ import {
   type ChartState,
   DARK_THEME,
   LIGHT_THEME,
+  nameList,
 } from "@follower-history/core";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChartSection } from "./chart-section";
@@ -14,7 +15,7 @@ import { Home } from "./home";
 import { Icon, Mark, ThemeIcon } from "./icons";
 import { lastReadings } from "./last-reading";
 import { findHistory } from "./legend";
-import { BACKFILL_TEXT, CHIP_TEXT, nameList } from "./messages";
+import { BACKFILL_TEXT, CHIP_TEXT } from "./messages";
 import { Search } from "./search";
 import { Actions, ShareButtons } from "./share";
 import { assignSlots } from "./slots";

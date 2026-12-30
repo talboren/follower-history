@@ -86,7 +86,7 @@ export function ChartSection({
 const KEY_LINE = "M1 4H21";
 
 /** Only the treatments in view, then how fresh the numbers are. */
-function Key({ model, lastReading }: { model: ChartModel; lastReading: string | null }) {
+export function Key({ model, lastReading }: { model: ChartModel; lastReading: string | null }) {
   const theme = useChartTheme();
   const drawn = drawnSeries(model);
   const key = useMemo(() => chartKey(model), [model]);
