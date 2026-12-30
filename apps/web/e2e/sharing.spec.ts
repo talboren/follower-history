@@ -50,7 +50,7 @@ test("SVG is a labelled image of this chart that loads nothing", async ({ page }
   expect(problems).toBeNull();
   expect(svg).toContain("@shaharglazner");
   expect(svg).not.toContain("@talboren");
-  expect(svg).toContain(">Sample data<");
+  expect(svg).toMatch(/<text [^>]*>Sample data/);
   expect(svg).toContain("Net growth, last 90 days");
   expect(svg).toContain("url(data:font/woff2");
   expect(svg.replace('xmlns="http://www.w3.org/2000/svg"', "")).not.toMatch(
@@ -58,7 +58,9 @@ test("SVG is a labelled image of this chart that loads nothing", async ({ page }
   );
 });
 
-test("a download dates every account when they were last read on different days", async ({ page }) => {
+test("a download dates every account when they were last read on different days", async ({
+  page,
+}) => {
   await open(page, "/talboren,stale_demo");
   const differing = (await download(page, "SVG")).toString();
   expect(differing.match(/>Read \d+ [A-Z][a-z]{2} \d{4}</g)).toHaveLength(2);

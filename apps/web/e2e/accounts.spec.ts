@@ -282,6 +282,12 @@ test("an old reading carries its date, and differing dates are on every account"
   await expect(page.locator(".key").first()).toContainText(
     "Last reading dates are shown on each account",
   );
+  // A renamed account keeps "formerly" and gets its date on a third line.
+  await open(page, "/stale_demo,renamed_demo");
+  const renamed = chips(page).filter({ hasText: "formerly @renamed_demo" });
+  await expect(renamed).toContainText(/ on \d+ [A-Z][a-z]{2}/);
+  // Taller only where a narrow phone wraps the names.
+  expect((await renamed.boundingBox())?.height).toBeGreaterThanOrEqual(64);
 });
 
 test("a pasted column of names adds them all", async ({ page, context, browserName }) => {

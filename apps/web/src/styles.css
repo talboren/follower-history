@@ -342,6 +342,10 @@ h1:not(.sr-only) {
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
+/* A renamed account whose date has to be said has a third line. */
+.chip:has(.chip-value + .chip-value) {
+  min-height: 64px;
+}
 .chip button {
   border: 0;
   background: none;
