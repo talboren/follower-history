@@ -21,9 +21,9 @@ pnpm workspaces, Node 24, strict TypeScript, Vitest, Playwright.
 | `/` and `/:accounts` | The app, with Open Graph tags for that exact chart |
 | `/api/history?accounts=a,b` | `HistoryResponse` |
 | `/api/search?q=` | `SearchResponse` |
-| `/og/:accounts.png` | 1200x630 social image; accepts `range`, `mode` |
-| `/embed/:accounts.svg` | Chart for READMEs; accepts `range`, `mode`, `theme` |
-| `/embed/:accounts` | Chart for an iframe |
+| `/og/:accounts.png` | 1200x630 social image; accepts `range`, `from`, `to`, `mode`, `hide` |
+| `/embed/:accounts.svg` | Chart for READMEs; accepts the same, plus `theme` |
+| `/embed/:accounts` | Chart for an iframe; accepts the same, plus `theme` |
 
 `api`, `og`, `embed` and `assets` are lower-case first segments with something
 after them; a bare `/api` is still a username.
@@ -40,3 +40,42 @@ after them; a bare `/api` is still a username.
    a SQLite-backed Durable Object is the fallback where D1 is not available.
 7. It must run locally and self-hosted with no paid credentials, using fixtures.
 8. No secrets in the repository, logs or client bundle.
+
+## Chart and URL rules
+
+The page, social images, embeds, exports and tests all follow these.
+
+1. **Baseline.** Net growth, percentage growth and day zero start at the account's
+   first reading inside the selected range. For `all` that is the earliest reading
+   on record, including backfill, not `trackingStartedAt`. Percentage growth from
+   zero has no value.
+2. **Ranges.** `7d`, `30d`, `90d` and `1y` (365 days) are rolling 24-hour days back
+   from now, both ends included. They do not snap to midnight. Custom dates are
+   whole UTC days, both included.
+3. **Daily change** is the last reading of a UTC day minus the last reading of the
+   day before. If either day has no reading there is no value. The day before the
+   range may be used for the first visible day.
+   For a day's last reading, an observed one beats a later estimate. Any value
+   worked out from an estimate is an estimate, in every mode.
+4. **Aligned** plots net growth, not the total, against elapsed 24-hour days since
+   the baseline reading. Elapsed days can be fractional.
+5. **Gaps.** A gap is one or more whole UTC days without a reading. Accounts polled
+   less than daily show gaps.
+6. **Zoom** writes `from` and `to` to the URL in whole UTC days. **Hidden lines** are
+   written to `hide`. Social images and embeds honour both.
+7. **Names.** If an old username now belongs to someone else, show the current
+   owner. Never merge the two histories. `requestedAs` links a renamed account to
+   the name in the URL.
+8. **Failures.** An account with stored data appears in `accounts`, and the reason
+   it could not be refreshed in `errors`. The page shows both.
+9. **Bad URLs.** Draw the valid accounts and name the invalid ones, including any
+   past the tenth. A bad range or mode uses the default. `from` and `to` win over
+   `range`, but only when both are real dates in order; otherwise they are ignored.
+   Names in `hide` that are not in the chart are ignored.
+
+## Local test controls
+
+For tests only, and never reachable on a public deployment: a fixture account for
+each state (active, renamed, suspended, protected, missing, rate limited, timing
+out, hostile text), a way to load datasets, freeze the clock and count provider
+calls, and a daily budget that can be set to a small number.
