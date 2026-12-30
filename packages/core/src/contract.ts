@@ -1,0 +1,115 @@
+/**
+ * Contract shared by the web app, the Worker and the data providers.
+ * Change it in its own small pull request: both sides build against it.
+ */
+
+/** How a number was obtained. Estimates must never be labelled `observed`. */
+export type ObservationKind = "observed" | "estimated";
+
+export interface Observation {
+  /** When the count was true, ISO 8601 UTC. Not when we imported it. */
+  at: string;
+  followers: number;
+  kind: ObservationKind;
+  /** Provider id, e.g. "x-api", "wayback", "fixture". */
+  source: string;
+  /** Public evidence for the number, such as an archive snapshot. */
+  sourceUrl?: string;
+}
+
+export type AccountStatus = "active" | "suspended" | "not_found" | "protected";
+
+export interface Account {
+  /** Immutable X user id. A string, because it exceeds 2^53. */
+  id: string;
+  /** Current username, without "@", in X's own casing. */
+  username: string;
+  displayName: string;
+  avatarUrl: string | null;
+  status: AccountStatus;
+  /** When this service first recorded the account, ISO 8601 UTC. */
+  trackingStartedAt: string;
+  /** Last successful live read, or null if there has been none. */
+  lastObservedAt: string | null;
+}
+
+export interface AccountHistory {
+  account: Account;
+  /** Ascending by `at`. Gaps are left as gaps. */
+  observations: Observation[];
+}
+
+export type ErrorCode =
+  | "invalid_username"
+  | "too_many_accounts"
+  | "not_found"
+  | "suspended"
+  | "rate_limited"
+  | "provider_unavailable"
+  | "budget_exhausted";
+
+export interface AccountError {
+  /** The username as requested. */
+  username: string;
+  code: ErrorCode;
+  message: string;
+}
+
+/**
+ * GET /api/history?accounts=talboren,shaharglazner
+ * One failing account does not fail the others: it is listed in `errors`.
+ */
+export interface HistoryResponse {
+  accounts: AccountHistory[];
+  errors: AccountError[];
+  /** True when any data comes from development fixtures. The UI must say so. */
+  fixture: boolean;
+  generatedAt: string;
+}
+
+/** GET /api/search?q=tal — autocomplete over accounts we already track. */
+export interface SearchResponse {
+  results: Pick<Account, "id" | "username" | "displayName" | "avatarUrl">[];
+}
+
+export const MAX_ACCOUNTS = 10;
+
+export const RANGES = ["7d", "30d", "90d", "1y", "all"] as const;
+export type RangePreset = (typeof RANGES)[number];
+
+/** `total` | net change | percent change | daily change | aligned at day zero */
+export const MODES = ["total", "growth", "percent", "daily", "aligned"] as const;
+export type ChartMode = (typeof MODES)[number];
+
+/**
+ * The whole chart lives in the URL: /talboren,shaharglazner?range=90d&mode=growth
+ * Defaults (range=all, mode=total) are omitted. Custom range: ?from=2026-01-01&to=2026-02-01
+ */
+export interface ChartState {
+  usernames: string[];
+  range: RangePreset | { from: string; to: string };
+  mode: ChartMode;
+}
+
+/** Implement this to add a data source. */
+export interface FollowerProvider {
+  id: string;
+  /** Current profiles. Usernames that cannot be read are returned as errors. */
+  lookup(usernames: string[]): Promise<ProviderLookup>;
+  /** Re-read by immutable id, so renames are followed. */
+  refresh?(ids: string[]): Promise<ProviderLookup>;
+  /** Past observations, if this source has any. */
+  backfill?(account: Account): Promise<Observation[]>;
+}
+
+export interface ProviderLookup {
+  profiles: {
+    id: string;
+    username: string;
+    displayName: string;
+    avatarUrl: string | null;
+    status: AccountStatus;
+    observation: Observation | null;
+  }[];
+  errors: AccountError[];
+}
