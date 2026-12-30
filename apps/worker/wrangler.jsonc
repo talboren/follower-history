@@ -60,7 +60,13 @@
       "preview_urls": false,
       // $1.60 is 160 reads a day, which keeps a month under $50.
       "vars": { "DAILY_BUDGET_USD": "1.6", "CLIENT_DAILY_READS": "20", "NOINDEX": "true" },
-      "d1_databases": [{ "binding": "DB", "database_name": "follower-history-preview" }],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "follower-history-preview",
+          "database_id": "d37f852f-c766-406c-953d-dd8c5a57b966"
+        }
+      ],
       "durable_objects": { "bindings": [{ "name": "IMAGES", "class_name": "ChartImage" }] },
       "ratelimits": [
         { "name": "API_LIMITER", "namespace_id": "4722", "simple": { "limit": 120, "period": 60 } }
