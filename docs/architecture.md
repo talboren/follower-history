@@ -75,13 +75,16 @@ The page, social images, embeds, exports and tests all follow these.
 5. **Gaps.** A gap is one or more whole UTC days without a reading. Accounts polled
    less than daily show gaps.
 6. **Zoom** writes `from` and `to` to the URL in whole UTC days. **Hidden lines** are
-   written to `hide`. Social images and embeds honour both.
+   written to `hide`. Social images and embeds honour both. A renamed account has one
+   line, hidden if `hide` holds any name in its `requestedAs`: with `/old,new?hide=old`
+   the line is hidden. Showing it again removes all its names from `hide`.
 7. **Names.** If an old username now belongs to someone else, show the current
    owner. Never merge the two histories. `requestedAs` links a renamed account to
    the name in the URL.
 8. **Failures.** An account with stored data appears in `accounts`, and the reason
    it could not be refreshed in `errors`. The page shows both. The exception is an
-   account that is suspended, protected or deleted: see X data rules, 1.
+   account that is suspended, protected, deleted or removed on request: see X data
+   rules, 1 and 3.
 9. **Bad URLs.** Draw the valid accounts and name the invalid ones, including any
    past the tenth. A bad range or mode uses the default. `from` and `to` win over
    `range`, but only when both are real dates in order; otherwise they are ignored.
@@ -107,6 +110,10 @@ cautious reading. This is not legal advice.
 3. **Removal requests** from the account owner or X are completed within 24 hours.
    Keep only the user id, so that the account is not tracked again. The public site
    needs a visible way to ask before it launches.
+   When a lookup returns a removed id, whatever its state on X, the error code is
+   `unavailable`, shown as "@name isn't available here". Do not give the reason, and do
+   not use `not_found`: the account exists. If X returns no id we cannot recognise the
+   account, so X's own answer is shown.
 4. **Caches** of the API, images and embeds last at most 24 hours.
 5. **Backfill from web archives is off by default** and stays off on the public
    site until a maintainer accepts the risk: the policy asks for consent before
