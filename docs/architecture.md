@@ -21,9 +21,9 @@ pnpm workspaces, Node 24, strict TypeScript, Vitest, Playwright.
 | `/` and `/:accounts` | The app, with Open Graph tags for that exact chart |
 | `/api/history?accounts=a,b` | `HistoryResponse` |
 | `/api/search?q=` | `SearchResponse` |
-| `/og/:accounts.png` | 1200x630 social image; accepts `range`, `mode` |
-| `/embed/:accounts.svg` | Chart for READMEs; accepts `range`, `mode`, `theme` |
-| `/embed/:accounts` | Chart for an iframe |
+| `/og/:accounts.png` | 1200x630 social image; accepts `range`, `from`, `to`, `mode`, `hide` |
+| `/embed/:accounts.svg` | Chart for READMEs; accepts the same, plus `theme` |
+| `/embed/:accounts` | Chart for an iframe; accepts the same, plus `theme` |
 
 `api`, `og`, `embed` and `assets` are lower-case first segments with something
 after them; a bare `/api` is still a username.
@@ -40,3 +40,72 @@ after them; a bare `/api` is still a username.
    a SQLite-backed Durable Object is the fallback where D1 is not available.
 7. It must run locally and self-hosted with no paid credentials, using fixtures.
 8. No secrets in the repository, logs or client bundle.
+
+## Chart and URL rules
+
+The page, social images, embeds, exports and tests all follow these.
+
+1. **Baseline.** Net growth, percentage growth and day zero start at the account's
+   first reading inside the selected range. For `all` that is the earliest reading
+   on record, including backfill, not `trackingStartedAt`. Percentage growth from
+   zero has no value.
+2. **Ranges.** `7d`, `30d`, `90d` and `1y` (365 days) are rolling 24-hour days back
+   from now, both ends included. They do not snap to midnight. Custom dates are
+   whole UTC days, both included.
+3. **Daily change** is the last reading of a UTC day minus the last reading of the
+   day before. If either day has no reading there is no value. The day before the
+   range may be used for the first visible day.
+   For a day's last reading, an observed one beats a later estimate. Any value
+   worked out from an estimate is an estimate, in every mode.
+4. **Aligned** plots net growth, not the total, against elapsed 24-hour days since
+   the baseline reading. Elapsed days can be fractional.
+5. **Gaps.** A gap is one or more whole UTC days without a reading. Accounts polled
+   less than daily show gaps.
+6. **Zoom** writes `from` and `to` to the URL in whole UTC days. **Hidden lines** are
+   written to `hide`. Social images and embeds honour both.
+7. **Names.** If an old username now belongs to someone else, show the current
+   owner. Never merge the two histories. `requestedAs` links a renamed account to
+   the name in the URL.
+8. **Failures.** An account with stored data appears in `accounts`, and the reason
+   it could not be refreshed in `errors`. The page shows both. The exception is an
+   account that is suspended, protected or deleted: see X data rules, 1.
+9. **Bad URLs.** Draw the valid accounts and name the invalid ones, including any
+   past the tenth. A bad range or mode uses the default. `from` and `to` win over
+   `range`, but only when both are real dates in order; otherwise they are ignored.
+   Names in `hide` that are not in the chart are ignored.
+
+## X data rules
+
+Our reading of X's [developer policy](https://docs.x.com/developer-terms/policy)
+and [agreement](https://docs.x.com/developer-terms/agreement) on 30 December 2026.
+Neither names follower counts, but the agreement counts profile information and
+anything derived from it as X Content. Where the text is unclear we take the
+cautious reading. This is not legal advice.
+
+1. **Suspended, protected and deleted accounts are withdrawn.** As soon as X
+   reports one of these states for a tracked id, stop showing its name, avatar and
+   counts everywhere: page, API, search, social images, embeds and exports. It
+   appears only in `errors`.
+2. **Then the stored data is deleted.** Delete it, including backfilled counts,
+   once a second read by id at least 24 hours later gives any of these states. If
+   that read is normal, show the history again. An outage, a rate limit, a spent
+   budget or an unclear answer is never treated as one of these states.
+   After deletion, an account that returns starts a new history.
+3. **Removal requests** from the account owner or X are completed within 24 hours.
+   Keep only the user id, so that the account is not tracked again. The public site
+   needs a visible way to ask before it launches.
+4. **Caches** of the API, images and embeds last at most 24 hours.
+5. **Backfill from web archives is off by default** and stays off on the public
+   site until a maintainer accepts the risk: the policy asks for consent before
+   republishing content obtained outside X's own tools. Private testing is fine.
+6. **No public API.** `/api` serves our own page: no cross-origin access, no
+   documentation as a public API, and rate limited. CSV is made in the browser from
+   the chart on screen. There is no bulk export.
+7. **No real account data in the repository.** Fixtures are invented.
+
+## Local test controls
+
+For tests only, and never reachable on a public deployment: a fixture account for
+each state (active, renamed, suspended, protected, missing, rate limited, timing
+out, hostile text), a way to load datasets, freeze the clock and count provider
+calls, and a daily budget that can be set to a small number.
