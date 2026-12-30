@@ -50,6 +50,37 @@
       "ratelimits": [
         { "name": "API_LIMITER", "namespace_id": "4721", "simple": { "limit": 120, "period": 60 } }
       ]
+    },
+
+    // The hosted preview, on Cloudflare's free plan: docs/deployment/preview.md. One
+    // Worker and one database. Without a queue, scheduled reads run in the cron job.
+    "preview": {
+      "name": "follower-history-preview",
+      "workers_dev": true,
+      "preview_urls": false,
+      // $1.60 is 160 reads a day, which keeps a month under $50.
+      "vars": { "DAILY_BUDGET_USD": "1.6", "CLIENT_DAILY_READS": "20", "NOINDEX": "true" },
+      "d1_databases": [{ "binding": "DB", "database_name": "follower-history-preview" }],
+      "durable_objects": { "bindings": [{ "name": "IMAGES", "class_name": "ChartImage" }] },
+      "ratelimits": [
+        { "name": "API_LIMITER", "namespace_id": "4722", "simple": { "limit": 120, "period": 60 } }
+      ]
+    },
+    // The same preview, under the same name, if the account's token does not allow D1.
+    "preview-durable-object": {
+      "name": "follower-history-preview",
+      "workers_dev": true,
+      "preview_urls": false,
+      "vars": { "DAILY_BUDGET_USD": "1.6", "CLIENT_DAILY_READS": "20", "NOINDEX": "true" },
+      "durable_objects": {
+        "bindings": [
+          { "name": "STORE", "class_name": "FollowerHistoryStore" },
+          { "name": "IMAGES", "class_name": "ChartImage" }
+        ]
+      },
+      "ratelimits": [
+        { "name": "API_LIMITER", "namespace_id": "4722", "simple": { "limit": 120, "period": 60 } }
+      ]
     }
   }
 }

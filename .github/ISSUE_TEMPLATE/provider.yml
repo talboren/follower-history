@@ -1,0 +1,21 @@
+name: Data source
+description: Suggest somewhere to get follower counts from
+labels: [enhancement]
+body:
+  - type: input
+    id: source
+    attributes:
+      label: Link to the source
+    validations:
+      required: true
+  - type: textarea
+    id: terms
+    attributes:
+      label: Do its terms allow storing the counts and showing them publicly?
+      description: Link to the part that says so. We cannot use scraped data.
+    validations:
+      required: true
+  - type: textarea
+    id: coverage
+    attributes:
+      label: What does it have, and what does it cost?
