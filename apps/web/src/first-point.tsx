@@ -48,7 +48,7 @@ export function FirstPoint({
           {BACKFILL_TEXT[history.backfill]}
         </p>
       </section>
-      <Plot model={model} now={now} emphasis={null} onZoom={() => {}} />
+      <Plot model={model} now={now} emphasis={null} />
     </>
   );
 }
