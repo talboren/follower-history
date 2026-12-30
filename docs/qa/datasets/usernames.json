@@ -1,5 +1,5 @@
 {
-  "description": "One account typed into the search box. `username: null` means rejected with a message and no request sent. `proposed` cases go beyond the brief and docs/product/mvp.md.",
+  "description": "One account typed into the search box. `username: null` means rejected with a message and no request sent. `lists` holds input that names several accounts: docs/design/design.md accepts commas, spaces and new lines between them. `proposed` cases go beyond the brief and docs/product/mvp.md.",
   "required": [
     {
       "input": "talboren",
@@ -64,11 +64,6 @@
       "input": "user_name_123456",
       "username": null,
       "why": "16 characters"
-    },
-    {
-      "input": "tal boren",
-      "username": null,
-      "why": "space inside"
     },
     {
       "input": "tal-boren",
@@ -183,6 +178,13 @@
       "input": "https://x.com/i/lists/123",
       "username": null,
       "why": "an X page"
+    }
+  ],
+  "lists": [
+    {
+      "input": "tal boren",
+      "usernames": ["tal", "boren"],
+      "why": "a space separates two accounts"
     }
   ]
 }

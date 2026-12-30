@@ -9,6 +9,7 @@ import {
   type Observation,
   parseChartUrl,
   parseUsername,
+  parseUsernames,
   seriesValues,
   toDateString,
 } from "../src";
@@ -82,8 +83,17 @@ describe("usernames.json", () => {
     input: string;
     username: string | null;
   }
-  const data = load<{ required: NameCase[]; proposed: NameCase[] }>("usernames.json");
+  interface ListCase {
+    input: string;
+    usernames: string[];
+  }
+  const data = load<{ required: NameCase[]; proposed: NameCase[]; lists: ListCase[] }>(
+    "usernames.json",
+  );
   it.each([...data.required, ...data.proposed])("$input", ({ input, username }) => {
     expect(parseUsername(input)).toBe(username);
+  });
+  it.each(data.lists)("$input, as a list", ({ input, usernames }) => {
+    expect(parseUsernames(input)).toEqual({ usernames, invalid: [] });
   });
 });
