@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "pnpm --parallel --filter \"./apps/*\" run dev",
+    "dev:test": "pnpm --filter ./apps/worker run dev:test",
     "build": "pnpm -r --if-present run build",
     "test": "vitest run",
     "typecheck": "pnpm -r --if-present run typecheck",

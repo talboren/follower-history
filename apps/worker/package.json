@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "CI=true wrangler d1 migrations apply DB --local && wrangler dev",
+    "dev:test": "CI=true wrangler d1 migrations apply DB --local && wrangler dev --var DEV_CONTROLS:true",
     "build": "wrangler deploy --dry-run --outdir dist",
     "typecheck": "tsc -p ."
   },

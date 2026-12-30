@@ -129,7 +129,19 @@ cautious reading. This is not legal advice.
 
 ## Local test controls
 
-For tests only, and never reachable on a public deployment: a fixture account for
-each state (active, renamed, suspended, protected, missing, rate limited, timing
-out, hostile text), a way to load datasets, freeze the clock and count provider
-calls, and a daily budget that can be set to a small number.
+`pnpm dev:test` starts the API with these. They answer only on localhost, only with
+the fixture provider, and only with `DEV_CONTROLS=true`, which no deployment sets.
+In this mode a fixture read costs $0.01, as X does, so budgets can be tested. Set
+limits with `pnpm dev:test --var DAILY_BUDGET_USD:0.05 --var CLIENT_DAILY_READS:100`.
+
+| Request | Does |
+| --- | --- |
+| `PUT /api/dev/clock` `{"now": "2027-01-16T00:00:00Z"}` | Freezes the clock; `null` releases it |
+| `PUT /api/dev/dataset` with a file from `docs/qa/datasets` | Loads its accounts and freezes the clock at its `now` |
+| `POST /api/dev/tick` | Runs the scheduled job and everything it queues |
+| `GET /api/dev/stats` | Provider calls and accounts read since the last reset |
+| `POST /api/dev/reset` | Forgets all fixtures, limits, statistics and the frozen clock |
+
+Any username works as a fixture. Names that act out a state, such as
+`suspended_demo` and `hostile1_demo`, are listed in
+[`fixture.ts`](../packages/providers/src/fixture.ts).

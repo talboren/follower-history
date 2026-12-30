@@ -161,10 +161,10 @@ test("invalid names and an eleventh account are named, and the rest are drawn", 
   names.forEach((name, i) => {
     user(String(i), name);
   });
-  const result = await look(["bad name", "waytoolongusername", ...names].join(","));
+  const result = await look(["bad-name", "waytoolongusername", ...names].join(","));
   expect(result.accounts).toHaveLength(10);
   expect(result.errors).toEqual([
-    ["bad name", "invalid_username"],
+    ["bad-name", "invalid_username"],
     ["waytoolongusername", "invalid_username"],
     ["user10", "too_many_accounts"],
   ]);

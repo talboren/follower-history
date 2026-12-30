@@ -1,6 +1,7 @@
 import type {
   Account,
   AccountError,
+  AccountHistory,
   AccountStatus,
   BackfillStatus,
   Observation,
@@ -364,6 +365,7 @@ export class Store {
     );
   }
 
+  /** Fixtures and real accounts have separate keys and separate daily limits. */
   private readonly scoped = (key: string) => `${this.fixture}:${key}`;
 
   // Daily limits
@@ -379,7 +381,7 @@ export class Store {
     await this.db.batch([
       {
         sql: "INSERT INTO counters (day, name) VALUES (?, ?) ON CONFLICT DO NOTHING",
-        params: [today, name],
+        params: [today, this.scoped(name)],
       },
     ]);
     // Numbers arrive as REAL, and this needs whole-number division.
@@ -388,7 +390,7 @@ export class Store {
     const rows = await this.db.all<{ granted: number }>(
       `UPDATE counters SET granted = ${grant}, used = used + CAST(?2 AS INTEGER) * ${grant}
        WHERE day = ?4 AND name = ?5 RETURNING granted`,
-      [wanted, size, Math.floor(limit), today, name],
+      [wanted, size, Math.floor(limit), today, this.scoped(name)],
     );
     return rows[0]?.granted ?? 0;
   }
@@ -399,7 +401,7 @@ export class Store {
     await this.db.batch([
       {
         sql: "UPDATE counters SET used = MAX(0, used - ?) WHERE day = ? AND name = ?",
-        params: [units * size, day(this.now()), name],
+        params: [units * size, day(this.now()), this.scoped(name)],
       },
     ]);
   }
@@ -437,6 +439,52 @@ export class Store {
     );
   }
 
+  // Test controls. Fixtures only: see dev.ts.
+
+  /** Stores accounts exactly as given, replacing any with the same id. */
+  async load(accounts: Pick<AccountHistory, "account" | "observations">[]): Promise<void> {
+    this.fixturesOnly();
+    for (const { account } of accounts) await this.remove(account.id, false);
+    await this.saveProfiles(
+      accounts.map(({ account }) => ({ ...account, observation: null })),
+      true,
+    );
+    for (const { account, observations } of accounts) {
+      await this.saveBackfill(account.id, observations);
+      await this.db.batch([
+        {
+          sql: `UPDATE accounts SET tracking_started_at = ?, last_observed_at = ?, followers = ?
+                WHERE id = ?`,
+          params: [
+            account.trackingStartedAt,
+            account.lastObservedAt,
+            observations.at(-1)?.followers ?? null,
+            account.id,
+          ],
+        },
+      ]);
+    }
+  }
+
+  /** Forgets every fixture. Real accounts and their limits are not touched. */
+  async clearFixtures(): Promise<void> {
+    this.fixturesOnly();
+    const mine = "IN (SELECT id FROM accounts WHERE fixture = 1)";
+    await this.db.batch(
+      [
+        `DELETE FROM observations WHERE account_id ${mine}`,
+        `DELETE FROM usernames WHERE account_id ${mine}`,
+        "DELETE FROM accounts WHERE fixture = 1",
+        "DELETE FROM live_reads WHERE key LIKE '1:%'",
+        "DELETE FROM counters WHERE name LIKE '1:%'",
+      ].map((sql) => ({ sql, params: [] })),
+    );
+  }
+
+  private fixturesOnly(): void {
+    if (!this.fixture) throw new Error("Only for fixtures");
+  }
+
   /** Clears expired bookkeeping. Client counters hold hashed addresses, so they go soon. */
   async prune(): Promise<void> {
     const now = this.now();
@@ -446,7 +494,7 @@ export class Store {
         params: [iso(now)],
       },
       {
-        sql: "DELETE FROM counters WHERE name LIKE 'client:%' AND day < ?",
+        sql: "DELETE FROM counters WHERE name LIKE '_:client:%' AND day < ?",
         params: [day(now - DAY)],
       },
       { sql: "DELETE FROM counters WHERE day < ?", params: [day(now - 90 * DAY)] },
