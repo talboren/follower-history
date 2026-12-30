@@ -4,15 +4,17 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "CI=true wrangler d1 migrations apply DB --local && wrangler dev",
     "build": "wrangler deploy --dry-run --outdir dist",
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@follower-history/core": "workspace:*"
+    "@follower-history/core": "workspace:*",
+    "@follower-history/providers": "workspace:*"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261225.1",
+    "@types/node": "^24.19.5",
     "wrangler": "^4.177.0"
   }
 }

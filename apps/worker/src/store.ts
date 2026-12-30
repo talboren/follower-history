@@ -1,0 +1,482 @@
+import type {
+  Account,
+  AccountError,
+  AccountStatus,
+  BackfillStatus,
+  Observation,
+  ProviderLookup,
+  SearchResponse,
+} from "@follower-history/core";
+import type { SqlDatabase, SqlParam, Statement } from "./database";
+import { nextPoll } from "./polling";
+
+const DAY = 86_400_000;
+
+export interface StoredAccount extends Account {
+  followers: number | null;
+  lastRequestedAt: string;
+  nextPollAt: string;
+  backfill: Exclude<BackfillStatus, "unsupported">;
+  /** False once someone else holds the username, until the next refresh finds the new one. */
+  usernameCurrent: boolean;
+}
+
+/** X data rules: an account in one of these states is hidden at once, then deleted. */
+export type WithdrawnStatus = Exclude<AccountStatus, "active">;
+
+export type CachedError = Pick<AccountError, "code" | "message">;
+
+/** `running`: another request is reading it now. */
+export type LiveRead = { key: string; running: boolean; error: CachedError | null };
+
+interface AccountRow {
+  id: string;
+  username: string;
+  username_key: string | null;
+  display_name: string;
+  avatar_url: string | null;
+  status: AccountStatus;
+  followers: number | null;
+  tracking_started_at: string;
+  last_observed_at: string | null;
+  last_requested_at: string;
+  next_poll_at: string;
+  backfill: StoredAccount["backfill"];
+}
+
+const iso = (ms: number) => new Date(ms).toISOString();
+const day = (ms: number) => iso(ms).slice(0, 10);
+const IN_LIST = "IN (SELECT value FROM json_each(?))";
+
+/** All SQL lives here. A store sees either real accounts or fixtures, never both. */
+export class Store {
+  private readonly fixture: 0 | 1;
+
+  constructor(
+    private readonly db: SqlDatabase,
+    fixture: boolean,
+    private readonly now: () => number = Date.now,
+  ) {
+    this.fixture = fixture ? 1 : 0;
+  }
+
+  // Accounts
+
+  async byUsername(names: string[]): Promise<Map<string, StoredAccount>> {
+    const rows = await this.db.all<AccountRow>(
+      `SELECT * FROM accounts WHERE fixture = ? AND username_key ${IN_LIST}`,
+      [this.fixture, json(names.map(lower))],
+    );
+    return new Map(rows.map((row) => [row.username_key as string, toAccount(row)]));
+  }
+
+  /** The account that used each name most recently, for links made before a rename. */
+  async byFormerUsername(names: string[]): Promise<Map<string, StoredAccount>> {
+    if (names.length === 0) return new Map();
+    const rows = await this.db.all<AccountRow & { former: string }>(
+      `SELECT a.*, u.username_key AS former
+       FROM usernames u JOIN accounts a ON a.id = u.account_id
+       WHERE u.username_key ${IN_LIST} AND a.fixture = ? AND a.status <> 'not_found'
+       ORDER BY u.last_seen_at`,
+      [json(names.map(lower)), this.fixture],
+    );
+    return new Map(rows.map((row) => [row.former, toAccount(row)]));
+  }
+
+  async byId(ids: string[]): Promise<Map<string, StoredAccount>> {
+    const rows = await this.db.all<AccountRow>(
+      `SELECT * FROM accounts WHERE fixture = ? AND id ${IN_LIST}`,
+      [this.fixture, json(ids)],
+    );
+    return new Map(rows.map((row) => [row.id, toAccount(row)]));
+  }
+
+  /** Which of these ids were removed on request. */
+  async removed(ids: string[]): Promise<Set<string>> {
+    const rows = await this.db.all<{ id: string }>(
+      `SELECT id FROM removed_accounts WHERE id ${IN_LIST}`,
+      [json(ids)],
+    );
+    return new Set(rows.map(({ id }) => id));
+  }
+
+  /**
+   * Stores live readings of active accounts: profile, username history and count, in
+   * one transaction. Accounts removed on request are skipped.
+   */
+  async saveProfiles(profiles: ProviderLookup["profiles"], requested: boolean): Promise<void> {
+    const now = this.now();
+    const ids = profiles.map(({ id }) => id);
+    const [known, removed] = await Promise.all([this.byId(ids), this.removed(ids)]);
+    const rows = profiles
+      .filter(({ id }) => !removed.has(id))
+      .map((profile) => {
+        const before = known.get(profile.id);
+        const followers = profile.observation?.followers ?? before?.followers ?? null;
+        const lastRequestedAt = requested || !before ? iso(now) : before.lastRequestedAt;
+        const next = nextPoll(
+          { ...profile, followers, lastRequestedAt: Date.parse(lastRequestedAt) },
+          now,
+        );
+        return {
+          id: profile.id,
+          username: profile.username,
+          key: lower(profile.username),
+          name: profile.displayName,
+          avatar: avatar(profile.avatarUrl),
+          status: profile.status,
+          followers,
+          observedAt: profile.observation?.at ?? null,
+          requestedAt: lastRequestedAt,
+          next: iso(next),
+        };
+      });
+    if (rows.length === 0) return;
+    const list = json(rows);
+    const at = iso(now);
+
+    await this.db.batch([
+      // Free every name involved first, so that a swap between two accounts is possible.
+      // Whoever loses a name is read again soon, to learn the new one.
+      {
+        sql: `UPDATE accounts SET username_key = NULL, next_poll_at = ?
+              WHERE fixture = ? AND username_key IN (SELECT value ->> 'key' FROM json_each(?))`,
+        params: [at, this.fixture, list],
+      },
+      {
+        sql: `INSERT INTO accounts (id, fixture, username, username_key, display_name, avatar_url,
+                status, followers, tracking_started_at, last_observed_at, last_requested_at, next_poll_at)
+              SELECT value ->> 'id', ?, value ->> 'username', value ->> 'key', value ->> 'name',
+                value ->> 'avatar', value ->> 'status', value ->> 'followers', ?,
+                value ->> 'observedAt', value ->> 'requestedAt', value ->> 'next'
+              FROM json_each(?) WHERE true
+              ON CONFLICT (id) DO UPDATE SET
+                username = excluded.username, username_key = excluded.username_key,
+                display_name = excluded.display_name, avatar_url = excluded.avatar_url,
+                status = excluded.status, followers = excluded.followers,
+                last_observed_at = COALESCE(excluded.last_observed_at, last_observed_at),
+                last_requested_at = excluded.last_requested_at,
+                next_poll_at = excluded.next_poll_at, withdrawn_since = NULL`,
+        params: [this.fixture, at, list],
+      },
+      {
+        sql: `INSERT INTO usernames
+              SELECT value ->> 'id', value ->> 'key', value ->> 'username', ?, ?
+              FROM json_each(?) WHERE true
+              ON CONFLICT (account_id, username_key) DO UPDATE SET
+                username = excluded.username, last_seen_at = excluded.last_seen_at`,
+        params: [at, at, list],
+      },
+      ...rows.flatMap(({ id }) => {
+        const observation = profiles.find((profile) => profile.id === id)?.observation;
+        return observation ? [this.insertObservations(id, [observation])] : [];
+      }),
+    ]);
+  }
+
+  /**
+   * X says the account is suspended, protected or gone. Its data is hidden from now on,
+   * and deleted if X still says so at least 24 hours after it first did.
+   */
+  async withdraw(id: string, status: WithdrawnStatus): Promise<void> {
+    const now = this.now();
+    const confirmed = await this.db.all(
+      "SELECT 1 FROM accounts WHERE id = ? AND withdrawn_since <= ?",
+      [id, iso(now - DAY)],
+    );
+    if (confirmed.length > 0) return this.remove(id, false);
+    await this.db.batch([
+      {
+        // The name of an account that is gone is free for someone else to take.
+        sql: `UPDATE accounts SET status = ?1, next_poll_at = ?2,
+                username_key = CASE WHEN ?1 = 'not_found' THEN NULL ELSE username_key END,
+                withdrawn_since = COALESCE(withdrawn_since, ?3)
+              WHERE id = ?4`,
+        params: [status, iso(now + DAY), iso(now), id],
+      },
+    ]);
+  }
+
+  /** Deletes everything held about an account. `block` keeps it from being tracked again. */
+  async remove(id: string, block: boolean): Promise<void> {
+    await this.db.batch([
+      { sql: "DELETE FROM observations WHERE account_id = ?", params: [id] },
+      { sql: "DELETE FROM usernames WHERE account_id = ?", params: [id] },
+      { sql: "DELETE FROM accounts WHERE id = ?", params: [id] },
+      ...(block
+        ? [
+            {
+              sql: "INSERT INTO removed_accounts VALUES (?, ?) ON CONFLICT DO NOTHING",
+              params: [id, iso(this.now())],
+            },
+          ]
+        : []),
+    ]);
+  }
+
+  /** Records interest, at most hourly per account to keep writes low. */
+  async touch(accounts: StoredAccount[]): Promise<void> {
+    const now = this.now();
+    const rows = accounts
+      .filter(({ lastRequestedAt }) => Date.parse(lastRequestedAt) < now - 3_600_000)
+      .map((account) => ({
+        id: account.id,
+        next: iso(nextPoll({ ...account, lastRequestedAt: now }, now)),
+      }));
+    if (rows.length === 0) return;
+    await this.db.batch([
+      {
+        sql: `UPDATE accounts SET last_requested_at = ?, next_poll_at = MIN(next_poll_at, j.next)
+              FROM (SELECT value ->> 'id' AS id, value ->> 'next' AS next FROM json_each(?)) AS j
+              WHERE accounts.id = j.id`,
+        params: [iso(now), json(rows)],
+      },
+    ]);
+  }
+
+  async search(query: string, limit: number): Promise<SearchResponse["results"]> {
+    const prefix = `${lower(query).replace(/[\\%_]/g, "\\$&")}%`;
+    const rows = await this.db.all<AccountRow>(
+      `SELECT * FROM accounts
+       WHERE fixture = ?1 AND status = 'active'
+         AND (username_key LIKE ?2 ESCAPE '\\' OR display_name LIKE ?2 ESCAPE '\\')
+       ORDER BY username_key = ?3 DESC, followers DESC LIMIT ?4`,
+      [this.fixture, prefix, lower(query), limit],
+    );
+    return rows.map((row) => ({
+      id: row.id,
+      username: row.username,
+      displayName: row.display_name,
+      avatarUrl: row.avatar_url,
+    }));
+  }
+
+  // Observations
+
+  async observations(ids: string[]): Promise<Map<string, Observation[]>> {
+    const rows = await this.db.all<Observation & { id: string; sourceUrl: string | null }>(
+      `SELECT account_id AS id, at, followers, kind, source, source_url AS sourceUrl
+       FROM observations WHERE account_id ${IN_LIST} ORDER BY account_id, at`,
+      [json(ids)],
+    );
+    const result = new Map<string, Observation[]>(ids.map((id) => [id, []]));
+    for (const { id, sourceUrl, ...observation } of rows) {
+      result.get(id)?.push(sourceUrl ? { ...observation, sourceUrl } : observation);
+    }
+    return result;
+  }
+
+  async saveBackfill(id: string, observations: Observation[]): Promise<void> {
+    await this.db.batch([
+      this.insertObservations(id, observations),
+      {
+        sql: "UPDATE accounts SET backfill = 'done' WHERE id = ?",
+        params: [id],
+      },
+    ]);
+  }
+
+  async backfillUnavailable(id: string): Promise<void> {
+    await this.db.batch([
+      { sql: "UPDATE accounts SET backfill = 'unavailable' WHERE id = ?", params: [id] },
+    ]);
+  }
+
+  /** Drops anything that cannot be a reading: a bad count, or a time in the future. */
+  private insertObservations(id: string, observations: Observation[]): Statement {
+    const now = this.now();
+    const rows = observations.flatMap(({ at, followers, kind, source, sourceUrl }) => {
+      const time = Date.parse(at);
+      if (!(time <= now + 60_000) || !Number.isSafeInteger(followers) || followers < 0) return [];
+      const url = sourceUrl?.startsWith("https://") ? sourceUrl : null;
+      return [{ at: iso(time), followers, kind, source, url }];
+    });
+    return {
+      // The account may have been removed while its data was being read.
+      sql: `INSERT INTO observations
+            SELECT ?1, value ->> 'at', value ->> 'source', value ->> 'followers',
+              value ->> 'kind', value ->> 'url', ?2
+            FROM json_each(?3) WHERE EXISTS (SELECT 1 FROM accounts WHERE id = ?1)
+            ON CONFLICT DO NOTHING`,
+      params: [id, iso(now), json(rows)],
+    };
+  }
+
+  // One live read at a time
+
+  /**
+   * Takes the keys nobody else is reading and that have not just failed. The caller
+   * must release each with `finishReads`; a crashed caller's lease runs out.
+   */
+  async claimReads(keys: string[], leaseMs: number): Promise<Set<string>> {
+    if (keys.length === 0) return new Set();
+    const now = this.now();
+    const rows = await this.db.all<{ key: string }>(
+      `INSERT INTO live_reads (key, lease_until)
+       SELECT value, ?1 FROM json_each(?2) WHERE true
+       ON CONFLICT (key) DO UPDATE SET lease_until = excluded.lease_until, error = NULL, error_until = NULL
+         WHERE live_reads.lease_until <= ?3 AND COALESCE(live_reads.error_until, '') <= ?3
+       RETURNING key`,
+      [iso(now + leaseMs), json(keys.map(this.scoped)), iso(now)],
+    );
+    return new Set(rows.map(({ key }) => key.slice(2)));
+  }
+
+  /** Keys absent from the result are neither being read nor remembered as failed. */
+  async liveReads(keys: string[]): Promise<Map<string, LiveRead>> {
+    const now = iso(this.now());
+    const rows = await this.db.all<{ key: string; lease_until: string; error: string | null }>(
+      `SELECT key, lease_until, CASE WHEN error_until > ?1 THEN error END AS error
+       FROM live_reads
+       WHERE key IN (SELECT value FROM json_each(?2)) AND (lease_until > ?1 OR error_until > ?1)`,
+      [now, json(keys.map(this.scoped))],
+    );
+    return new Map(
+      rows.map((row) => {
+        const key = row.key.slice(2);
+        return [
+          key,
+          {
+            key,
+            running: row.lease_until > now,
+            error: row.error ? (JSON.parse(row.error) as CachedError) : null,
+          },
+        ];
+      }),
+    );
+  }
+
+  /** Releases leases. An error with a lifetime is remembered, so it is not asked again soon. */
+  async finishReads(
+    outcomes: { key: string; error?: CachedError; rememberMs?: number }[],
+  ): Promise<void> {
+    if (outcomes.length === 0) return;
+    const now = this.now();
+    await this.db.batch(
+      outcomes.map(({ key, error, rememberMs }) =>
+        error && rememberMs
+          ? {
+              sql: "UPDATE live_reads SET lease_until = '', error = ?, error_until = ? WHERE key = ?",
+              params: [json(error), iso(now + rememberMs), this.scoped(key)],
+            }
+          : { sql: "DELETE FROM live_reads WHERE key = ?", params: [this.scoped(key)] },
+      ),
+    );
+  }
+
+  private readonly scoped = (key: string) => `${this.fixture}:${key}`;
+
+  // Daily limits
+
+  /**
+   * Takes up to `wanted` units of `size` from today's limit and returns how many were
+   * granted. One statement does the check and the write, so parallel callers cannot
+   * overshoot.
+   */
+  async take(name: string, wanted: number, size: number, limit: number): Promise<number> {
+    if (wanted <= 0) return 0;
+    const today = day(this.now());
+    await this.db.batch([
+      {
+        sql: "INSERT INTO counters (day, name) VALUES (?, ?) ON CONFLICT DO NOTHING",
+        params: [today, name],
+      },
+    ]);
+    // Numbers arrive as REAL, and this needs whole-number division.
+    const grant =
+      "MAX(0, MIN(CAST(?1 AS INTEGER), (CAST(?3 AS INTEGER) - used) / CAST(?2 AS INTEGER)))";
+    const rows = await this.db.all<{ granted: number }>(
+      `UPDATE counters SET granted = ${grant}, used = used + CAST(?2 AS INTEGER) * ${grant}
+       WHERE day = ?4 AND name = ?5 RETURNING granted`,
+      [wanted, size, Math.floor(limit), today, name],
+    );
+    return rows[0]?.granted ?? 0;
+  }
+
+  /** Returns units that were certainly not used. */
+  async giveBack(name: string, units: number, size: number): Promise<void> {
+    if (units <= 0) return;
+    await this.db.batch([
+      {
+        sql: "UPDATE counters SET used = MAX(0, used - ?) WHERE day = ? AND name = ?",
+        params: [units * size, day(this.now()), name],
+      },
+    ]);
+  }
+
+  // Scheduled work
+
+  /**
+   * Takes accounts that are due and hides them from other runs for `leaseMs`. Only the
+   * `capacity` most recently viewed accounts qualify, so a budget that cannot cover
+   * everyone goes to the charts people look at.
+   */
+  async claimDue(limit: number, capacity: number, leaseMs: number): Promise<string[]> {
+    const now = this.now();
+    const params: SqlParam[] = [iso(now + leaseMs), this.fixture, iso(now), capacity, limit];
+    const rows = await this.db.all<{ id: string }>(
+      `UPDATE accounts SET next_poll_at = ?1 WHERE id IN (
+         SELECT id FROM (
+           SELECT id, next_poll_at, last_requested_at FROM accounts WHERE fixture = ?2
+           ORDER BY last_requested_at DESC, id LIMIT ?4
+         ) WHERE next_poll_at <= ?3 ORDER BY last_requested_at DESC, id LIMIT ?5
+       ) RETURNING id`,
+      params,
+    );
+    return rows.map(({ id }) => id);
+  }
+
+  async postpone(accounts: StoredAccount[]): Promise<void> {
+    const now = this.now();
+    await this.db.batch(
+      accounts.map((account) => ({
+        sql: "UPDATE accounts SET next_poll_at = ? WHERE id = ?",
+        // `lastRequestedAt: 0` asks for the plain daily slot, which is tomorrow.
+        params: [iso(nextPoll({ ...account, lastRequestedAt: 0 }, now)), account.id],
+      })),
+    );
+  }
+
+  /** Clears expired bookkeeping. Client counters hold hashed addresses, so they go soon. */
+  async prune(): Promise<void> {
+    const now = this.now();
+    await this.db.batch([
+      {
+        sql: "DELETE FROM live_reads WHERE lease_until <= ?1 AND COALESCE(error_until, '') <= ?1",
+        params: [iso(now)],
+      },
+      {
+        sql: "DELETE FROM counters WHERE name LIKE 'client:%' AND day < ?",
+        params: [day(now - DAY)],
+      },
+      { sql: "DELETE FROM counters WHERE day < ?", params: [day(now - 90 * DAY)] },
+    ]);
+  }
+}
+
+const lower = (text: string) => text.toLowerCase();
+const json = (value: unknown) => JSON.stringify(value);
+
+/** Avatars are loaded by browsers and by our image renderer: only from X's own hosts. */
+function avatar(url: string | null): string | null {
+  if (!url || !URL.canParse(url)) return null;
+  const { protocol, hostname } = new URL(url);
+  return protocol === "https:" && hostname.endsWith(".twimg.com") ? url : null;
+}
+
+function toAccount(row: AccountRow): StoredAccount {
+  return {
+    id: row.id,
+    username: row.username,
+    displayName: row.display_name,
+    avatarUrl: row.avatar_url,
+    status: row.status,
+    trackingStartedAt: row.tracking_started_at,
+    lastObservedAt: row.last_observed_at,
+    followers: row.followers,
+    lastRequestedAt: row.last_requested_at,
+    nextPollAt: row.next_poll_at,
+    backfill: row.backfill,
+    usernameCurrent: row.username_key !== null,
+  };
+}

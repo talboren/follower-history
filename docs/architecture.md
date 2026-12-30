@@ -22,8 +22,8 @@ pnpm workspaces, Node 24, strict TypeScript, Vitest, Playwright.
 | `/api/history?accounts=a,b` | `HistoryResponse` |
 | `/api/search?q=` | `SearchResponse` |
 | `/og/:accounts.png` | 1200x630 social image; accepts `range`, `from`, `to`, `mode`, `hide` |
-| `/embed/:accounts.svg` | Chart for READMEs; accepts the same, plus `theme` |
-| `/embed/:accounts` | Chart for an iframe; accepts the same, plus `theme` |
+| `/embed/:accounts.svg` | Chart for READMEs; accepts the same, plus `theme`. Off by default: X data rules, 8 |
+| `/embed/:accounts` | Chart for an iframe; accepts the same, plus `theme`. Off by default, sample data only: X data rules, 8 |
 
 `api`, `og`, `embed` and `assets` are lower-case first segments with something
 after them; a bare `/api` is still a username.
@@ -40,6 +40,19 @@ after them; a bare `/api` is still a username.
    a SQLite-backed Durable Object is the fallback where D1 is not available.
 7. It must run locally and self-hosted with no paid credentials, using fixtures.
 8. No secrets in the repository, logs or client bundle.
+
+## Tracking
+
+- **Lookups.** An account we do not know is read once, stored, and tracked from
+  then on. A name that X does not know is remembered for 6 hours.
+- **Schedule.** Cron runs every 10 minutes and queues the accounts that are due:
+  each one once per UTC day, and every 2 to 12 hours for accounts above 10,000
+  followers viewed in the last week. X charges once per account per UTC day, so the
+  extra reads are free (X calls this a soft guarantee).
+- **Budget.** `DAILY_BUDGET_USD` is split in half between visitors and scheduled
+  reads. If it cannot cover every account, the most recently viewed are read.
+- **Locks and limits** are single SQL statements, so they hold across Workers on
+  either storage option.
 
 ## Chart and URL rules
 
@@ -102,6 +115,17 @@ cautious reading. This is not legal advice.
    documentation as a public API, and rate limited. CSV is made in the browser from
    the chart on screen. There is no bulk export.
 7. **No real account data in the repository.** Fixtures are invented.
+8. **No iframes.** The agreement (III.K) bans showing X Content in an iframe or "any
+   similar embedding mechanism", on any site. The iframe route may only ever serve
+   sample data, and other sites may not frame the rest of the app. The SVG embed may
+   count as similar, so it stays off until X agrees or the founder accepts the risk.
+   Both are off by default, and neither is offered on the public site or in the README.
+9. **If X ends our access, everything from its API is deleted**, copies included
+   (agreement, VII.I): profiles, every polled count, and every estimate worked out
+   from one, in storage, caches, images and backups. X can ask for proof, due within
+   10 business days. So every reading keeps its source, and every estimate also keeps
+   the source of the count it was worked out from. Never promise that a history is
+   permanent.
 
 ## Local test controls
 
