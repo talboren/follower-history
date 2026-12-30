@@ -1,15 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  type AccountError,
   buildChart,
   type ChartState,
   DARK_THEME,
-  errorText,
   type HistoryResponse,
   LIGHT_THEME,
   renderReadmeImage,
-  renderReadmeMessage,
   renderSocialImage,
-  renderSocialMessage,
 } from "../src";
 import { history, NOW, obs } from "./helpers";
 
@@ -198,23 +196,45 @@ describe("README image", () => {
 });
 
 describe.each([
-  ["social", renderSocialMessage],
-  ["README", renderReadmeMessage],
-])("%s message", (_, render) => {
+  ["social image", renderSocialImage],
+  ["README image", renderReadmeImage],
+])("%s with nothing to draw", (_, render) => {
+  const error = (username: string, code: AccountError["code"]) => ({ username, code, message: "" });
+  const texts = (svg: string) =>
+    [...svg.matchAll(/<text [^>]*>([^<]*)</g)].map((match) => match[1]).sort();
+
   it("names an account removed on request and nothing else", () => {
-    const svg = render(errorText("unavailable", "Ada"));
-    const texts = [...svg.matchAll(/<text [^>]*>([^<]*)</g)].map((match) => match[1]);
-    expect(texts.sort()).toEqual(["@Ada isn’t available here", "Follower History"]);
+    const svg = render(chart([]), { errors: [error("Ada", "unavailable")] });
+    expect(texts(svg)).toEqual(["@Ada isn’t available here", "Follower History"]);
   });
 
-  it("says why other accounts cannot be drawn", () => {
-    const svg = render({ ...errorText("not_found", "nobody"), fixture: true });
+  it("says why any other account cannot be drawn", () => {
+    const svg = render(chart([], {}, true), { errors: [error("nobody", "not_found")] });
     expect(svg).toContain(">No X account called @nobody<");
     expect(svg).toContain(">Check the spelling. It may also have been renamed or deleted.<");
     expect(svg).toContain("Sample data");
   });
 
+  it("does not tell the reader about somebody else's allowance", () => {
+    const svg = render(chart([]), { errors: [error("Ada", "rate_limited")] });
+    expect(texts(svg)).toEqual(["Follower History", "No counts for @Ada yet"]);
+  });
+
+  it("names several failed accounts without mixing up their reasons", () => {
+    const errors = ["a", "b", "c", "d", "e"].map((name) => error(name, "suspended"));
+    const svg = render(chart([]), { errors });
+    expect(svg).toContain(">None of these accounts can be shown<");
+    expect(svg).toContain(">@a, @b, @c and 2 more<");
+  });
+
+  it("draws the accounts it can when others fail", () => {
+    const svg = render(chart([mixed]), { errors: [error("Ada", "unavailable")] });
+    expect(svg).toContain(">@a<");
+    expect(svg).not.toContain("Ada");
+  });
+
   it("escapes what was asked for", () => {
-    expect(render(errorText("invalid_username", "<b>"))).not.toContain("<b>");
+    const svg = render(chart([]), { errors: [error("<b>", "invalid_username")] });
+    expect(svg).not.toContain("<b>");
   });
 });

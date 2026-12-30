@@ -1,5 +1,6 @@
+import type { AccountError } from "./contract";
 import { formatCount, formatDate } from "./format";
-import type { Message } from "./messages";
+import { errorText, type Message } from "./messages";
 import {
   axisNote,
   chartKey,
@@ -35,6 +36,8 @@ export const README_HEIGHT = 420;
 
 export interface ImageOptions {
   theme?: ChartTheme;
+  /** `errors` of the response. They are the answer when no account can be drawn. */
+  errors?: readonly AccountError[];
 }
 
 export interface SocialImageOptions extends ImageOptions {
@@ -45,7 +48,7 @@ export interface SocialImageOptions extends ImageOptions {
 }
 
 /** What takes the chart's place in an image. */
-export interface ImageMessage extends Message {
+interface ImageMessage extends Message {
   /** The answer came from sample data. */
   fixture?: boolean;
 }
@@ -77,11 +80,30 @@ function fitted(
 }
 
 /** What an image says instead of a chart, or null when there are accounts to name. */
-function emptyMessage(model: ChartModel): ImageMessage | null {
+function emptyMessage(
+  model: ChartModel,
+  errors: readonly AccountError[] = [],
+): ImageMessage | null {
   if (model.series.some((series) => !series.hidden)) return null;
-  const title = model.series.length > 0 ? "All accounts are hidden" : "No accounts to show";
-  return { title, fixture: model.fixture };
+  const { fixture } = model;
+  if (model.series.length > 0) return { title: "All accounts are hidden", fixture };
+  const [error] = errors;
+  if (!error) return { title: "No accounts to show", fixture };
+  if (errors.length > 1) {
+    const names = errors.slice(0, MAX_NAMED).map(({ username }) => `@${username}`);
+    const rest = errors.length - names.length;
+    const detail = names.join(", ") + (rest > 0 ? ` and ${rest} more` : "");
+    return { title: "None of these accounts can be shown", detail, fixture };
+  }
+  // The usual words are for the visitor who used up an allowance, not for whoever sees the image.
+  if (error.code === "rate_limited") {
+    return { title: `No counts for @${error.username} yet`, fixture };
+  }
+  return { ...errorText(error.code, error.username), fixture };
 }
+
+/** How many failed accounts an image names. */
+const MAX_NAMED = 3;
 
 /** The latest count of the only account, when it is the only count on record. */
 function loneReading(visible: Series[]): { series: Series; reading: SeriesPoint } | null {
@@ -261,9 +283,9 @@ function socialFrame(
   );
 }
 
-/** 1200x630: link previews, and what "Download" saves. Always returns an image. */
+/** 1200x630: link previews, and what "Download" saves. Draws every case. */
 export function renderSocialImage(model: ChartModel, options: SocialImageOptions = {}): string {
-  const empty = emptyMessage(model);
+  const empty = emptyMessage(model, options.errors);
   if (empty) return renderSocialMessage(empty, options);
   const theme = options.theme ?? LIGHT_THEME;
   const visible = model.series.filter((series) => !series.hidden);
@@ -353,11 +375,8 @@ function renderFirstObservation(
   return socialFrame(label, notes, options, content.join(""));
 }
 
-/** The social image when there is nothing to draw, for example with `errorText`. */
-export function renderSocialMessage(
-  message: ImageMessage,
-  options: SocialImageOptions = {},
-): string {
+/** The social image when there is nothing to draw. */
+function renderSocialMessage(message: ImageMessage, options: SocialImageOptions = {}): string {
   const theme = options.theme ?? LIGHT_THEME;
   const title = { size: 56, fill: theme.text, font: theme.fontSans, weight: 500 };
   const detail = { size: 28, fill: theme.label, font: theme.fontSans };
@@ -389,9 +408,9 @@ function readmeFrame(label: string, notes: string[], theme: ChartTheme, content:
   );
 }
 
-/** 800x420 for a README, with a solid background and literal colours. Always returns an image. */
+/** 800x420 for a README, with a solid background and literal colours. Draws every case. */
 export function renderReadmeImage(model: ChartModel, options: ImageOptions = {}): string {
-  const empty = emptyMessage(model);
+  const empty = emptyMessage(model, options.errors);
   if (empty) return renderReadmeMessage(empty, options);
   const theme = readmeTheme(options);
   const visible = model.series.filter((series) => !series.hidden);
@@ -463,8 +482,8 @@ export function renderReadmeImage(model: ChartModel, options: ImageOptions = {})
   );
 }
 
-/** The README image when there is nothing to draw, for example with `errorText`. */
-export function renderReadmeMessage(message: ImageMessage, options: ImageOptions = {}): string {
+/** The README image when there is nothing to draw. */
+function renderReadmeMessage(message: ImageMessage, options: ImageOptions = {}): string {
   const theme = readmeTheme(options);
   const title = { size: 28, fill: theme.text, font: theme.fontSans, weight: 500 };
   const detail = { size: 14, fill: theme.label, font: theme.fontSans };
