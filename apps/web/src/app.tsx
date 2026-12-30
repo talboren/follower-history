@@ -26,10 +26,10 @@ import { useView } from "./use-view";
 
 const REPOSITORY = "https://github.com/talboren/follower-history";
 /**
- * X data rules, 3: the site has to show how to ask for an account to be removed. Where
- * this goes is still to be decided (docs/design/design.md, "Footer"): change it here.
+ * X data rules, 3: the site has to show how to ask for an account to be removed. An email
+ * keeps the request private. Running your own copy? Use your own address here.
  */
-const REMOVAL = `${REPOSITORY}/issues/new?title=${encodeURIComponent("Remove an account: @")}`;
+const REMOVAL = `mailto:me@tal.bo?subject=${encodeURIComponent("Remove an account: @")}`;
 
 export function App() {
   const { theme, toggle } = useTheme();

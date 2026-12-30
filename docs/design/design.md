@@ -132,8 +132,8 @@ labelled "Switch theme".
 
 12px muted text above a hairline. Left: "Open source under the MIT license. Not
 affiliated with X Corp." Right: "Remove an account", then "Source on GitHub".
-"Remove an account" goes to the removal request route required before launch; its
-destination is still to be decided.
+"Remove an account" opens an email to me@tal.bo with the subject "Remove an account: @",
+so that requests stay private.
 
 ### Homepage: [`home.html`](./mockups/home.html)
 

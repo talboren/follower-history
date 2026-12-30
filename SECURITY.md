@@ -17,4 +17,5 @@ Of particular interest:
 
 Please test on your own copy. `pnpm dev` runs everything locally with sample data.
 
-To have an X account removed from the site, use "Remove an account" in its footer.
+To have an X account removed from the site, use "Remove an account" in its footer
+or email me@tal.bo.
