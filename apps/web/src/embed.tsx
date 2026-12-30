@@ -30,6 +30,7 @@ export function Embed() {
     () => buildChart(isAllowed ? data.response : { accounts: [], fixture: false }, view, data.now),
     [data.response, data.now, view, isAllowed],
   );
+  const [axisNote, setAxisNote] = useState<string | null>(null);
   const visible = model.series.filter((series) => !series.hidden);
   const [problem] = data.errors;
 
@@ -44,7 +45,7 @@ export function Embed() {
           ))}
         </div>
         {visible.length > 0 ? (
-          <Plot model={model} now={data.now} />
+          <Plot model={model} now={data.now} onAxisNote={setAxisNote} />
         ) : (
           <div className="plot">
             <p className="plot-message">
@@ -56,7 +57,7 @@ export function Embed() {
             </p>
           </div>
         )}
-        <Key model={model} lastReading={lastReadings(model, data.now).key} />
+        <Key model={model} axisNote={axisNote} lastReading={lastReadings(model, data.now).key} />
         <div className="embed-foot">
           {model.fixture && <SampleBadge />}
           <a href={chartPath(view)} target="_blank" rel="noopener">

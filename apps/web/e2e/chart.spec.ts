@@ -139,6 +139,39 @@ test("estimates and gaps look different and the key says which is which", async 
   await expect(page.locator(".key")).toContainText(["Axis starts at"]);
 });
 
+test("the key gives the start of the axis as drawn, at any size", async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  await mockHistory(page, {
+    accounts: [
+      { account: account("smaller"), observations: [reading(5, 949), reading(6, 949)] },
+      { account: account("larger"), observations: [reading(5, 1361), reading(6, 1361)] },
+    ],
+  });
+  // The labels of the axis are drawn from the lowest up.
+  const lowest = plot(page).locator(".drawing-area text").first();
+  const note = page.locator(".key").getByText("Axis starts at");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "/smaller,larger");
+  await expect(lowest).toHaveText("800");
+  await expect(note).toHaveText("Axis starts at 800");
+  // Without a reload: wider, turned, and back.
+  for (const [width, height, start] of [
+    [1440, 900, "900"],
+    [320, 700, "800"],
+    [768, 1024, "900"],
+    [600, 844, "800"],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expect(lowest).toHaveText(start);
+    await expect(note).toHaveText(`Axis starts at ${start}`);
+  }
+
+  // A chart that starts at zero has nothing to add.
+  await page.getByRole("combobox", { name: "Show", exact: true }).selectOption("growth");
+  await expect(note).toHaveCount(0);
+});
+
 test("switching a line off is in the address and rescales the axis", async ({ page }) => {
   await open(page, "/talboren,estimate_demo");
   const estimates = toggle(page, "estimate_demo");

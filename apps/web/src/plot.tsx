@@ -1,4 +1,5 @@
 import {
+  axisNote,
   type ChartModel,
   dayIndex,
   drawnSeries,
@@ -43,12 +44,18 @@ export function Plot({
   now,
   emphasis = null,
   onZoom,
+  onAxisNote,
 }: {
   model: ChartModel;
   now: number;
   emphasis?: string | null;
   /** Without it, the chart can only be read. */
   onZoom?: (range: { from: string; to: string }) => void;
+  /**
+   * Told what the key has to say about the axis as drawn. The size of the chart decides
+   * its ticks, and so where the axis starts. Must keep its identity between renders.
+   */
+  onAxisNote?: (note: string | null) => void;
 }) {
   const theme = useChartTheme();
   const helpId = useId();
@@ -72,6 +79,10 @@ export function Plot({
     () => (size.width > 0 ? renderChart(model, { ...size, theme }) : null),
     [model, size, theme],
   );
+  // Before the browser paints, so the key never disagrees with the chart.
+  useLayoutEffect(() => {
+    onAxisNote?.(chart && axisNote(model, chart.layout));
+  }, [chart, model, onAxisNote]);
   const { stops, tracks } = useMemo(() => readingStops(drawnSeries(model)), [model]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new chart has different stops

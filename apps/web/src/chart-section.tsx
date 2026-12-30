@@ -1,16 +1,13 @@
 import {
-  axisNote,
   type ChartModel,
   type ChartState,
   chartKey,
   DAY_MS,
   drawnSeries,
   formatDate,
-  renderChart,
   toDateString,
 } from "@follower-history/core";
-import { type ReactNode, useMemo } from "react";
-import { useChartTheme } from "./chart-theme";
+import { type ReactNode, useMemo, useState } from "react";
 import { Controls } from "./controls";
 import type { LastReadings } from "./last-reading";
 import { Plot } from "./plot";
@@ -57,6 +54,7 @@ export function ChartSection({
   readings: LastReadings;
   onChange: (view: ChartState) => void;
 }) {
+  const [axisNote, setAxisNote] = useState<string | null>(null);
   const [from, to] = model.mode === "aligned" ? [now - 30 * DAY_MS, now] : chartSpan(model, now);
   return (
     <section aria-label="Follower chart">
@@ -77,8 +75,9 @@ export function ChartSection({
         now={now}
         emphasis={emphasis}
         onZoom={(range) => onChange({ ...view, range })}
+        onAxisNote={setAxisNote}
       />
-      <Key model={model} lastReading={readings.key} />
+      <Key model={model} axisNote={axisNote} lastReading={readings.key} />
     </section>
   );
 }
@@ -86,15 +85,18 @@ export function ChartSection({
 const KEY_LINE = "M1 4H21";
 
 /** Only the treatments in view, then how fresh the numbers are. */
-export function Key({ model, lastReading }: { model: ChartModel; lastReading: string | null }) {
-  const theme = useChartTheme();
+export function Key({
+  model,
+  axisNote,
+  lastReading,
+}: {
+  model: ChartModel;
+  /** From the chart above, which knows where its axis starts. */
+  axisNote: string | null;
+  lastReading: string | null;
+}) {
   const drawn = drawnSeries(model);
   const key = useMemo(() => chartKey(model), [model]);
-  // The axis is the same at any size, so any size will do.
-  const note = useMemo(
-    () => axisNote(model, renderChart(model, { width: 800, height: 420, theme }).layout),
-    [model, theme],
-  );
   if (drawn.length === 0) return null;
   const [start, end] = model.domain;
   const hasTriangles =
@@ -156,7 +158,7 @@ export function Key({ model, lastReading }: { model: ChartModel; lastReading: st
           Tracking started
         </span>
       )}
-      {note && <span>{note}</span>}
+      {axisNote && <span className="numbers">{axisNote}</span>}
       {lastReading && <span>{lastReading}</span>}
     </div>
   );
