@@ -50,7 +50,9 @@ after them; a bare `/api` is still a username.
   followers viewed in the last week. X charges once per account per UTC day, so the
   extra reads are free (X calls this a soft guarantee).
 - **Budget.** `DAILY_BUDGET_USD` is split in half between visitors and scheduled
-  reads. If it cannot cover every account, the most recently viewed are read.
+  reads. Withdrawn accounts (X data rules, 2) are read first, and other reads leave
+  room for them. If the rest cannot cover every account, the most recently viewed are
+  read. One not read for a week leaves autocomplete; opening its chart reads it again.
 - **Locks and limits** are single SQL statements, so they hold across Workers on
   either storage option.
 
@@ -149,6 +151,20 @@ limits with `pnpm dev:test --var DAILY_BUDGET_USD:0.05 --var CLIENT_DAILY_READS:
 | `GET /api/dev/stats` | Provider calls and accounts read since the last reset |
 | `POST /api/dev/reset` | Forgets all fixtures, limits, statistics and the frozen clock |
 
-Any username works as a fixture. Names that act out a state, such as
-`suspended_demo` and `hostile1_demo`, are listed in
-[`fixture.ts`](../packages/providers/src/fixture.ts).
+Any username works as a fixture: an active account with 800 days of history. These
+act out a state:
+
+| Username | State |
+| --- | --- |
+| `oldname_demo`, `newname_demo` | One account, renamed on 15 January 2027. Freeze the clock before and after |
+| `suspended_demo`, `protected_demo`, `missing_demo` | As named |
+| `limited_demo` | X is rate limiting us |
+| `slow_demo` | No answer; fails after 6 seconds |
+| `outage_demo` | X is down |
+| `hostile1_demo` to `hostile7_demo` | The hostile texts from the QA test plan, in names and links |
+| `new_demo`, `gap_demo`, `estimate_demo` | One reading; a two-month gap; older counts estimated |
+| `zero_demo`, `huge_demo`, `falling_demo` | Starts at zero; over 100 million; falls sharply |
+
+A failing name fails the whole request to the provider, as a real outage would.
+Failures are remembered for 30 seconds, and `limited_demo` for 10 minutes.
+`POST /api/dev/reset` clears that.
