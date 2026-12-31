@@ -528,6 +528,9 @@ switched on.
 1200x630, 56px margins, no border. Add `?case=one`, `ten`, `two-dates`,
 `ten-dates`, `missing` or `removed`, and `&theme=dark`.
 
+- **Homepage:** it has no chart, so its image is only the mark and the name, centred on
+  white: `apps/web/public/social.png`, drawn from [`social-home.svg`](./social-home.svg)
+  in Geist. The rest of this section is about charts.
 - **Order:** accounts, chart, key, then mark and name on the left with the last
   reading on the right. There is no headline; the chart is the statement.
 - **Type:** Geist, embedded in the renderer. Account names 32px for up to three

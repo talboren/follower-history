@@ -212,11 +212,18 @@ describe("pages", () => {
     expect(page).not.toMatch(/alert|onerror|<b>/);
   });
 
-  test("open for usernames that look like routes, and share an image from home", async () => {
+  test("open for usernames that look like routes, and share the name from home", async () => {
     for (const name of ["api", "og", "embed", "assets"]) {
       expect(await html(`/${name}`)).toContain(`<title>@${name} \u00b7`);
     }
-    expect(tag(await html("/"), "og:image")).toMatch(/\/og\/talboren,shaharglazner\.png$/);
+    const home = await html("/");
+    expect(tag(home, "og:image")).toMatch(/^http[^?]*[^/]\/social\.png$/);
+    expect(tag(home, "twitter:image")).toBe(tag(home, "og:image"));
+    expect(tag(home, "og:image:alt")).toBe("Follower History");
+    const picture = await site.fetch("/social.png");
+    expect(picture.headers.get("content-type")).toBe("image/png");
+    const { width, height } = PNG.sync.read(Buffer.from(await picture.arrayBuffer()));
+    expect([width, height]).toEqual([1200, 630]);
   });
 
   test("serve the app's own files", async () => {

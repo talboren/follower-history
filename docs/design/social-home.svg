@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <title>Follower History</title>
+  <rect width="1200" height="630" fill="#ffffff"/>
+  <g fill="#171717">
+    <g transform="translate(121.8 242) scale(9.5)"><circle cx="2.4" cy="13" r="1.4"/><circle cx="6.6" cy="9.6" r="2"/><circle cx="12" cy="4" r="3"/></g>
+    <text x="303.8" y="351" font-family="Geist" font-weight="600" font-size="104" letter-spacing="-3">Follower History</text>
+  </g>
+</svg>
