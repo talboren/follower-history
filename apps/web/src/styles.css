@@ -794,11 +794,33 @@ main.home {
   font-weight: var(--weight-body);
 }
 .tooltip small {
-  grid-column: 2 / 4;
-  margin: -2px 0 2px;
   color: var(--muted-foreground);
   font-size: var(--text-xs);
   line-height: var(--leading-xs);
+}
+.tooltip .detail {
+  grid-column: 2 / 4;
+  margin: -2px 0 2px;
+}
+.tooltip .brief {
+  display: none;
+}
+/* Too many accounts for its height: first, second lines that need not wrap. */
+.tooltip:is([data-fit="wide"], [data-fit="compact"]) {
+  max-width: 100%;
+}
+/* Then one line for each account. */
+.tooltip[data-fit="compact"] li {
+  grid-template-columns: 16px 1fr auto auto;
+}
+.tooltip[data-fit="compact"] b {
+  grid-column: 4;
+}
+.tooltip[data-fit="compact"] .brief {
+  display: block;
+}
+.tooltip[data-fit="compact"] .detail {
+  display: none;
 }
 .key {
   display: flex;
