@@ -3,7 +3,7 @@
 <p align="center">Star History, but for X followers.<br>
 See how accounts grow, compare up to ten, and share the chart with a link.</p>
 
-<p align="center"><a href="https://follower-history.com"><b>follower-history.com</b></a></p>
+<p align="center"><a href="https://followerhistory.tal.bo"><b>followerhistory.tal.bo</b></a></p>
 
 <p align="center">
 <a href="https://github.com/talboren/follower-history/actions/workflows/ci.yml"><img src="https://github.com/talboren/follower-history/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>

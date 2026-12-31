@@ -57,16 +57,8 @@
     // the preview and keeps that name, because its history and its X credential are there.
     "live": {
       "name": "follower-history-preview",
-      // The first is SITE_HOST. The others redirect to it: www, and the site's first address,
-      // which is in links people have already shared.
-      // The new domain came with DNS records, which a custom domain refuses to replace. A
-      // route runs in front of them, so they must stay, and stay proxied.
-      "routes": [
-        { "pattern": "follower-history.com/*", "zone_name": "follower-history.com" },
-        { "pattern": "www.follower-history.com/*", "zone_name": "follower-history.com" },
-        { "pattern": "followerhistory.tal.bo", "custom_domain": true }
-      ],
-      // The preview's address, which also redirects.
+      "routes": [{ "pattern": "followerhistory.tal.bo", "custom_domain": true }],
+      // The preview's address, which now redirects.
       "workers_dev": true,
       "preview_urls": false,
       // $1.60 is 160 reads a day, which keeps a month under $50.
@@ -74,7 +66,7 @@
         "DAILY_BUDGET_USD": "1.6",
         "CLIENT_DAILY_READS": "20",
         "DATA_PROVIDER": "x-api",
-        "SITE_HOST": "follower-history.com"
+        "SITE_HOST": "followerhistory.tal.bo"
       },
       "d1_databases": [
         {
