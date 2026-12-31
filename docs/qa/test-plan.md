@@ -378,8 +378,9 @@ javascript:window.__xss=1
 
 - **P1** `/` opens with a working search first, focused on desktop. No signup,
   onboarding, marketing section, feature card or sidebar.
-- **P2** The example chart uses real stored readings and says when they are from. With
-  too few it shows fewer accounts, not sample data.
+- **P2** The example chart uses real stored readings and says when they are from. It is
+  the first comparison in which every account has two readings. With none there is no
+  chart, not one account of a pair and not sample data.
 - **P3** Three to five comparisons each open a working chart.
 - **P4** With the provider down, the page still loads.
 

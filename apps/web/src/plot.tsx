@@ -1,11 +1,9 @@
 import {
   axisNote,
   type ChartModel,
-  dayIndex,
   drawnSeries,
   formatDate,
   formatDateTime,
-  formatValue,
   fromX,
   renderChart,
   svgMark,
@@ -24,10 +22,10 @@ import {
   useState,
 } from "react";
 import { useChartTheme } from "./chart-theme";
-import { nearestIndex, nearestPoint, readingStops } from "./readings";
+import { formatElapsed, nearestIndex, readingStops, readingsAt } from "./readings";
 import { Swatch } from "./swatch";
 
-/** A reading further than this from the crosshair is not shown as being on it. */
+/** Within this many pixels of the crosshair, an account's nearest reading is the one shown. */
 const REACH = 8;
 const MIN_DRAG = 12;
 const KEY_STEPS: Record<string, number> = {
@@ -178,18 +176,12 @@ export function Plot({
   const rows =
     at === undefined || !layout
       ? []
-      : tracks
-          .map((track) => {
-            const nearest = nearestPoint(track, at);
-            const isHit = nearest && Math.abs(toX(layout, nearest.x) - toX(layout, at)) <= REACH;
-            return { series: track.series, point: isHit ? nearest : null };
-          })
-          .sort(
-            (a, b) =>
-              (b.point?.value ?? Number.NEGATIVE_INFINITY) -
-              (a.point?.value ?? Number.NEGATIVE_INFINITY),
-          );
-  const own = rows.find((row) => row.point?.x === at)?.point;
+      : readingsAt(
+          tracks,
+          at,
+          fromX(layout, layout.plot.x + REACH) - fromX(layout, layout.plot.x),
+          { mode: model.mode, now },
+        );
   const heading =
     at === undefined
       ? ""
@@ -197,19 +189,7 @@ export function Plot({
         ? `Day ${formatElapsed(at)}`
         : model.mode === "daily"
           ? formatDate(at)
-          : formatDateTime(own?.t ?? at);
-
-  /** The reading's own date, when it is not the one in the heading. */
-  const ownDate = (t: number) =>
-    isAligned || (own && dayIndex(t) !== dayIndex(own.t)) ? formatDate(t) : null;
-  const detail = (point: NonNullable<(typeof rows)[number]["point"]>) =>
-    [
-      point.kind === "estimated" ? "Estimated" : "Observed",
-      point.source === "wayback" ? "web archive" : null,
-      ownDate(point.t),
-    ]
-      .filter(Boolean)
-      .join(", ");
+          : formatDateTime(at);
 
   const x = at !== undefined && layout ? toX(layout, at) : 0;
   const isAllHidden = model.series.length > 0 && model.series.every((series) => series.hidden);
@@ -286,12 +266,12 @@ export function Plot({
           <Tooltip x={x} top={layout.plot.y} width={size.width}>
             <p className="tooltip-date">{heading}</p>
             <ul>
-              {rows.map(({ series, point }) => (
-                <li key={series.account.id}>
+              {rows.map(({ series, value, detail, isAway }) => (
+                <li key={series.account.id} className={isAway ? "away" : undefined}>
                   <Swatch slot={series.slot} />
                   <span>@{series.account.username}</span>
-                  <b>{point ? formatValue(point.value, model.mode) : "No data"}</b>
-                  {point && <small>{detail(point)}</small>}
+                  <b>{value}</b>
+                  {detail && <small>{detail}</small>}
                 </li>
               ))}
             </ul>
@@ -302,19 +282,13 @@ export function Plot({
         {at === undefined
           ? ""
           : `${heading}. ${rows
-              .map(({ series, point }) =>
-                point
-                  ? `@${series.account.username} ${formatValue(point.value, model.mode)}, ${detail(point).toLowerCase()}`
-                  : `@${series.account.username} no data`,
+              .map(({ series, value, detail }) =>
+                [`@${series.account.username} ${value}`, detail].filter(Boolean).join(", "),
               )
               .join(". ")}`}
       </p>
     </div>
   );
-}
-
-function formatElapsed(days: number): string {
-  return days.toLocaleString("en-US", { maximumFractionDigits: 1 });
 }
 
 /** Sits beside the crosshair, on whichever side has room, and never leaves the plot. */

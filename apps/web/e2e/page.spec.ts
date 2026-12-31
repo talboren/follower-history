@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { download, open, plot } from "./helpers";
+import { download, mockHistory, open, plot } from "./helpers";
 
 const STATES = {
   home: "/",
@@ -52,6 +52,56 @@ test("home has a working example and suggestions that open a chart", async ({ pa
   await expect(page).toHaveURL("/");
   await page.getByRole("link", { name: "github vs gitlab" }).click();
   await expect(page).toHaveURL("/github,gitlab");
+});
+
+/** Every suggested account, with this many readings each. */
+const suggested = (readings: Record<string, number>) =>
+  Object.entries(readings).map(([username, count]) => ({
+    account: {
+      id: username,
+      username,
+      displayName: username,
+      avatarUrl: null,
+      status: "active" as const,
+      trackingStartedAt: "2026-01-01T12:00:00.000Z",
+      lastObservedAt: null,
+    },
+    observations: Array.from({ length: count }, (_, i) => ({
+      at: `2026-01-0${i + 1}T12:00:00.000Z`,
+      followers: 100 + i,
+      kind: "observed" as const,
+      source: "fixture",
+    })),
+  }));
+
+test("home never shows part of a comparison", async ({ page }) => {
+  await mockHistory(page, {
+    accounts: suggested({ talboren: 1, shaharglazner: 2, github: 3, gitlab: 2 }),
+  });
+  // Every heading the example ever had, to catch it changing while the page loads.
+  await page.addInitScript(() => {
+    const seen = new Set<string>();
+    Object.assign(window, { seen });
+    new MutationObserver(() => {
+      const names = [...document.querySelectorAll(".chart-head .line-name")];
+      if (names.length > 0) seen.add(names.map((name) => name.textContent).join());
+    }).observe(document, { childList: true, subtree: true, characterData: true });
+  });
+  await open(page, "/");
+  await expect(page.locator(".try a")).toHaveText(["github vs gitlab"]);
+  await expect(page.locator(".chart-head .line-name")).toContainText(["@github", "@gitlab"]);
+  await expect(plot(page).locator('[data-series="shaharglazner"]')).toHaveCount(0);
+  const seen = await page.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen]);
+  expect(seen).toHaveLength(1);
+});
+
+test("home shows no example when no comparison is ready", async ({ page }) => {
+  await mockHistory(page, { accounts: suggested({ talboren: 1, shaharglazner: 2, github: 3 }) });
+  await page.goto("/");
+  await expect(page.locator(".skeleton")).toHaveCount(0);
+  await expect(page.locator(".plot")).toHaveCount(0);
+  await expect(page.locator(".try a")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Show history" })).toBeVisible();
 });
 
 test("home still works when the API is down", async ({ page }) => {

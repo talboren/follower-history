@@ -205,8 +205,8 @@ decreasing count, 0 followers, and over 100 million followers. "Phone" is 390 px
 
 - **HO-1** `/` shows a working search first, focused on desktop.
 - **HO-2 (live)** The example chart uses real stored observations and says when
-  they are from. If there are too few for a good chart, show fewer accounts,
-  not sample data.
+  they are from. It never shows part of a comparison: if no comparison has
+  enough, there is no example chart, and no sample data.
 - **HO-3 (live)** Three to five comparisons each open a working chart.
 - **HO-4** There is no signup, onboarding, marketing section, feature card or sidebar.
 - **HO-5** With the data provider down, the homepage still loads.
