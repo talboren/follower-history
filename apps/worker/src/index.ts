@@ -13,7 +13,8 @@ export { ChartImage } from "./social-image";
 
 async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
-  if (env.SITE_HOST && url.host !== env.SITE_HOST) {
+  // Over http, browsers refuse to copy, and link previews would spread the http address.
+  if (env.SITE_HOST && (url.host !== env.SITE_HOST || url.protocol === "http:")) {
     const headers = { location: `https://${env.SITE_HOST}${url.pathname}${url.search}` };
     return new Response(null, { status: 301, headers });
   }
