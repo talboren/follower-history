@@ -3,9 +3,6 @@
 <link rel="icon" href="../favicon.svg"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&family=Geist+Mono:wght@400..500&display=swap">
 <link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/mock.css"></head><body>
 <script src="assets/chart.js"></script><script src="assets/app.js"></script><script>
-const A = pick("ada", "lin");
-mount(`<h1>See and compare X follower counts over time</h1>${search(true)}
-<div class="try"><span class="muted">Try</span><a href="chart.html">sample_ada</a><a href="chart.html">sample_ada vs sample_lin</a><a href="ten.html">10 sample accounts</a></div>
-<div class="chart-head"><h2>${A.map((a) => `${swatch(a.slot)}@${a.username}`).join(" ")} <span class="badge">Sample data</span></h2>${controls({ range: "all", mode: "total" })}</div>
-<div class="plot"></div><div class="foot"></div>`, { accounts: A });
+mount(`<div class="home"><h1>See and compare X follower counts over time</h1>${search(true)}
+<div class="try"><span class="muted">Try</span><a href="compare.html">sample_ada vs sample_lin</a><a href="ten.html">10 sample accounts</a></div></div>`);
 </script></body></html>

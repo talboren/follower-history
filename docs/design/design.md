@@ -113,12 +113,14 @@ order at every width:
 Header      wordmark                              Star   theme
 Search      [ @ username, username          Show history ]
 Try / chips suggestions on home, account chips on a chart page
-Heading     dates or accounts   Sample data   range  mode  calendar
+Heading     dates               Sample data   range  mode  calendar
 Chart       300px tall on phones, 420px from 640px
 Key         Observed  Estimated  No data  ...  Last reading
 Actions     Copy link  Share to X  Download  View as table
 Footer      license, affiliation, remove an account, source
 ```
+
+The homepage has only the header, search, "Try" and footer.
 
 ### Header
 
@@ -141,15 +143,14 @@ so that requests stay private.
   introduction.
 - Search takes focus on load only on devices with a fine pointer, so phones do
   not open the keyboard.
-- "Try" has three to five text links, from a config file. Offer only accounts with
-  at least two stored observations. With none, hide the row.
-- The example is a real, interactive chart of the first comparison offered under
-  "Try", with its line keys as the heading. It uses stored observations and shows
-  their last date. Never show part of a comparison: when none qualifies, show no
-  chart. Choose once every account has loaded, and do not switch to another
-  comparison while the page is open. Only a fixture build shows sample accounts,
-  and then with the **Sample data** badge.
-- No Share actions here: there is nothing of the reader's to share yet.
+- The page always starts empty: no chart, no loading chart, no space for one and no
+  Share actions. Under the search there are only links.
+- "Try" has three to five text links, from a config file. Offer a comparison only
+  when every account in it has at least two stored observations. With none, the row
+  is blank. A link opens the comparison at its own address.
+- Heading, search and links share a centred column, 640px at most, that starts 16% of
+  the window's height below the header. The footer sits at the bottom of the window.
+  The position does not depend on the links, so nothing moves when they arrive.
 
 ### Chart page: [`compare.html`](./mockups/compare.html)
 

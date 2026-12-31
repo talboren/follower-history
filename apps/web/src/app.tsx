@@ -76,7 +76,7 @@ export function App() {
           </div>
         </div>
       </header>
-      <main className="wrap">
+      <main className={isHome ? "wrap home" : "wrap"}>
         <h1 className={isHome ? undefined : "sr-only"}>
           {isHome ? "See and compare X follower counts over time" : `Follower history for ${names}`}
         </h1>

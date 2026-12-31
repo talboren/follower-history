@@ -203,7 +203,7 @@ select {
 }
 
 main {
-  /* Room for the example chart, so the footer does not jump when it arrives. */
+  /* Room for the chart, so the footer does not jump when it arrives. */
   min-height: 80vh;
   padding-block: var(--space-6) var(--space-16);
 }
@@ -306,13 +306,34 @@ h1:not(.sr-only) {
   line-height: 1;
 }
 
-/* Homepage suggestions. Keeps its height while empty, so nothing jumps. */
+/*
+ * Homepage: the search and a few links, in a narrow column above the middle. The offset
+ * does not depend on the links, so nothing moves when they arrive or never do.
+ */
+#root:has(> .home) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+main.home {
+  flex: 1;
+  min-height: 0;
+  padding-block: clamp(var(--space-6), 16vh, 180px) var(--space-8);
+}
+.home > * {
+  max-width: 640px;
+  margin-inline: auto;
+}
+.home h1 {
+  text-align: center;
+}
 .try {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   min-height: 44px;
-  margin-top: var(--space-1);
+  justify-content: center;
+  margin-top: var(--space-2);
   column-gap: var(--space-4);
 }
 .try a {

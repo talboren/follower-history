@@ -12,8 +12,8 @@ import type { Env } from "./service";
 
 const NAME = "Follower History";
 const ABOUT = "See and compare X follower counts over time. Free, open source, no signup.";
-/** The homepage's example chart: apps/web/src/suggestions.ts. */
-const EXAMPLE = "talboren,shaharglazner";
+/** The chart in the preview image of a link to the homepage, which has no chart itself. */
+const HOME_IMAGE = "talboren,shaharglazner";
 
 const POLICY = "script-src 'self'; object-src 'none'; base-uri 'none'";
 const CLOSED = `${POLICY}; frame-ancestors 'none'`;
@@ -74,7 +74,7 @@ export function shareTags(url: URL): { title: string; description: string; tags:
   const description = names ? `${describeView(view)}. ${ABOUT}` : ABOUT;
   const accounts = view.usernames.join(",");
   const search = chartSearch(view);
-  const image = `${url.origin}/og/${accounts || EXAMPLE}.png${accounts ? search : ""}`;
+  const image = `${url.origin}/og/${accounts || HOME_IMAGE}.png${accounts ? search : ""}`;
   const address = `${url.origin}/${accounts}${accounts ? search : ""}`;
   const properties = {
     "og:type": "website",
