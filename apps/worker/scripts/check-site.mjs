@@ -96,6 +96,15 @@ if (png) {
   check("it has its date, and says if it is sample data", ink(png, 860, 1144, 528, 585) > 400);
   check("it has axis labels", ink(png, 56, 130, 120, 455) > 150);
 }
+const home = await (await get("/")).text();
+const logo = await image("/social.png");
+check(
+  "the homepage's image is the name, not a chart",
+  home.includes(`property="og:image" content="${origin}/social.png"`) &&
+    logo.png?.width === 1200 &&
+    logo.png.height === 630,
+  logo.problem,
+);
 const others = await Promise.all(
   ["7d", "30d", "1y"].map((range) => image(`/og/${names.join(",")}.png?range=${range}`)),
 );
