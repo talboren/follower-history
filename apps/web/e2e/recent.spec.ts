@@ -1,3 +1,4 @@
+import type { RecentResponse } from "@follower-history/core";
 import { expect, type Page, test } from "@playwright/test";
 import { field, open } from "./helpers";
 
@@ -18,14 +19,28 @@ async function mockRecent(page: Page, usernames: string[] = []) {
       username,
       displayName: username,
       avatarUrl: null,
+      followers: 48_213,
     }));
-    return route.fulfill({ json: { results } });
+    return route.fulfill({ json: { results, fixture: false } satisfies RecentResponse });
   });
   return posts;
 }
 
+type Row = Partial<RecentResponse["results"][number]> & { username: string };
+const row = (over: Row) => ({
+  id: over.username,
+  displayName: over.username,
+  avatarUrl: null,
+  followers: 1000,
+  ...over,
+});
+const answerRecent = (page: Page, body: unknown) =>
+  page.route("**/api/recent", (route) => route.fulfill({ json: body }));
+
 const links = (page: Page) =>
   page.getByRole("region", { name: "Recent searches" }).getByRole("link");
+/** Everything a row says, spaces included. */
+const says = (name: string) => `${name[0]?.toUpperCase()}${name} @${name} 48.2K followers`;
 const TEN = Array.from({ length: 10 }, (_, i) => `user_${i}`);
 
 async function search(page: Page, text: string) {
@@ -36,20 +51,20 @@ async function search(page: Page, text: string) {
 test("a search is first in the list when the visitor returns", async ({ page }) => {
   await mockRecent(page, TEN);
   await page.goto("/");
-  await expect(links(page)).toHaveText(TEN.map((name) => `U@${name}`));
+  await expect(links(page)).toHaveText(TEN.map(says));
   await search(page, "github");
   await expect(page).toHaveURL("/github");
   await expect(page.locator(".plot").first()).toBeVisible();
   await page.goBack();
-  await expect(links(page).first()).toHaveText("G@github");
+  await expect(links(page).first()).toHaveText(says("github"));
   await expect(links(page)).toHaveCount(10);
 
   // Already listed, and its counts are in the browser's cache.
   await search(page, "@USER_5");
   await expect(page).toHaveURL("/USER_5");
   await page.goBack();
-  await expect(links(page).nth(1)).toHaveText("G@github");
-  await expect(links(page).first()).toHaveText("U@user_5", { ignoreCase: true });
+  await expect(links(page).nth(1)).toHaveText(says("github"));
+  await expect(links(page).first()).toHaveText(says("user_5"), { ignoreCase: true });
 });
 
 test("the list has a search whose answer came after the visitor went back", async ({ page }) => {
@@ -69,7 +84,7 @@ test("the list has a search whose answer came after the visitor went back", asyn
   await expect(page.locator(".try a")).toHaveCount(3);
   await expect(links(page)).toHaveCount(0);
   answer();
-  await expect(links(page)).toHaveText(["G@gap_demo"]);
+  await expect(links(page)).toHaveText([says("gap_demo")]);
 });
 
 test("adding an account to a chart is a search, for that account only", async ({ page }) => {
@@ -107,59 +122,134 @@ test("nothing but the search field counts as a search", async ({ page }) => {
   expect(posts).toEqual([]);
 });
 
-test("there is no list, and no label, before the first search", async ({ page }) => {
-  await mockRecent(page);
-  const answered = page.waitForResponse("**/api/recent");
+const places = (page: Page) =>
+  page.evaluate(() =>
+    ["h1", ".search", ".try", ".recent", ".site-foot"].map((selector) => {
+      const box = document.querySelector(selector)?.getBoundingClientRect();
+      return box && [box.x, box.y, box.width, box.height];
+    }),
+  );
+const overflow = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+test("with no list there is no label, and its space is kept", async ({ page }) => {
+  await mockRecent(page, TEN);
   await page.goto("/");
-  await answered;
   await expect(page.locator(".try a")).toHaveCount(3);
-  await expect(page.locator(".recent")).toHaveText("");
+  await expect(links(page)).toHaveCount(10);
+  await page.evaluate(() => document.fonts.ready);
+  const full = await places(page);
+  for (const answer of [{ json: { results: [], fixture: true } }, { status: 500 }]) {
+    await page.unrouteAll();
+    await page.route("**/api/recent", (route) => route.fulfill(answer));
+    const answered = page.waitForResponse("**/api/recent");
+    await page.reload();
+    await answered;
+    await expect(page.locator(".try a")).toHaveCount(3);
+    await expect(page.locator(".recent")).toHaveText("");
+    await page.evaluate(() => document.fonts.ready);
+    expect(await places(page)).toEqual(full);
+  }
 });
 
-const WIDEST = Array.from({ length: 10 }, (_, i) => `WWWWWWWWWWWWWW${i}`);
-for (const width of [320, 390, 639, 640, 1440]) {
-  test(`nothing moves when the longest names arrive at ${width}px`, async ({ page }) => {
+const WIDEST = Array.from({ length: 10 }, (_, i) =>
+  row({
+    username: `WWWWWWWWWWWWWW${i}`,
+    // Some names are written from right to left.
+    displayName: (i % 2 ? "W" : "\u05E9").repeat(50),
+    followers: 999_900,
+  }),
+);
+for (const width of [320, 359, 360, 390, 639, 640, 768, 1440]) {
+  test(`nothing moves when the longest rows arrive at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
-    await mockRecent(page, WIDEST);
     let answer = () => {};
     const held = new Promise<void>((resolve) => {
       answer = resolve;
     });
     await page.route("**/api/recent", async (route) => {
       await held;
-      await route.fallback();
+      await route.fulfill({ json: { results: WIDEST, fixture: true } });
     });
     await page.goto("/");
     await page.evaluate(() => document.fonts.ready);
     await expect(page.locator(".try a")).toHaveCount(3);
-    const places = () =>
-      page.evaluate(() =>
-        ["h1", ".search", ".try", ".recent", ".site-foot"].map((selector) => {
-          const box = document.querySelector(selector)?.getBoundingClientRect();
-          return box && [box.x, box.y, box.width, box.height];
-        }),
-      );
-    const before = await places();
+    const before = await places(page);
     answer();
     await expect(links(page)).toHaveCount(10);
-    expect(await places()).toEqual(before);
-    // Every name is whole and inside its own link.
-    const cut = await links(page).evaluateAll((all) =>
+    expect(await places(page)).toEqual(before);
+    expect(await overflow(page)).toBe(0);
+
+    const touch = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
+    const heights = await links(page).evaluateAll((all) =>
+      all.map((link) => link.getBoundingClientRect().height),
+    );
+    expect(new Set(heights)).toEqual(new Set([width < 640 || touch ? 44 : 36]));
+    // The name gives way. The username and the count are whole, apart and inside the row.
+    // At 320px in WebKit, the widest username takes 1px of the 16px gap.
+    const wrong = await links(page).evaluateAll((all) =>
       all
         .filter((link) => {
-          const name = link.lastElementChild?.getBoundingClientRect();
+          const part = (name: string) => link.querySelector(name) as HTMLElement;
+          const [name, handle, count] = [".recent-name", ".recent-handle", ".recent-count"].map(
+            (selector) => part(selector).getBoundingClientRect(),
+          ) as [DOMRect, DOMRect, DOMRect];
           const box = link.getBoundingClientRect();
-          return !name || name.height > box.height || name.right > box.right + 0.5;
+          return !(
+            name.right <= (name.top === handle.top ? handle.left - 7.5 : count.left - 14) &&
+            part(".recent-handle").scrollWidth <= Math.ceil(handle.width) &&
+            handle.height <= 20 &&
+            Math.abs(name.left - box.left - 40) < 0.5 &&
+            handle.right <= count.left - 14 &&
+            Math.abs(box.right - count.right - 12) < 0.5
+          );
         })
         .map((link) => link.textContent),
     );
-    expect(cut).toEqual([]);
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow).toBe(0);
+    expect(wrong).toEqual([]);
   });
 }
+
+test("the search stays where it was", async ({ page, isMobile }) => {
+  await mockRecent(page, TEN);
+  await page.goto("/");
+  await expect(links(page)).toHaveCount(10);
+  await page.evaluate(() => document.fonts.ready);
+  const top = await page.locator(".search").evaluate((el) => el.getBoundingClientRect().top);
+  expect(Math.round(top)).toBe(isMobile ? 263 : 248);
+});
+
+test("a count that is not known is blank, and zero is a count", async ({ page }) => {
+  const results = [
+    row({ username: "old", followers: null }),
+    row({ username: "none", followers: 0 }),
+    row({ username: "nameless", displayName: "", followers: 2_310_000 }),
+  ];
+  await answerRecent(page, { results, fixture: false });
+  await page.goto("/");
+  await expect(links(page)).toHaveText([
+    "Oold @old",
+    "Nnone @none 0 followers",
+    "Nnameless @nameless 2.31M followers",
+  ]);
+  await expect(links(page).last()).toHaveAccessibleName("nameless @nameless 2.31M followers");
+  await expect(page.locator(".recent-head")).toHaveText("Recent searchesFollowers");
+});
+
+test("the followers label goes when no count is known", async ({ page }) => {
+  await answerRecent(page, { results: [row({ username: "a", followers: null })], fixture: true });
+  await page.goto("/");
+  await expect(links(page)).toHaveText(["Aa @a"]);
+  await expect(page.locator(".recent-head")).toHaveText("Recent searchesSample data");
+});
+
+test("an answer from before the counts were added still makes a list", async ({ page }) => {
+  const { followers, ...old } = row({ username: "a" });
+  await answerRecent(page, { results: [old] });
+  await page.goto("/");
+  await expect(links(page)).toHaveText(["Aa @a"]);
+  await expect(page.locator(".recent-head")).toHaveText("Recent searches");
+});
 
 test("the list is reached and opened with the keyboard", async ({ page, browserName }) => {
   test.skip(browserName === "webkit", "Safari skips links unless a setting is on");

@@ -13,6 +13,8 @@ import type { SqlDatabase, SqlParam, Statement } from "./database";
 import { nextPoll } from "./polling";
 
 const DAY = 86_400_000;
+/** The page puts a date on older counts. Where there is no room for one, they are left out. */
+const STALE = 2 * DAY;
 
 export interface StoredAccount extends Account {
   followers: number | null;
@@ -279,7 +281,8 @@ export class Store {
 
   /**
    * The last accounts searched for, newest first. Leaves out those that `search` leaves
-   * out, and those whose username is someone else's now, until we know the new one.
+   * out, and those whose username is someone else's now, until we know the new one. A
+   * count over 48 hours old is null.
    */
   async recentSearches(limit: number): Promise<RecentResponse["results"]> {
     const rows = await this.db.all<AccountRow>(
@@ -289,7 +292,11 @@ export class Store {
        ORDER BY searched_at DESC, id LIMIT ?`,
       [this.fixture, iso(this.now() - 7 * DAY), limit],
     );
-    return rows.map(toResult);
+    const fresh = iso(this.now() - STALE);
+    return rows.map((row) => ({
+      ...toResult(row),
+      followers: (row.last_observed_at ?? "") >= fresh ? row.followers : null,
+    }));
   }
 
   // Observations

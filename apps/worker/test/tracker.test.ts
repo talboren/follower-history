@@ -167,7 +167,13 @@ test("recording and listing searches never reads from X", async () => {
   // Old enough that opening its chart would read it again.
   now += 2 * DAY;
   x.calls = [];
-  const context = { store, tracker: service, now: () => now, allow: async () => true };
+  const context = {
+    store,
+    tracker: service,
+    fixture: false,
+    now: () => now,
+    allow: async () => true,
+  };
   const headers = { "sec-fetch-site": "same-origin" };
   const body = JSON.stringify({ ids: ["1", "2", "typo"] });
   const url = "https://example.test/api/recent";

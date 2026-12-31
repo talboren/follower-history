@@ -347,43 +347,74 @@ main.home {
 .try a:hover {
   text-decoration-color: currentColor;
 }
-/* As high as ten names can be, so that nothing moves whatever arrives. */
+/* As high as ten rows, so that nothing moves whatever arrives. */
 .recent {
-  min-height: 264px;
+  --recent-row: 44px;
+  min-height: calc(var(--space-8) + 10 * var(--recent-row));
   margin-top: var(--space-4);
 }
-.recent h2 {
+.recent-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--space-8);
+  padding-inline: var(--space-3);
+  color: var(--muted-foreground);
   font-size: var(--text-xs);
-  font-weight: var(--weight-body);
-  line-height: 24px;
-  text-align: center;
+  line-height: var(--leading-xs);
 }
-.recent ul {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: var(--space-4);
+.recent h2 {
+  font-size: inherit;
+  font-weight: var(--weight-body);
+}
+.recent-unit {
+  margin-left: auto;
+}
+.recent ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .recent a {
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: 44px;
-  line-height: 18px;
+  gap: var(--space-2);
+  height: var(--recent-row);
+  padding-inline: var(--space-3);
+  border-top: 1px solid var(--border);
   text-decoration: none;
+  transition: background var(--duration-fast);
 }
-/* The longest names take two lines on the narrowest phones. */
-.recent a span:last-child {
+.recent a:hover {
+  background: var(--accent);
+}
+/* Inside the row, where its neighbours do not cover it. */
+.recent a:focus-visible {
+  outline-offset: -2px;
+}
+.recent-who {
+  display: grid;
+  flex: 1;
+  /* Keeps right-to-left names on the left. */
+  justify-items: start;
   min-width: 0;
-  overflow-wrap: anywhere;
 }
-@media (max-width: 359px) {
-  .recent li {
-    font-size: var(--text-xs);
-  }
+.recent-name {
+  max-width: 100%;
+  overflow: hidden;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.recent a:hover span:last-child {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.recent-handle {
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  white-space: nowrap;
+}
+.recent-count {
+  flex: none;
+  margin-left: var(--space-2);
 }
 /* Narrow enough that the heading and the links always take two lines, in Geist or in
    the font shown until it loads. Otherwise the page jumps when it does. */
@@ -392,6 +423,9 @@ main.home {
     max-width: 300px;
   }
   .home .try {
+    /* Both lines, also before the links arrive: the recent searches are below. */
+    align-content: flex-start;
+    min-height: 88px;
     max-width: 260px;
   }
 }
@@ -1077,17 +1111,21 @@ th {
   .try a {
     min-height: 36px;
   }
-  /* The longest names fit two to a line, which makes five lines. */
   .recent {
-    min-height: 204px;
+    --recent-row: 36px;
   }
-  .recent ul {
+  .recent-who {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
+    align-items: baseline;
+    gap: var(--space-2);
   }
-  .recent a {
-    height: 36px;
+  .recent-name,
+  .recent-handle {
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
+  }
+  .recent-handle {
+    flex: none;
   }
   .controls {
     width: auto;
@@ -1114,6 +1152,9 @@ th {
 
 /* A mouse can hit less than a finger can. */
 @media (min-width: 640px) and (pointer: coarse) {
+  .recent {
+    --recent-row: 44px;
+  }
   .btn,
   .select select,
   .segments button,

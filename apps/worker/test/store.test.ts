@@ -277,6 +277,30 @@ describe.each([
     expect(await recent()).toEqual([]);
   });
 
+  test("a recent search has its latest count, unless that is over 48 hours old", async () => {
+    await store.saveProfiles([profile("1", "a", 100), profile("2", "zero", 0)], true);
+    now += HOUR;
+    await store.saveProfiles([profile("1", "a", 120), profile("2", "zero", 0)], false);
+    await store.recordSearch(["1", "2"]);
+    const listed = async (hours: number) => {
+      now = START + HOUR + hours * HOUR;
+      return store.recentSearches(10);
+    };
+    const a = { id: "1", username: "a", displayName: "a", avatarUrl: null };
+    const zero = { id: "2", username: "zero", displayName: "zero", avatarUrl: null };
+    // Exactly these fields: no `searched_at`.
+    const fresh = [
+      { ...a, followers: 120 },
+      { ...zero, followers: 0 },
+    ];
+    expect(await listed(47)).toEqual(fresh);
+    expect(await listed(48)).toEqual(fresh);
+    expect(await listed(49)).toEqual([
+      { ...a, followers: null },
+      { ...zero, followers: null },
+    ]);
+  });
+
   test("recent searches of fixtures and real accounts are separate", async () => {
     const fixtures = new Store(db, true, () => now);
     await fixtures.saveProfiles([profile("fixture-a", "a")], true);

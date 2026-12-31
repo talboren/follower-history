@@ -67,7 +67,7 @@ const suggested = (readings: Record<string, number>) =>
   }));
 
 /** Anything that is a chart, stands in for one, or belongs to one. */
-const CHART = ".plot, .chart-head, .controls, .key, .actions, .skeleton, .badge";
+const CHART = ".plot, .chart-head, .controls, .key, .actions, .skeleton";
 
 /** Notes if a chart was ever on the page, even for a moment. */
 const watchForChart = (page: Page) =>
@@ -114,7 +114,7 @@ test("home offers a pair only when both accounts are ready", async ({ page }) =>
   await expect(page.locator(".try a")).toHaveText(["github vs gitlab"]);
 });
 
-test("nothing on home moves when the links arrive", async ({ page }) => {
+test("nothing on home moves when the links arrive", async ({ page, isMobile }) => {
   let answer = () => {};
   const held = new Promise<void>((resolve) => {
     answer = resolve;
@@ -127,12 +127,13 @@ test("nothing on home moves when the links arrive", async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
   const places = () =>
     page.evaluate(() =>
-      ["h1", ".search", ".site-foot"].map((selector) => {
+      ["h1", ".search", ".recent", ".site-foot"].map((selector) => {
         const box = document.querySelector(selector)?.getBoundingClientRect();
         return box && [box.x, box.y, box.width, box.height];
       }),
     );
-  await expect(page.locator(".site-foot")).toBeInViewport({ ratio: 1 });
+  // On a phone the space for ten recent searches is taller than the window.
+  if (!isMobile) await expect(page.locator(".site-foot")).toBeInViewport({ ratio: 1 });
   const before = await places();
   answer();
   await expect(page.locator(".try a")).toHaveCount(3);

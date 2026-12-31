@@ -148,16 +148,20 @@ so that requests stay private.
 - "Try" has three to five text links, from a config file. Offer a comparison only
   when every account in it has at least two stored observations. With none, the row
   is blank. A link opens the comparison at its own address.
-- "Recent searches" is a 12px muted label over up to 10 links, newest first: a 20px avatar
-  and the @username, which is never cut off. No cards or borders. With none there is no
-  label either. Below 640px they are two columns with 44px rows, and a long name may take
-  two lines; under 360px the text is 12px. From 640px they are centred, wrapping lines.
-  The space for the longest names is always kept, so nothing moves when they arrive.
+- "Recent searches" is a list of up to 10 rows, newest first, as wide as the search
+  field: a 20px avatar, display name, @username and the latest stored count, under a
+  12px muted header. A 1px `--border` line sits above each row. The whole row is the
+  link. Rows are 36px, or 44px under 640px and on touch screens; under 640px the
+  username goes below the name. The username is never cut off; the name is. A count over
+  48 hours old is left out. We do not show when a search was made. With no entries there
+  is no header. The space for ten rows is always kept, so nothing moves when they
+  arrive.
 - Heading, search and links share a centred column, 640px at most, that starts 16% of
   the window's height below the header. The footer sits at the bottom of the window.
   The position does not depend on the links, so nothing moves when they arrive.
 - Below 640px the heading is at most 300px wide and the links 260px, so each takes two
-  lines in Geist and in the fallback font. Nothing moves when Geist loads.
+  lines in Geist and in the fallback font. Nothing moves when Geist loads. The space for
+  both lines of links is always kept.
 
 ### Chart page: [`compare.html`](./mockups/compare.html)
 

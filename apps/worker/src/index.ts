@@ -27,7 +27,7 @@ async function route(request: Request, env: Env): Promise<Response> {
 }
 
 async function answerApi(request: Request, env: Env): Promise<Response> {
-  const { store, tracker, now, dev } = setup(env);
+  const { store, tracker, now, dev, fixture } = setup(env);
   if (dev) {
     const answer = await handleDev(request, store, () => setup(env, true).tracker.schedule());
     if (answer) return answer;
@@ -35,6 +35,7 @@ async function answerApi(request: Request, env: Env): Promise<Response> {
   const response = await handleApi(request, {
     store,
     tracker,
+    fixture,
     now,
     allow: (key) => allow(env, key),
     adminToken: env.ADMIN_TOKEN,
