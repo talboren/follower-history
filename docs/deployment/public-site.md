@@ -10,6 +10,10 @@ they stayed. Three addresses redirect to the site: `www.follower-history.com`, i
 address `followerhistory.tal.bo`, and the preview's `workers.dev` one. Keep the last two:
 links to them have been shared.
 
+The Worker answers `follower-history.com` and `www` through routes, in front of the DNS
+records the domain came with. Don't delete those records or turn off their proxy: the
+site would go down.
+
 Run everything from a clean checkout of `main`, in the repository root.
 
 ```sh

@@ -18,11 +18,11 @@ test("the public site uses nothing but its own", () => {
   expect(config.d1_databases.map((database) => database.database_name)).toEqual([
     "follower-history-preview",
   ]);
-  expect(config.routes).toEqual(
-    ["follower-history.com", "www.follower-history.com", "followerhistory.tal.bo"].map(
-      (pattern) => ({ pattern, custom_domain: true }),
-    ),
-  );
+  expect(config.routes).toEqual([
+    { pattern: "follower-history.com/*", zone_name: "follower-history.com" },
+    { pattern: "www.follower-history.com/*", zone_name: "follower-history.com" },
+    { pattern: "followerhistory.tal.bo", custom_domain: true },
+  ]);
   expect([config.workers_dev, config.preview_urls]).toEqual([true, false]);
   const outside = [
     config.services,
