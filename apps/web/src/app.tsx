@@ -16,6 +16,7 @@ import { Icon, Mark, ThemeIcon } from "./icons";
 import { lastReadings } from "./last-reading";
 import { findHistory } from "./legend";
 import { backfillLines, CHIP_TEXT } from "./messages";
+import { searched } from "./recent-searches";
 import { Search } from "./search";
 import { Actions, ShareButtons } from "./share";
 import { assignSlots } from "./slots";
@@ -49,8 +50,10 @@ export function App() {
     document.title = names ? `${names} · Follower History` : "Follower History";
   }, [names]);
 
-  const add = (usernames: string[]) =>
+  const add = (usernames: string[]) => {
+    searched(usernames);
     navigate({ ...view, usernames: [...view.usernames, ...usernames] });
+  };
 
   return (
     <ChartThemeContext value={theme === "dark" ? DARK_THEME : LIGHT_THEME}>

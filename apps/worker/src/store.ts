@@ -6,6 +6,7 @@ import type {
   BackfillStatus,
   Observation,
   ProviderLookup,
+  RecentResponse,
   SearchResponse,
 } from "@follower-history/core";
 import type { SqlDatabase, SqlParam, Statement } from "./database";
@@ -252,12 +253,43 @@ export class Store {
        ORDER BY username_key = ?2 DESC, followers DESC LIMIT ?4`,
       [this.fixture, lower(query), query, limit, iso(this.now() - 7 * DAY)],
     );
-    return rows.map((row) => ({
-      id: row.id,
-      username: row.username,
-      displayName: row.display_name,
-      avatarUrl: row.avatar_url,
-    }));
+    return rows.map(toResult);
+  }
+
+  // Recent searches
+
+  /**
+   * Notes that someone searched for these accounts, the first of them on top. Only the
+   * time is kept. Ids that are not of a stored, active account are ignored.
+   */
+  async recordSearch(ids: string[]): Promise<void> {
+    const now = this.now();
+    // A millisecond apart, so that accounts typed together keep their order.
+    const rows = [...new Set(ids)].map((id, i) => ({ id, at: iso(now - i) }));
+    if (rows.length === 0) return;
+    await this.db.batch([
+      {
+        sql: `UPDATE accounts SET searched_at = j.at
+              FROM (SELECT value ->> 'id' AS id, value ->> 'at' AS at FROM json_each(?)) AS j
+              WHERE accounts.id = j.id AND fixture = ? AND status = 'active'`,
+        params: [json(rows), this.fixture],
+      },
+    ]);
+  }
+
+  /**
+   * The last accounts searched for, newest first. Leaves out those that `search` leaves
+   * out, and those whose username is someone else's now, until we know the new one.
+   */
+  async recentSearches(limit: number): Promise<RecentResponse["results"]> {
+    const rows = await this.db.all<AccountRow>(
+      `SELECT * FROM accounts
+       WHERE fixture = ? AND searched_at IS NOT NULL AND status = 'active'
+         AND username_key IS NOT NULL AND last_observed_at >= ?
+       ORDER BY searched_at DESC, id LIMIT ?`,
+      [this.fixture, iso(this.now() - 7 * DAY), limit],
+    );
+    return rows.map(toResult);
   }
 
   // Observations
@@ -547,6 +579,15 @@ function avatar(url: string | null): string | null {
   if (!url || !URL.canParse(url)) return null;
   const { protocol, hostname } = new URL(url);
   return protocol === "https:" && hostname.endsWith(".twimg.com") ? url : null;
+}
+
+function toResult(row: AccountRow): SearchResponse["results"][number] {
+  return {
+    id: row.id,
+    username: row.username,
+    displayName: row.display_name,
+    avatarUrl: row.avatar_url,
+  };
 }
 
 function toAccount(row: AccountRow): StoredAccount {

@@ -21,6 +21,7 @@ pnpm workspaces, Node 24, strict TypeScript, Vitest, Playwright.
 | `/` and `/:accounts` | The app, with Open Graph tags for that exact chart |
 | `/api/history?accounts=a,b` | `HistoryResponse` |
 | `/api/search?q=` | `SearchResponse` |
+| `/api/recent` | `RecentResponse`: the last 10 accounts searched for. `POST` records a search |
 | `/og/:accounts.png` | 1200x630 social image; accepts `range`, `from`, `to`, `mode`, `hide` |
 | `/embed/:accounts.svg` | Chart for READMEs; accepts the same, plus `theme`. Off by default: X data rules, 8 |
 | `/embed/:accounts` | Chart for an iframe; accepts the same, plus `theme`. Off by default, sample data only: X data rules, 8 |
@@ -64,6 +65,27 @@ after them; a bare `/api` is still a username.
   read. One not read for a week leaves autocomplete; opening its chart reads it again.
 - **Locks and limits** are single SQL statements, so they hold across Workers on
   either storage option.
+
+## Recent searches
+
+The homepage lists the last 10 different accounts that anyone searched for, newest first.
+
+- **What counts.** Only a username submitted in the search field, on the homepage or on a
+  chart, including one picked from its suggestions. The page reports it with
+  `POST /api/recent` once `/api/history` has found the account. Nothing else calls that:
+  not "Try", the list itself, links, reloads, images, crawlers or scheduled reads.
+  `last_requested_at` is a different thing: it is set by every chart, "Try" included.
+- **What is stored.** One time per account, `accounts.searched_at`. Nothing about who
+  searched, and no text that was typed. Deleting an account deletes it.
+- **What is listed.** Stored, active accounts, by X user id, under their current name. An
+  account is left out while its state is uncertain: not read for a week, as in
+  autocomplete, or its username has gone to someone else and we do not know the new one.
+- **Cost.** Neither request ever reads from X.
+- **Abuse.** A search is accepted only from our own page (`Sec-Fetch-Site`, or `Origin` in
+  old browsers), within the client's rate limit, and only for accounts already stored.
+  A script can still forge those headers and reorder the list, but not put anything else
+  in it.
+- The list is not cached, so a visitor's own search is there when they return.
 
 ## Chart and URL rules
 
@@ -113,7 +135,7 @@ cautious reading. This is not legal advice.
 
 1. **Suspended, protected and deleted accounts are withdrawn.** As soon as X
    reports one of these states for a tracked id, stop showing its name, avatar and
-   counts everywhere: page, API, search, social images, embeds and exports. It
+   counts everywhere: page, API, search, recent searches, social images, embeds and exports. It
    appears only in `errors`.
 2. **Then the stored data is deleted.** Delete it, including backfilled counts,
    once a second read by id at least 24 hours later gives any of these states. If

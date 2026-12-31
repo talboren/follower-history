@@ -112,7 +112,7 @@ order at every width:
 ```text
 Header      wordmark                              Star   theme
 Search      [ @ username, username          Show history ]
-Try / chips suggestions on home, account chips on a chart page
+Try / chips suggestions and recent searches on home, account chips on a chart page
 Heading     dates               Sample data   range  mode  calendar
 Chart       300px tall on phones, 420px from 640px
 Key         Observed  Estimated  No data  ...  Last reading
@@ -120,7 +120,7 @@ Actions     Copy link  Share to X  Download  View as table
 Footer      license, affiliation, remove an account, source
 ```
 
-The homepage has only the header, search, "Try" and footer.
+The homepage has only the header, search, "Try", recent searches and footer.
 
 ### Header
 
@@ -148,6 +148,11 @@ so that requests stay private.
 - "Try" has three to five text links, from a config file. Offer a comparison only
   when every account in it has at least two stored observations. With none, the row
   is blank. A link opens the comparison at its own address.
+- "Recent searches" is a 12px muted label over up to 10 links, newest first: a 20px avatar
+  and the @username, which is never cut off. No cards or borders. With none there is no
+  label either. Below 640px they are two columns with 44px rows, and a long name may take
+  two lines; under 360px the text is 12px. From 640px they are centred, wrapping lines.
+  The space for the longest names is always kept, so nothing moves when they arrive.
 - Heading, search and links share a centred column, 640px at most, that starts 16% of
   the window's height below the header. The footer sits at the bottom of the window.
   The position does not depend on the links, so nothing moves when they arrive.

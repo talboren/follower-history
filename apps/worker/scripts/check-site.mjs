@@ -109,6 +109,18 @@ for (const path of [`/embed/${names[0]}.svg`, `/embed/${names[0]}`]) {
   const { status } = await get(path);
   check(`${path} does not exist`, status === 404, `status ${status}`);
 }
+const recent = await (await get("/api/recent")).json();
+check(
+  "recent searches are a list of at most ten",
+  Array.isArray(recent.results) && recent.results.length <= 10,
+  JSON.stringify(recent).slice(0, 100),
+);
+const outsider = await fetch(`${origin}/api/recent`, { method: "POST", body: "{}" });
+check(
+  "only the site's own page can record a search",
+  outsider.status === 403,
+  `status ${outsider.status}`,
+);
 const dev = await get("/api/dev/stats");
 check("test controls are off", dev.status === 404, `status ${dev.status}`);
 

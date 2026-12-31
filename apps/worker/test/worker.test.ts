@@ -1,4 +1,4 @@
-import type { HistoryResponse } from "@follower-history/core";
+import type { HistoryResponse, RecentResponse } from "@follower-history/core";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { type Runtime, startRuntime } from "./runtime";
 
@@ -31,6 +31,25 @@ test.each(["d1", "durableObject"] as const)(
     // Everyone was given the same first reading, and it is still there.
     const live = ({ accounts }: HistoryResponse) => accounts[0]?.observations.at(-1);
     expect(new Set([...answers, await read()].map((answer) => live(answer)?.at)).size).toBe(1);
+
+    // Charts, link previews, their images and scheduled reads are not searches.
+    for (const path of ["/", "/talboren", "/og/talboren.png"]) {
+      expect((await server.fetch(path)).status).toBe(200);
+    }
+    const recent = async () => {
+      const { results } = (await (await server.fetch("/api/recent")).json()) as RecentResponse;
+      return results.map(({ username }) => username);
+    };
+    expect(await recent()).toEqual([]);
+    for (const id of ["fixture-talboren", "fixture-new_demo", "fixture-talboren"]) {
+      const response = await server.fetch("/api/recent", {
+        method: "POST",
+        headers: { "sec-fetch-site": "same-origin" },
+        body: JSON.stringify({ ids: [id] }),
+      });
+      expect(response.status).toBe(200);
+    }
+    expect(await recent()).toEqual(["talboren", "new_demo"]);
   },
   30_000,
 );

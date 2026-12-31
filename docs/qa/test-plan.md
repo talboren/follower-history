@@ -384,6 +384,13 @@ javascript:window.__xss=1
   comparison is offered only when every account in it has two readings.
 - **P4** With the provider or the API down, or no comparison ready, the page still loads
   and the search works. Nothing moves when the links arrive.
+- **P5** A searched account is first under "Recent searches" on returning to `/`, and for
+  other visitors on their next load. Searching it again moves it up without a second
+  entry. There are never more than 10. Before the first search there is no label.
+- **P6** Opening `/`, "Try", a recent search, a shared link or an image, and reloading, do
+  not change the list. Nor do names that are missing, suspended, protected or removed.
+- **P7** Removing an account removes it from the list. Recording and showing searches cause
+  no provider calls.
 
 ## Self-hosting
 
@@ -433,7 +440,7 @@ A criterion passes only when all its checks do.
 | SH-8 | S4, X9 | ER-8 | F8 | QA-3 | B7 |
 | SH-9 ★ | M5, S5 | ER-9 | D2 to D4 | QA-4 | O1 |
 | SH-10 ★ | M5, S6, C4 | ER-10 | D6 | | |
-| SH-11 | S9 | | | | |
+| SH-11 | S9 | | | HO-6 | P5 to P7 |
 | SH-12 | S6 | | | | |
 | SH-13 | S7 | | | | |
 | SH-14 | H8, D7, X4 | | | | |

@@ -3,7 +3,7 @@ import type { Entry } from "./api";
 type Code = NonNullable<Entry["error"]>["code"];
 
 /** Problems with the service, which say nothing about the account itself. */
-const TEMPORARY: ReadonlySet<Code> = new Set<Code>([
+export const TEMPORARY: ReadonlySet<Code> = new Set<Code>([
   "offline",
   "busy",
   "rate_limited",

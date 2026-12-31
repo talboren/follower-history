@@ -1,3 +1,4 @@
+import type { RecentResponse } from "@follower-history/core";
 import { selectProvider } from "@follower-history/providers";
 import { beforeEach, expect, test } from "vitest";
 import { type ApiContext, handleApi } from "../src/api";
@@ -78,6 +79,66 @@ test("refuses bad requests quickly", async () => {
   expect(await status("/api/history?accounts=%00,%ff,a%2Fb")).toBe(200);
   const limited = await call("/api/search?q=a", {}, { allow: async () => false });
   expect([limited.status, limited.headers.get("retry-after")]).toEqual([429, "60"]);
+});
+
+const OWN = { "sec-fetch-site": "same-origin" };
+const record = (body: unknown, headers: HeadersInit = OWN, over: Partial<ApiContext> = {}) =>
+  call("/api/recent", { method: "POST", headers, body: JSON.stringify(body) }, over);
+const recent = async () => {
+  const response = await call("/api/recent");
+  expect(response.headers.get("cache-control")).toBe("no-store");
+  const { results } = (await response.json()) as RecentResponse;
+  return results.map(({ username }) => username);
+};
+
+test("only a recorded search is listed, and removal takes it away", async () => {
+  await call("/api/history?accounts=talboren,shaharglazner");
+  await call("/api/search?q=talboren");
+  expect(await recent()).toEqual([]);
+
+  expect((await record({ ids: ["fixture-talboren"] })).status).toBe(200);
+  expect((await record({ ids: ["fixture-shaharglazner", "fixture-nobody"] })).status).toBe(200);
+  // A page load and a cached chart change nothing.
+  await call("/api/history?accounts=talboren");
+  expect(await recent()).toEqual(["shaharglazner", "talboren"]);
+
+  const headers = { authorization: "Bearer token" };
+  const init = { method: "DELETE", headers };
+  await call("/api/accounts/fixture-shaharglazner", init, { adminToken: "token" });
+  expect(await recent()).toEqual(["talboren"]);
+});
+
+test("a search is recorded only for our own page, within the rate limit", async () => {
+  await call("/api/history?accounts=talboren");
+  const ids = ["fixture-talboren"];
+  const refused: Record<string, string>[] = [
+    {},
+    { "sec-fetch-site": "cross-site" },
+    { "sec-fetch-site": "same-site" },
+    { "sec-fetch-site": "none" },
+    { "sec-fetch-site": "cross-site", origin: "https://example.test" },
+    { origin: "https://evil.example" },
+    { origin: "null" },
+  ];
+  for (const headers of refused) expect((await record({ ids }, headers)).status).toBe(403);
+  const limited = await record({ ids }, OWN, { allow: async () => false });
+  expect([limited.status, limited.headers.get("retry-after")]).toEqual([429, "60"]);
+  expect(await recent()).toEqual([]);
+
+  // A browser too old for the first header.
+  expect((await record({ ids }, { origin: "https://example.test" })).status).toBe(200);
+  expect(await recent()).toEqual(["talboren"]);
+});
+
+test("refuses a search that is not a short list of ids", async () => {
+  const bad = [null, [], {}, { ids: "1" }, { ids: [] }, { ids: [1] }, { ids: ["a b"] }];
+  for (const body of [...bad, { ids: Array(11).fill("1") }]) {
+    expect((await record(body)).status).toBe(400);
+  }
+  const broken = { method: "POST", headers: OWN, body: "{" };
+  expect((await call("/api/recent", broken)).status).toBe(400);
+  const response = await call("/api/recent", { method: "PUT" });
+  expect([response.status, response.headers.get("allow")]).toEqual([405, "GET, HEAD, POST"]);
 });
 
 test("removal needs the operator's token", async () => {
