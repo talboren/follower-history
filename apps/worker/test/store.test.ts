@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { ProviderLookup } from "@follower-history/core";
+import type { Observation, ProviderLookup } from "@follower-history/core";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
-import type { SqlDatabase } from "../src/database";
+import { d1Database, type SqlDatabase } from "../src/database";
+import type { Env } from "../src/index";
 import { Store } from "../src/store";
 import { type Runtime, startRuntime } from "./runtime";
 import { sqliteDatabase } from "./sqlite";
@@ -195,7 +196,7 @@ describe.each([
   });
 
   const recent = async (limit = 10) =>
-    (await store.recentSearches(limit)).map(({ username }) => username);
+    (await store.recentSearches(limit)).results.map(({ username }) => username);
 
   test("the last search is on top, each account once, up to the limit", async () => {
     const names = Array.from({ length: 12 }, (_, i) => `user_${i}`);
@@ -284,7 +285,8 @@ describe.each([
     await store.recordSearch(["1", "2"]);
     const listed = async (hours: number) => {
       now = START + HOUR + hours * HOUR;
-      return store.recentSearches(10);
+      const { results } = await store.recentSearches(10);
+      return results.map(({ trend, ...rest }) => ({ ...rest, days: trend.map((n) => n !== null) }));
     };
     const a = { id: "1", username: "a", displayName: "a", avatarUrl: null };
     const zero = { id: "2", username: "zero", displayName: "zero", avatarUrl: null };
@@ -293,11 +295,57 @@ describe.each([
       { ...a, followers: 120 },
       { ...zero, followers: 0 },
     ];
-    expect(await listed(47)).toEqual(fresh);
-    expect(await listed(48)).toEqual(fresh);
+    // The only day with a reading, two days ago.
+    const days = Array.from({ length: 8 }, (_, i) => i === 5);
+    expect(await listed(47)).toEqual(fresh.map((row) => ({ ...row, days })));
+    expect(await listed(48)).toEqual(fresh.map((row) => ({ ...row, days })));
+    const none = days.map(() => false);
     expect(await listed(49)).toEqual([
-      { ...a, followers: null },
-      { ...zero, followers: null },
+      { ...a, followers: null, days: none },
+      { ...zero, followers: null, days: none },
+    ]);
+  });
+
+  test("a recent search has the last observed count of each of 8 UTC days", async () => {
+    const at = (time: string, followers: number, kind: Observation["kind"] = "observed") => ({
+      at: `2026-12-${time}.000Z`,
+      followers,
+      kind,
+      source: "wayback",
+    });
+    now = Date.parse("2026-12-30T00:00:00Z");
+    await store.saveProfiles([profile("1", "a", 70), profile("2", "new", 5)], true);
+    await store.saveBackfill("1", [
+      at("22T23:59:59", 1),
+      at("23T00:00:00", 10),
+      at("24T08:00:00", 20),
+      at("24T23:59:59", 21),
+      // Only an estimate, then an estimate after an observed count.
+      at("25T12:00:00", 999, "estimated"),
+      at("26T10:00:00", 40),
+      at("26T12:00:00", 999, "estimated"),
+      at("29T23:59:59", 60),
+    ]);
+    now = Date.parse("2026-12-30T09:00:00Z");
+    await store.saveProfiles([profile("1", "a", 71)], false);
+    await store.recordSearch(["1", "2"]);
+    const trends = async () => {
+      const { results, today } = await store.recentSearches(10);
+      return [today, ...results.map(({ trend }) => trend)];
+    };
+    const none = Array(7).fill(null);
+    now = Date.parse("2026-12-30T23:59:59.999Z");
+    expect(await trends()).toEqual([
+      "2026-12-30",
+      [10, 21, null, 40, null, null, 60, 71],
+      [...none, 5],
+    ]);
+    // The next day begins, and nobody has been read in it yet.
+    now += 1;
+    expect(await trends()).toEqual([
+      "2026-12-31",
+      [21, null, 40, null, null, 60, 71, null],
+      [...none.slice(1), 5, null],
     ]);
   });
 
@@ -307,12 +355,10 @@ describe.each([
     await store.saveProfiles([profile("1", "a")], true);
     await store.recordSearch(["fixture-a"]);
     await fixtures.recordSearch(["1"]);
-    expect([await recent(), await fixtures.recentSearches(10)]).toEqual([[], []]);
+    const sample = async () => (await fixtures.recentSearches(10)).results;
+    expect([await recent(), await sample()]).toEqual([[], []]);
     await fixtures.recordSearch(["fixture-a"]);
-    expect([await recent(), await fixtures.recentSearches(10)]).toMatchObject([
-      [],
-      [{ id: "fixture-a" }],
-    ]);
+    expect([await recent(), await sample()]).toMatchObject([[], [{ id: "fixture-a" }]]);
   });
 
   test("only one caller reads a key at a time, and leases run out", async () => {
@@ -436,3 +482,56 @@ test("the migration for searches keeps every account, and lists none of them", (
   expect(db.prepare("SELECT * FROM accounts").all()).toEqual([{ ...before, searched_at: null }]);
   expect(db.prepare("SELECT followers FROM observations").all()).toEqual([{ followers: 5 }]);
 });
+
+// The free plan allows 5 million rows read a day, and every visit to the homepage does this.
+test("the recent searches read about 100 rows of D1, however often accounts are read", async () => {
+  const { d1, servers } = await cloudflare();
+  await d1();
+  const { DB } = await servers.d1.getWorker<Required<Env>>().getEnv();
+  let now = START - 8 * DAY;
+  let read = 0;
+  const counting: SqlDatabase = {
+    ...d1Database(DB),
+    async all<Row>(sql: string, params: (string | number | null)[] = []) {
+      const { results, meta } = await DB.prepare(sql)
+        .bind(...params)
+        .all<Row>();
+      read += meta.rows_read;
+      return results;
+    },
+  };
+  const store = new Store(counting, false, () => now);
+  const ids = Array.from({ length: 12 }, (_, i) => `${i}`);
+  const observation = () => ({
+    at: new Date(now).toISOString(),
+    followers: 2_000_000,
+    kind: "observed" as const,
+    source: "x-api",
+  });
+  const save = () =>
+    store.saveProfiles(
+      ids.map((id) => ({
+        id,
+        username: `user_${id}`,
+        displayName: id,
+        avatarUrl: null,
+        status: "active" as const,
+        observation: observation(),
+      })),
+      true,
+    );
+  await save();
+  // Every two hours, like the largest accounts.
+  const history: Observation[] = [];
+  for (; now <= START; now += 2 * HOUR) history.push(observation());
+  for (const id of ids) await store.saveBackfill(id, history);
+  now = START;
+  await save();
+  await store.recordSearch(ids);
+
+  read = 0;
+  const { results } = await store.recentSearches(10);
+  expect(results).toHaveLength(10);
+  expect(read).toBeGreaterThan(20);
+  expect(read).toBeLessThanOrEqual(100);
+}, 30_000);

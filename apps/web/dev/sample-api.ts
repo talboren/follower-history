@@ -8,7 +8,13 @@ import type {
   RecentResponse,
   SearchResponse,
 } from "@follower-history/core";
-import { MAX_ACCOUNTS, MAX_RECENT, parseUsernames } from "@follower-history/core";
+import {
+  MAX_ACCOUNTS,
+  MAX_RECENT,
+  parseUsernames,
+  TREND_DAYS,
+  toDateString,
+} from "@follower-history/core";
 import { createFixture } from "@follower-history/providers";
 
 /*
@@ -128,14 +134,22 @@ export async function respond(
 ): Promise<HistoryResponse | SearchResponse | RecentResponse | null> {
   // Always the same ten, whatever is searched for: the browser tests share this server.
   if (url.pathname === "/api/recent") {
+    const now = Date.now();
     const results = await Promise.all(
       KNOWN.slice(0, MAX_RECENT).map(async (name) => {
         const answer = await history(name);
-        const latest = "account" in answer ? answer.observations.at(-1) : undefined;
-        return { ...result(name), followers: latest?.followers ?? null };
+        const observations = "account" in answer ? answer.observations : [];
+        const trend = Array.from({ length: TREND_DAYS }, (_, i) => {
+          const date = toDateString(now - (TREND_DAYS - 1 - i) * DAY);
+          const reading = observations.findLast(
+            ({ at, kind }) => at.startsWith(date) && kind === "observed",
+          );
+          return reading?.followers ?? null;
+        });
+        return { ...result(name), followers: observations.at(-1)?.followers ?? null, trend };
       }),
     );
-    return { results, fixture: true };
+    return { results, today: toDateString(now), fixture: true };
   }
   if (url.pathname === "/api/search") {
     const q = (url.searchParams.get("q") ?? "").toLowerCase();

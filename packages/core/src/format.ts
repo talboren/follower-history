@@ -43,6 +43,11 @@ export function formatCompact(value: number): string {
   return `${(value / scale).toLocaleString(LOCALE, { maximumFractionDigits: digits })}${unit}`;
 }
 
+/** A change for tight spaces: +7, −59, 0, +18.5K. */
+export function formatCompactChange(value: number): string {
+  return signed(value, formatCompact(Math.abs(value)));
+}
+
 /** An axis label with just enough decimals to tell neighbouring ticks apart. */
 export function formatTick(value: number, step: number, max: number, mode: ChartMode): string {
   const size = Math.abs(value);

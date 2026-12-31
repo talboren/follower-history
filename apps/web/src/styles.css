@@ -376,18 +376,25 @@ main.home {
   font-size: inherit;
   font-weight: var(--weight-body);
 }
-.recent-unit {
+.recent-units {
+  display: flex;
+  gap: var(--space-2);
   margin-left: auto;
+  white-space: nowrap;
 }
 .recent ol {
   margin: 0;
   padding: 0;
   list-style: none;
 }
+/* The same columns in every row. The username comes first, so below 375px there is no
+   room for a graph. */
 .recent a {
-  display: flex;
+  display: grid;
+  grid-template: "avatar who count" 18px "avatar who change" 16px / 20px minmax(0, 1fr) 50px;
+  align-content: center;
   align-items: center;
-  gap: var(--space-2);
+  column-gap: var(--space-2);
   height: var(--recent-row);
   padding-inline: var(--space-3);
   border-top: 1px solid var(--border);
@@ -401,9 +408,12 @@ main.home {
 .recent a:focus-visible {
   outline-offset: -2px;
 }
+.recent .avatar {
+  grid-area: avatar;
+}
 .recent-who {
   display: grid;
-  flex: 1;
+  grid-area: who;
   /* Keeps right-to-left names on the left. */
   justify-items: start;
   min-width: 0;
@@ -421,9 +431,65 @@ main.home {
   line-height: var(--leading-xs);
   white-space: nowrap;
 }
+.recent-count,
+.recent-change {
+  text-align: right;
+  white-space: nowrap;
+}
+/* In the middle of the row, until there is a change to go below it. */
 .recent-count {
-  flex: none;
-  margin-left: var(--space-2);
+  grid-area: 1 / count / 3 / count;
+  line-height: 18px;
+}
+.recent-change + .recent-count {
+  grid-area: count;
+}
+.recent-change {
+  grid-area: change;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+}
+.trend,
+.recent-week {
+  display: none;
+}
+.trend svg {
+  display: block;
+  fill: var(--chart-1);
+}
+.trend svg:first-child {
+  display: none;
+}
+.trend path {
+  fill: none;
+  stroke: var(--chart-1);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.trend .trend-gap {
+  stroke: var(--chart-gap);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  stroke-linecap: butt;
+}
+@media (min-width: 375px) {
+  .recent a {
+    grid-template:
+      "avatar who trend count" 18px "avatar who trend change" 16px / 20px minmax(0, 1fr)
+      48px 50px;
+  }
+  .trend {
+    display: block;
+    grid-area: trend;
+  }
+  .recent-week {
+    display: inline;
+  }
+  .recent-brief {
+    display: none;
+  }
 }
 /* Narrow enough that the heading always takes two lines, in Geist or in the font shown
    until it loads. Otherwise the page jumps when it does. */
@@ -1234,6 +1300,32 @@ th {
   }
   .recent {
     --recent-row: 36px;
+  }
+  .recent a {
+    grid-template: "avatar who trend change count" / 20px minmax(0, 1fr) 96px 56px 56px;
+  }
+  .recent-count,
+  .recent-change + .recent-count {
+    grid-area: count;
+  }
+  .recent-count,
+  .recent-change {
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
+  }
+  .trend svg:first-child {
+    display: block;
+  }
+  .trend svg:last-child {
+    display: none;
+  }
+  /* Over the graph and the change. */
+  .recent-week {
+    width: 160px;
+  }
+  .recent-unit {
+    width: 56px;
+    text-align: right;
   }
   .recent-who {
     display: flex;

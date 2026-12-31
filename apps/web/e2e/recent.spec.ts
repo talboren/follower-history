@@ -2,6 +2,10 @@ import type { RecentResponse } from "@follower-history/core";
 import { expect, type Page, test } from "@playwright/test";
 import { field, open, tries } from "./helpers";
 
+const TODAY = "2026-12-30";
+/** Each day's count, oldest first: up 7 in the week. */
+const WEEK = [48_206, 48_207, 48_207, 48_208, 48_210, 48_211, 48_212, 48_213];
+
 /** A list like the server's, for one test. The page's own requests fill it. */
 async function mockRecent(page: Page, usernames: string[] = []) {
   const list = [...usernames];
@@ -20,8 +24,10 @@ async function mockRecent(page: Page, usernames: string[] = []) {
       displayName: username,
       avatarUrl: null,
       followers: 48_213,
+      trend: WEEK,
     }));
-    return route.fulfill({ json: { results, fixture: false } satisfies RecentResponse });
+    const json = { results, today: TODAY, fixture: false } satisfies RecentResponse;
+    return route.fulfill({ json });
   });
   return posts;
 }
@@ -32,6 +38,7 @@ const row = (over: Row) => ({
   displayName: over.username,
   avatarUrl: null,
   followers: 1000,
+  trend: Array(8).fill(null),
   ...over,
 });
 const answerRecent = (page: Page, body: unknown) =>
@@ -39,8 +46,9 @@ const answerRecent = (page: Page, body: unknown) =>
 
 const links = (page: Page) =>
   page.getByRole("region", { name: "Recent searches" }).getByRole("link");
-/** Everything a row says, spaces included. */
-const says = (name: string) => `${name[0]?.toUpperCase()}${name} @${name} 48.2K followers`;
+/** Everything in a row, spaces included. */
+const says = (name: string) =>
+  `${name[0]?.toUpperCase()}${name} @${name} +748.2K followers, up 7 since 23 Dec`;
 const TEN = Array.from({ length: 10 }, (_, i) => `user_${i}`);
 
 async function search(page: Page, text: string) {
@@ -158,9 +166,10 @@ const WIDEST = Array.from({ length: 10 }, (_, i) =>
     // Some names are written from right to left.
     displayName: (i % 2 ? "W" : "\u05E9").repeat(50),
     followers: 999_900,
+    trend: [100, 100, null, 200, null, null, 999_000, 999_900],
   }),
 );
-for (const width of [320, 359, 360, 390, 639, 640, 768, 1440]) {
+for (const width of [320, 359, 374, 375, 390, 639, 640, 768, 1440]) {
   test(`nothing moves when the longest rows arrive at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     let answer = () => {};
@@ -169,7 +178,7 @@ for (const width of [320, 359, 360, 390, 639, 640, 768, 1440]) {
     });
     await page.route("**/api/recent", async (route) => {
       await held;
-      await route.fulfill({ json: { results: WIDEST, fixture: true } });
+      await route.fulfill({ json: { results: WIDEST, today: TODAY, fixture: true } });
     });
     await page.goto("/");
     await page.evaluate(() => document.fonts.ready);
@@ -185,22 +194,43 @@ for (const width of [320, 359, 360, 390, 639, 640, 768, 1440]) {
       all.map((link) => link.getBoundingClientRect().height),
     );
     expect(new Set(heights)).toEqual(new Set([width < 640 || touch ? 44 : 36]));
-    // The name gives way. The username and the count are whole, apart and inside the row.
-    // At 320px in WebKit, the widest username takes 1px of the 16px gap.
+    // The name gives way. Everything else is whole, 8px apart and inside the row.
     const wrong = await links(page).evaluateAll((all) =>
       all
         .filter((link) => {
           const part = (name: string) => link.querySelector(name) as HTMLElement;
-          const [name, handle, count] = [".recent-name", ".recent-handle", ".recent-count"].map(
-            (selector) => part(selector).getBoundingClientRect(),
-          ) as [DOMRect, DOMRect, DOMRect];
+          const [name, handle, count, change, graph] = [
+            ".recent-name",
+            ".recent-handle",
+            ".recent-count",
+            ".recent-change",
+            ".trend",
+          ].map((selector) => part(selector).getBoundingClientRect()) as [
+            DOMRect,
+            DOMRect,
+            DOMRect,
+            DOMRect,
+            DOMRect,
+          ];
           const box = link.getBoundingClientRect();
+          // Below 375px there is no graph.
+          const end = graph.width ? graph.left : Math.min(count.left, change.left);
+          const inline = change.right < count.left;
+          const whole = [".recent-count", ".recent-change"].every(
+            (selector) => part(selector).scrollWidth <= part(selector).clientWidth,
+          );
           return !(
-            name.right <= (name.top === handle.top ? handle.left - 7.5 : count.left - 14) &&
+            whole &&
+            graph.width === (innerWidth < 375 ? 0 : innerWidth < 640 ? 48 : 96) &&
+            inline === innerWidth >= 640 &&
+            (inline || change.top >= count.bottom - 0.5) &&
+            change.bottom <= box.bottom &&
+            (!graph.width || graph.right <= Math.min(count.left, change.left) - 7.5) &&
+            name.right <= (name.top === handle.top ? handle.left : end) - 7.5 &&
             part(".recent-handle").scrollWidth <= Math.ceil(handle.width) &&
             handle.height <= 20 &&
             Math.abs(name.left - box.left - 40) < 0.5 &&
-            handle.right <= count.left - 14 &&
+            handle.right <= end - 7.5 &&
             Math.abs(box.right - count.right - 12) < 0.5
           );
         })
@@ -225,7 +255,7 @@ test("a count that is not known is blank, and zero is a count", async ({ page })
     row({ username: "none", followers: 0 }),
     row({ username: "nameless", displayName: "", followers: 2_310_000 }),
   ];
-  await answerRecent(page, { results, fixture: false });
+  await answerRecent(page, { results, today: TODAY, fixture: false });
   await page.goto("/");
   await expect(links(page)).toHaveText([
     "Oold @old",
@@ -243,13 +273,103 @@ test("the followers label goes when no count is known", async ({ page }) => {
   await expect(page.locator(".recent-head")).toHaveText("Recent searchesSample data");
 });
 
+test("an answer from before the graphs were added still makes a list", async ({ page }) => {
+  const { trend, ...old } = row({ username: "a" });
+  await answerRecent(page, { results: [old], fixture: false });
+  await page.goto("/");
+  await expect(links(page)).toHaveText(["Aa @a 1,000 followers"]);
+  await expect(page.locator(".recent-head")).toHaveText("Recent searchesFollowers");
+  await expect(page.locator(".trend svg")).toHaveCount(0);
+});
+
 test("an answer from before the counts were added still makes a list", async ({ page }) => {
-  const { followers, ...old } = row({ username: "a" });
+  const { followers, trend, ...old } = row({ username: "a" });
   await answerRecent(page, { results: [old] });
   await page.goto("/");
   await expect(links(page)).toHaveText(["Aa @a"]);
   await expect(page.locator(".recent-head")).toHaveText("Recent searches");
 });
+
+const N = null;
+test("graphs with every length of history say only what was observed", async ({ page }) => {
+  await answerRecent(page, {
+    results: [
+      row({ username: "none", followers: 20 }),
+      row({ username: "one", followers: 39, trend: [N, N, N, N, N, N, N, 39] }),
+      row({ username: "two", followers: 41, trend: [N, N, N, N, N, N, 100, 41] }),
+      row({ username: "eight", followers: 48_213, trend: WEEK }),
+      row({ username: "gap", followers: 314, trend: [311, 312, N, 312, N, 313, 314, 314] }),
+      row({ username: "flat", followers: 39, trend: Array(8).fill(39) }),
+      row({ username: "old", followers: null }),
+    ],
+    today: TODAY,
+    fixture: false,
+  });
+  await page.goto("/");
+  await expect(links(page)).toHaveCount(7);
+  const names = [
+    "none @none 20 followers",
+    "one @one 39 followers",
+    "two @two 41 followers, down 59 since 29 Dec",
+    "eight @eight 48.2K followers, up 7 since 23 Dec",
+    "gap @gap 314 followers, up 3 since 23 Dec",
+    "flat @flat 39 followers, no change since 23 Dec",
+    "old @old",
+  ];
+  for (const [i, name] of names.entries()) {
+    await expect(links(page).nth(i)).toHaveAccessibleName(name);
+  }
+  await page.evaluate(() => document.fonts.ready);
+  const rows = await links(page).evaluateAll((all) =>
+    all.map((link) => {
+      const graph = [...link.querySelectorAll("svg")].filter((svg) => svg.checkVisibility());
+      const middle = (box?: DOMRect) => (box ? box.y + box.height / 2 : 0);
+      const count = link.querySelector(".recent-count")?.getBoundingClientRect();
+      return {
+        graphs: graph.length,
+        line: graph[0]?.querySelector(".trend-line")?.getAttribute("d")?.split("M").length ?? 0,
+        gaps: graph[0]?.querySelector(".trend-gap")?.getAttribute("d")?.split("M").length ?? 0,
+        dots: graph[0]?.querySelectorAll("circle").length ?? 0,
+        change: link.querySelector(".recent-change")?.textContent ?? "",
+        centred: Math.abs(middle(count) - middle(link.getBoundingClientRect())) <= 1,
+      };
+    }),
+  );
+  const wide = (page.viewportSize()?.width ?? 0) >= 640;
+  const centred = { change: "", centred: true };
+  // `line` and `gaps` are one more than their parts.
+  expect(rows).toEqual([
+    { graphs: 0, line: 0, gaps: 0, dots: 0, ...centred },
+    { graphs: 1, line: 0, gaps: 0, dots: 1, ...centred },
+    { graphs: 1, line: 2, gaps: 0, dots: 1, change: "−59", centred: wide },
+    { graphs: 1, line: 8, gaps: 0, dots: 1, change: "+7", centred: wide },
+    { graphs: 1, line: 4, gaps: 3, dots: 2, change: "+3", centred: wide },
+    { graphs: 1, line: 8, gaps: 0, dots: 1, change: "0", centred: wide },
+    { graphs: 0, line: 0, gaps: 0, dots: 0, change: "", centred: false },
+  ]);
+});
+
+for (const [width, fixture, text] of [
+  [374, false, "Recent searches Followers, 7 days"],
+  [374, true, "Recent searches Sample data Followers"],
+  [375, false, "Recent searches Last 7 days Followers"],
+  [320, true, "Recent searches Sample data Followers"],
+  [1440, true, "Recent searches Sample data Last 7 days Followers"],
+] as const) {
+  test(`the header names the columns at ${width}px${fixture ? ", with sample data" : ""}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const results = [row({ username: "a", followers: 48_213, trend: WEEK })];
+    await answerRecent(page, { results, today: TODAY, fixture });
+    await page.goto("/");
+    await expect(links(page)).toHaveCount(1);
+    const head = page.locator(".recent-head");
+    expect((await head.innerText()).replace(/\s+/g, " ").replace(" ,", ",")).toBe(text);
+    expect(await head.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    await expect(head).toHaveCSS("height", "32px");
+  });
+}
 
 test("the list is reached and opened with the keyboard", async ({ page, browserName }) => {
   test.skip(browserName === "webkit", "Safari skips links unless a setting is on");

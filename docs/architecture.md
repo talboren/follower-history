@@ -21,7 +21,7 @@ pnpm workspaces, Node 24, strict TypeScript, Vitest, Playwright.
 | `/` and `/:accounts` | The app, with Open Graph tags for that exact chart |
 | `/api/history?accounts=a,b` | `HistoryResponse` |
 | `/api/search?q=` | `SearchResponse` |
-| `/api/recent` | `RecentResponse`: the last 10 accounts searched for, with their latest stored count. `POST` records a search |
+| `/api/recent` | `RecentResponse`: the last 10 accounts searched for, with their latest stored count and the last 7 days. `POST` records a search |
 | `/og/:accounts.png` | 1200x630 social image; accepts `range`, `from`, `to`, `mode`, `hide` |
 | `/embed/:accounts.svg` | Chart for READMEs; accepts the same, plus `theme`. Off by default: X data rules, 8 |
 | `/embed/:accounts` | Chart for an iframe; accepts the same, plus `theme`. Off by default, sample data only: X data rules, 8 |
@@ -83,7 +83,15 @@ The homepage lists the last 10 different accounts that anyone searched for, newe
 - **What is shown.** The profile and the latest stored count, `accounts.followers`. A count
   over 48 hours old is `null`, because the list has no room for its date. The time of a
   search is never returned.
-- **Cost.** Neither request ever reads from X.
+- **The last 7 days.** `trend` has one value for each of 8 UTC days, oldest first: that
+  day's last observed count, or `null`. It is never an estimate or a guess between two
+  days, and all of it is `null` when the count is. `today` is the date of the last value,
+  chosen by the Worker, so that the page does not depend on the visitor's clock. The page
+  still shows the list when an answer has neither field.
+- **Cost.** Neither request ever reads from X. D1's free plan allows 5 million rows read a
+  day and every visit to the homepage reads the list, so each day's last reading is one
+  lookup by primary key: about 90 rows for ten accounts, about 55,000 visits a day. A
+  test holds it to 100. Reading every reading of those days would take up to 990.
 - **Abuse.** A search is accepted only from our own page (`Sec-Fetch-Site`, or `Origin` in
   old browsers), within the client's rate limit, and only for accounts already stored.
   A script can still forge those headers and reorder the list, but not put anything else
