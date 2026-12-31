@@ -145,12 +145,18 @@ so that requests stay private.
   not open the keyboard.
 - The page always starts empty: no chart, no loading chart, no space for one and no
   Share actions. Under the search there are only links.
-- "Try" has three to five text links, from a config file. Offer a comparison only
+- "Try" has up to five text links, from a config file. Offer a comparison only
   when every account in it has at least two stored observations. With none, the row
   is blank. A link opens the comparison at its own address.
+- "Try" is always one line: 44px tall under 640px and on touch screens, 36px otherwise,
+  centred, as wide as the search field, 16px between items. It shows the links that fit
+  whole, in the config's order, and stops at the first that does not; the first always
+  shows. A link that does not fit is out of the page for keyboards and screen readers too.
+  Nothing wraps, scrolls sideways or is cut off, and the line keeps its height with no
+  links. Put short pairs first, so that a phone has room for two.
 - "Recent searches" is a list of up to 10 rows, newest first, as wide as the search
-  field: a 20px avatar, display name, @username and the latest stored count, under a
-  12px muted header. A 1px `--border` line sits above each row. The whole row is the
+  field: a 20px avatar, display name, @username, a graph of the last 7 days, the change
+  in that time and the latest stored count, under a 12px muted header. A 1px `--border` line sits above each row. The whole row is the
   link. Rows are 36px, or 44px under 640px and on touch screens; under 640px the
   username goes below the name. The username is never cut off; the name is. A count over
   48 hours old is left out. We do not show when a search was made. With no entries there
@@ -164,9 +170,51 @@ so that requests stay private.
   the window's height below the header, or less in a low window to leave room for rows.
   The footer sits at the bottom of the window. The position does not depend on the links,
   so nothing moves when they arrive.
-- Below 640px the heading is at most 300px wide and the links 260px, so each takes two
-  lines in Geist and in the fallback font. Nothing moves when Geist loads. The space for
-  both lines of links is always kept.
+- Below 640px the heading is at most 300px wide, so it takes two lines in Geist and in
+  the fallback font. Nothing moves when Geist loads.
+
+#### The 7-day graph
+
+A small line in each row says which way the count is going; the number beside it says by
+how much. `mockups/assets/trend.js` is a working reference. Add `?data=start` (the second
+day of tracking), `widest` or `none`, and `?try=1` to `3`, to the mockup.
+
+| | From 640px | 375 to 639px | Below 375px |
+| --- | --- | --- | --- |
+| Graph | 96 x 20px | 48 x 24px | None: the username needs the room |
+| Change | 56px column, 14/20 | Under the count, 12/16 | Under the count, 12/16 |
+| Count | 56px column | 50px column | 50px column |
+| Header | "Last 7 days", "Followers" | "Last 7 days", "Followers" | "Followers, 7 days" |
+
+Columns are 8px apart and the same in every row. If the "Sample data" badge leaves no room
+below 375px, the header says only "Followers".
+
+- **Time:** the same 8 UTC days for every row, from 7 days ago on the left to today on the
+  right, one point a day: that day's last observed count. A short history is a short line
+  at the right. It is never stretched to fill the space. Estimates are left out.
+- **Height:** each row has its own scale. The full height is the largest of: the difference
+  between the highest and lowest point, 1% of the latest count, and 10 followers. The line
+  is centred in it. So +1 on 39 followers stays almost flat, and only a change of 1% or
+  more in the week uses the full height.
+- **Line:** 1.5px, straight segments, `--chart-1`, the colour the account has on its own
+  chart, with a 2.25px-radius dot on the newest point. No fill, axis, tooltip or animation.
+- **Direction is not coloured.** Green and red would call a loss bad, and the sign says it
+  without colour.
+- **Change:** newest point minus the oldest point in the graph, muted, with its sign: "+7",
+  "−59", "0". Same number format as the count.
+
+| Days with a reading | Graph | Change |
+| --- | --- | --- |
+| None, or the count is over 48 hours old | Blank, like the count | Blank |
+| 1 | The dot alone | Blank. On phones the count is centred in the row |
+| 2 or more | Line | Number |
+| All the same | Level line in the middle | "0" |
+| A day or more missing | 1px `--chart-gap` dashes, `2 2`, across the missing days. A lone day between gaps is a 1px-radius dot | Number |
+
+The graph is hidden from screen readers. The row's link says it in words: "Sample Ada
+@sample_ada 949 followers, up 7 since 23 Dec", "down 59 since", or "no change since", with
+the date of the oldest point. With one reading it stops after "followers". This is the same
+at every width.
 
 ### Chart page: [`compare.html`](./mockups/compare.html)
 
@@ -284,7 +332,7 @@ instead, all three outputs must still match these rules.
 
 ### Lines and points
 
-- 2px, straight segments, round joins. No curves, fills or shadows.
+- 2px (1.5px in the homepage's small graphs), straight segments, round joins. No curves, fills or shadows.
 - Points have a 3px radius and a 1.5px background-colour ring. Draw them where
   neighbours on both sides are at least 16px away. Always draw a point at both
   ends of every unbroken run, at 2px radius if a neighbour is within 8px. Always

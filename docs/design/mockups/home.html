@@ -1,8 +1,18 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Home</title>
 <link rel="icon" href="../favicon.svg"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&family=Geist+Mono:wght@400..500&display=swap">
-<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/mock.css"></head><body>
-<script src="assets/chart.js"></script><script src="assets/app.js"></script><script>
+<link rel="stylesheet" href="../tokens.css"><link rel="stylesheet" href="assets/mock.css"><link rel="stylesheet" href="assets/home.css"></head><body>
+<script src="assets/chart.js"></script><script src="assets/app.js"></script><script src="assets/trend.js"></script><script>
+// ?data=full (default) | start (first two days of tracking) | widest | none, and ?try=1 | 2 | 3
+const N = null, sets = {
+  full: [["Sample Ada", "sample_ada", [942, 943, 943, 944, 946, 947, 948, 949]], ["Sample Marlowe Quinn", "sample_mar_quin", [66210, 66260, 66330, 66420, 66480, 66590, 66640, 66720]], ["Sample Lin", "sample_lin", [39, 39, 39, 39, 39, 39, 39, 39]], ["Sample Kit", "sample_kit", [9460, 9452, 9449, 9431, 9424, 9415, 9409, 9401]], ["Sample Ola", "sample_ola", [2304100, 2304900, 2305800, 2306400, 2307300, 2308200, 2309300, 2310200]], ["Sample Ben", "sample_ben", [311, 312, N, N, 312, 313, 314, 314]], ["Sample Ivy", "sample_ivy", [12100, 12140, 12150, 12900, 15300, 17800, 18900, 19400]], ["Sample Noa", "sample_noa", [N, N, N, N, N, 75210, 75260, 75300]], ["Sample Mo", "sample_mo", [N, N, N, N, N, N, N, 1284]], ["Sample Gus", "sample_gus", N]],
+  start: [["Sample Lin", "sample_lin", [N, N, N, N, N, N, N, 39]], ["Sample Ben", "sample_ben", [N, N, N, N, N, N, 313, 314]], ["Sample Ada", "sample_ada", [N, N, N, N, N, N, 948, 949]], ["Sample Marlowe Quinn", "sample_mar_quin", [N, N, N, N, N, N, 66640, 66720]], ["Sample Noa", "sample_noa", [N, N, N, N, N, N, 75260, 75300]], ["Sample Kit", "sample_kit", [N, N, N, N, N, N, 9409, 9401]], ["Sample Mo", "sample_mo", [N, N, N, N, N, N, N, 1284]], ["Sample Ola", "sample_ola", [N, N, N, N, N, N, 2309300, 2310200]], ["Sample Ivy", "sample_ivy", [N, N, N, N, N, N, N, 19400]], ["Sample Gus", "sample_gus", [N, N, N, N, N, N, 211, 211]]],
+  widest: Array.from({ length: 10 }, (_, i) => ["W".repeat(50), "WWWWWWWWWWWWWW" + i, [400000, 500000, 600000, 700000, 800000, 900000, 950000, 999900]]), none: [],
+};
+const rows = sets[q.get("data") || "full"], tries = ["demo_a vs demo_b", "demo_river vs demo_c", "demo_lin vs demo_marlowe"].slice(0, +(q.get("try") || 2));
 mount(`<div class="home"><h1>See and compare X follower counts over time</h1>${search(true)}
-<div class="try"><span class="muted">Try</span><a href="compare.html">sample_ada vs sample_lin</a><a href="ten.html">10 sample accounts</a></div></div>`);
+<div class="try"><span class="muted">Try</span>${tries.map((t) => `<a href="compare.html">${t}</a>`).join("")}</div>
+<section class="recent" aria-labelledby="rt">${rows.length ? `<div class="recent-head"><h2 id="rt">Recent searches</h2><span class="badge">Sample data</span><span class="h-trend" aria-hidden="true">Last 7 days</span><span class="h-count" aria-hidden="true">Followers<span class="h-small">, 7 days</span></span></div>
+<ol>${rows.map(recentRow).join("")}</ol>` : ""}</section></div>`);
+fitTry($(".try"));
 </script></body></html>
