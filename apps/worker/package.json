@@ -10,9 +10,8 @@
     "build": "wrangler deploy --dry-run --outdir dist",
     "typecheck": "tsc -p .",
     "deploy:production": "pnpm web && wrangler deploy --env=\"\"",
-    "preview:check": "pnpm web && wrangler deploy --dry-run --env preview && wrangler deploy --dry-run --env preview-durable-object",
-    "preview:deploy": "pnpm web && wrangler deploy --env preview",
-    "preview:deploy-durable-object": "pnpm web && wrangler deploy --env preview-durable-object",
+    "live:check": "pnpm web && wrangler deploy --dry-run --env live",
+    "live:deploy": "pnpm web && wrangler deploy --env live",
     "check-site": "node scripts/check-site.mjs"
   },
   "dependencies": {
