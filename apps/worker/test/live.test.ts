@@ -18,7 +18,11 @@ test("the public site uses nothing but its own", () => {
   expect(config.d1_databases.map((database) => database.database_name)).toEqual([
     "follower-history-preview",
   ]);
-  expect(config.routes).toEqual([{ pattern: "followerhistory.tal.bo", custom_domain: true }]);
+  expect(config.routes).toEqual(
+    ["follower-history.com", "www.follower-history.com", "followerhistory.tal.bo"].map(
+      (pattern) => ({ pattern, custom_domain: true }),
+    ),
+  );
   expect([config.workers_dev, config.preview_urls]).toEqual([true, false]);
   const outside = [
     config.services,
@@ -34,7 +38,7 @@ test("the public site uses nothing but its own", () => {
     DAILY_BUDGET_USD: "1.6",
     CLIENT_DAILY_READS: "20",
     DATA_PROVIDER: "x-api",
-    SITE_HOST: "followerhistory.tal.bo",
+    SITE_HOST: "follower-history.com",
   });
 });
 
@@ -58,12 +62,20 @@ test("any other address redirects to the same chart on the public one", async ()
   const server = createTestHarness({ workers: [{ configPath, env, secrets }] });
   try {
     await server.listen();
+    const worker = server.getWorker();
     const path = "/talboren,shaharglazner?range=90d&mode=growth";
-    const response = await server.fetch(path, { redirect: "manual" });
-    expect([response.status, response.headers.get("location")]).toEqual([
-      301,
-      `https://followerhistory.tal.bo${path}`,
-    ]);
+    for (const host of [
+      "www.follower-history.com",
+      "followerhistory.tal.bo",
+      "follower-history-preview.talboren2.workers.dev",
+    ]) {
+      const response = await worker.fetch(`https://${host}${path}`, { redirect: "manual" });
+      expect([host, response.status, response.headers.get("location")]).toEqual([
+        host,
+        301,
+        `https://follower-history.com${path}`,
+      ]);
+    }
   } finally {
     await server.close();
   }
@@ -76,7 +88,7 @@ test("http redirects to the same address on https, which does not redirect again
     // Asked directly: the harness's own address turns https back into http in redirects.
     const worker = server.getWorker();
     await worker.applyD1Migrations("DB");
-    const site = "followerhistory.tal.bo";
+    const site = "follower-history.com";
     for (const path of [
       "/",
       "/talboren",

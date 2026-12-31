@@ -1,12 +1,14 @@
 # Deploying the public site
 
-<https://followerhistory.tal.bo> is one Worker and one D1 database on Cloudflare's free
+<https://follower-history.com> is one Worker and one D1 database on Cloudflare's free
 plan. It shows real counts only, search engines may list it, and embeds are off. To run
 your own copy, read [Self-hosting](self-hosting.md) instead.
 
 Both are called `follower-history-preview`, because the site began as the preview. Its
 history and its X credential are there, and Cloudflare never shows a secret again, so
-they stayed. The preview's `workers.dev` address redirects to the site.
+they stayed. Three addresses redirect to the site: `www.follower-history.com`, its first
+address `followerhistory.tal.bo`, and the preview's `workers.dev` one. Keep the last two:
+links to them have been shared.
 
 Run everything from a clean checkout of `main`, in the repository root.
 
@@ -30,7 +32,7 @@ is expected. Then, with `CLOUDFLARE_API_TOKEN` set:
 wr d1 time-travel info DB --env live           # note the bookmark: it restores the data
 wr d1 migrations apply DB --env live --remote  # only if apps/worker/migrations has a new file
 pnpm --filter ./apps/worker live:deploy
-pnpm --filter ./apps/worker check-site https://followerhistory.tal.bo --data real --index
+pnpm --filter ./apps/worker check-site https://follower-history.com --data real --index
 ```
 
 The check asks for two accounts that are already stored. It can cost two paid reads.
@@ -59,7 +61,7 @@ which also ends the old one.
 ADMIN_TOKEN=$(openssl rand -hex 32)
 printf %s "$ADMIN_TOKEN" | wr secret put ADMIN_TOKEN --env live
 curl -X DELETE -H "Authorization: Bearer $ADMIN_TOKEN" \
-  https://followerhistory.tal.bo/api/accounts/<X user id>
+  https://follower-history.com/api/accounts/<X user id>
 unset ADMIN_TOKEN
 ```
 
