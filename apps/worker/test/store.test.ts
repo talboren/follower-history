@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import type { ProviderLookup } from "@follower-history/core";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import type { SqlDatabase } from "../src/database";
@@ -193,6 +194,103 @@ describe.each([
     expect(await store.search("a", 8)).toHaveLength(1);
   });
 
+  const recent = async (limit = 10) =>
+    (await store.recentSearches(limit)).map(({ username }) => username);
+
+  test("the last search is on top, each account once, up to the limit", async () => {
+    const names = Array.from({ length: 12 }, (_, i) => `user_${i}`);
+    await store.saveProfiles(
+      names.map((name, i) => profile(`${i}`, name)),
+      true,
+    );
+    // Asked for, but never searched for.
+    expect(await recent()).toEqual([]);
+    for (let i = 0; i < 12; i++) {
+      now += 1000;
+      await store.recordSearch([`${i}`]);
+    }
+    expect(await recent()).toEqual(names.slice(2).reverse());
+
+    now += 1000;
+    await store.recordSearch(["5"]);
+    expect(await recent()).toEqual([
+      "user_5",
+      ...names
+        .slice(2)
+        .reverse()
+        .filter((name) => name !== "user_5"),
+    ]);
+
+    // Typed together: in the order typed.
+    now += 1000;
+    await store.recordSearch(["3", "0", "3"]);
+    expect(await recent(3)).toEqual(["user_3", "user_0", "user_5"]);
+  });
+
+  test("other reads and requests do not change the recent searches", async () => {
+    await store.saveProfiles([profile("1", "a"), profile("2", "b")], true);
+    await store.recordSearch(["1"]);
+    now += 2 * HOUR;
+    await store.recordSearch(["2"]);
+    now += 2 * HOUR;
+    await store.touch([...(await store.byId(["1"])).values()]);
+    await store.saveProfiles([profile("1", "a", 101)], true);
+    expect(await recent()).toEqual(["b", "a"]);
+  });
+
+  test("a renamed account is listed once, under the name it has now", async () => {
+    await store.saveProfiles([profile("1", "before")], true);
+    await store.recordSearch(["1"]);
+    now += HOUR;
+    await store.saveProfiles([profile("1", "after")], false);
+    await store.recordSearch(["1"]);
+    expect(await recent()).toEqual(["after"]);
+    // Someone else has the name now, and this account's new one is not known yet.
+    await store.saveProfiles([profile("2", "after")], true);
+    expect(await recent()).toEqual([]);
+    await store.saveProfiles([profile("1", "latest")], false);
+    expect(await recent()).toEqual(["latest"]);
+  });
+
+  test("only stored, active accounts are recent searches", async () => {
+    await store.saveProfiles(
+      ["1", "2", "3", "4"].map((id) => profile(id, `user_${id}`)),
+      true,
+    );
+    await store.recordSearch(["1", "2", "3", "4", "unknown"]);
+    await store.withdraw("1", "suspended");
+    await store.withdraw("2", "not_found");
+    await store.remove("3", true);
+    expect(await recent()).toEqual(["user_4"]);
+
+    // Removed, and searched for again.
+    await store.saveProfiles([profile("3", "user_3")], true);
+    await store.recordSearch(["3", "1"]);
+    expect(await recent()).toEqual(["user_4"]);
+
+    // Restored by X within a day.
+    await store.saveProfiles([profile("1", "user_1")], false);
+    expect(await recent()).toEqual(["user_1", "user_4"]);
+
+    // Not read for a week: it may have been suspended since.
+    now += 8 * DAY;
+    expect(await recent()).toEqual([]);
+  });
+
+  test("recent searches of fixtures and real accounts are separate", async () => {
+    const fixtures = new Store(db, true, () => now);
+    await fixtures.saveProfiles([profile("fixture-a", "a")], true);
+    await store.saveProfiles([profile("1", "a")], true);
+    await store.recordSearch(["fixture-a"]);
+    await fixtures.recordSearch(["1"]);
+    expect([await recent(), await fixtures.recentSearches(10)]).toEqual([[], []]);
+    await fixtures.recordSearch(["fixture-a"]);
+    expect([await recent(), await fixtures.recentSearches(10)]).toMatchObject([
+      [],
+      [{ id: "fixture-a" }],
+    ]);
+  });
+
   test("only one caller reads a key at a time, and leases run out", async () => {
     const claims = await Promise.all([1, 2, 3].map(() => store.claimReads(["a", "b"], 1000)));
     expect(claims.map(({ size }) => size).sort()).toEqual([0, 0, 2]);
@@ -297,4 +395,20 @@ describe.each([
     expect(await ids("Иван PET")).toEqual(["1"]);
     expect(await ids("ÉLAN")).toEqual(["2"]);
   });
+});
+
+test("the migration for searches keeps every account, and lists none of them", () => {
+  const db = new DatabaseSync(":memory:");
+  const migrate = (file: string) =>
+    db.exec(readFileSync(join(import.meta.dirname, "../migrations", file), "utf8"));
+  migrate("0001_init.sql");
+  migrate("0002_tracking_started.sql");
+  db.exec(`INSERT INTO accounts (id, fixture, username, username_key, display_name, status,
+             tracking_started_at, last_requested_at, next_poll_at)
+           VALUES ('1', 0, 'A', 'a', 'A', 'active', '2026', '2026', '2026')`);
+  db.exec("INSERT INTO observations VALUES ('1', '2026', 'x-api', 5, 'observed', NULL, '2026')");
+  const before = db.prepare("SELECT * FROM accounts").get();
+  migrate("0003_searches.sql");
+  expect(db.prepare("SELECT * FROM accounts").all()).toEqual([{ ...before, searched_at: null }]);
+  expect(db.prepare("SELECT followers FROM observations").all()).toEqual([{ followers: 5 }]);
 });

@@ -2,6 +2,8 @@ import {
   type AccountError,
   type AccountHistory,
   type HistoryResponse,
+  type RecentResponse,
+  type RecordSearchRequest,
   type SearchResponse,
   usernameKey,
 } from "@follower-history/core";
@@ -63,4 +65,28 @@ export async function searchAccounts(
   if (!response.ok) return [];
   const body = (await response.json()) as Partial<SearchResponse>;
   return Array.isArray(body.results) ? body.results : [];
+}
+
+/** Null when there is no usable answer. */
+export async function fetchRecent(): Promise<RecentResponse["results"] | null> {
+  try {
+    const response = await fetch("/api/recent");
+    const body = (await response.json()) as Partial<RecentResponse>;
+    return Array.isArray(body.results) ? body.results : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Never rejects: a search that is not recorded is only missing from a list. */
+export async function postSearch(ids: string[]): Promise<void> {
+  try {
+    await fetch("/api/recent", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ids } satisfies RecordSearchRequest),
+      // Also when the visitor leaves at once.
+      keepalive: true,
+    });
+  } catch {}
 }

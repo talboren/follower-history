@@ -347,6 +347,44 @@ main.home {
 .try a:hover {
   text-decoration-color: currentColor;
 }
+/* As high as ten names can be, so that nothing moves whatever arrives. */
+.recent {
+  min-height: 264px;
+  margin-top: var(--space-4);
+}
+.recent h2 {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-body);
+  line-height: 24px;
+  text-align: center;
+}
+.recent ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-4);
+}
+.recent a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  line-height: 18px;
+  text-decoration: none;
+}
+/* The longest names take two lines on the narrowest phones. */
+.recent a span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 359px) {
+  .recent li {
+    font-size: var(--text-xs);
+  }
+}
+.recent a:hover span:last-child {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 /* Narrow enough that the heading and the links always take two lines, in Geist or in
    the font shown until it loads. Otherwise the page jumps when it does. */
 @media (max-width: 639px) {
@@ -1038,6 +1076,18 @@ th {
   .try,
   .try a {
     min-height: 36px;
+  }
+  /* The longest names fit two to a line, which makes five lines. */
+  .recent {
+    min-height: 204px;
+  }
+  .recent ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .recent a {
+    height: 36px;
   }
   .controls {
     width: auto;

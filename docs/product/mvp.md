@@ -205,11 +205,13 @@ decreasing count, 0 followers, and over 100 million followers. "Phone" is 390 px
 
 - **HO-1** `/` shows a working search first, focused on desktop.
 - **HO-2** `/` starts empty. It never draws a chart, a loading chart or space for
-  one, only the search and links to comparisons.
+  one, only the search, links to comparisons and recent searches.
 - **HO-3 (live)** Three to five comparisons each open a working chart at their own
   address. One is offered only when every account in it has at least two readings.
 - **HO-4** There is no signup, onboarding, marketing section, feature card or sidebar.
 - **HO-5** With the data provider down, the homepage still loads.
+- **HO-6** Under the comparisons are the last 10 different accounts anyone searched for,
+  newest first, never saying who. Each opens its chart. Before the first there is nothing.
 
 ### Accounts and failures
 

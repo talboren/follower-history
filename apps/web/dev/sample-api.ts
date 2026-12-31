@@ -5,9 +5,10 @@ import type {
   HistoryResponse,
   Observation,
   ProviderLookup,
+  RecentResponse,
   SearchResponse,
 } from "@follower-history/core";
-import { MAX_ACCOUNTS, parseUsernames } from "@follower-history/core";
+import { MAX_ACCOUNTS, MAX_RECENT, parseUsernames } from "@follower-history/core";
 import { createFixture } from "@follower-history/providers";
 
 /*
@@ -114,19 +115,25 @@ async function history(requested: string): Promise<AccountHistory | AccountError
   };
 }
 
+const result = (username: string): SearchResponse["results"][number] => ({
+  id: `fixture-${username}`,
+  username,
+  displayName: `${username} (sample)`,
+  avatarUrl: null,
+});
+
 /** The answer to a request, or null when it is not for the API. */
-export async function respond(url: URL): Promise<HistoryResponse | SearchResponse | null> {
+export async function respond(
+  url: URL,
+): Promise<HistoryResponse | SearchResponse | RecentResponse | null> {
+  // Always the same ten, whatever is searched for: the browser tests share this server.
+  if (url.pathname === "/api/recent") {
+    return { results: KNOWN.slice(0, MAX_RECENT).map(result) };
+  }
   if (url.pathname === "/api/search") {
     const q = (url.searchParams.get("q") ?? "").toLowerCase();
     const names = KNOWN.filter((name) => name.includes(q)).slice(0, 6);
-    return {
-      results: names.map((username) => ({
-        id: `fixture-${username}`,
-        username,
-        displayName: `${username} (sample)`,
-        avatarUrl: null,
-      })),
-    };
+    return { results: names.map(result) };
   }
   if (url.pathname !== "/api/history") return null;
   const { usernames } = parseUsernames(url.searchParams.get("accounts") ?? "");

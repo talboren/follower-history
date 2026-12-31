@@ -99,6 +99,19 @@ export interface SearchResponse {
   results: Pick<Account, "id" | "username" | "displayName" | "avatarUrl">[];
 }
 
+/**
+ * GET /api/recent: the last accounts that anyone searched for, newest first.
+ * POST /api/recent with a `RecordSearchRequest` puts accounts at the top.
+ */
+export type RecentResponse = SearchResponse;
+
+/** The accounts a visitor's search led to, by X user id, in the order typed. */
+export interface RecordSearchRequest {
+  ids: string[];
+}
+
+export const MAX_RECENT = 10;
+
 export const MAX_ACCOUNTS = 10;
 
 export const RANGES = ["7d", "30d", "90d", "1y", "all"] as const;

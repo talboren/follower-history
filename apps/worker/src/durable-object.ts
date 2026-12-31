@@ -1,10 +1,11 @@
 import { DurableObject } from "cloudflare:workers";
 import init from "../migrations/0001_init.sql";
 import trackingStarted from "../migrations/0002_tracking_started.sql";
+import searches from "../migrations/0003_searches.sql";
 import type { SqlParam, Statement } from "./database";
 
 /** Order matters. D1 applies the same files through `wrangler d1 migrations apply`. */
-const MIGRATIONS = [init, trackingStarted];
+const MIGRATIONS = [init, trackingStarted, searches];
 
 /** One SQLite-backed Durable Object holding everything, for accounts without D1. */
 export class FollowerHistoryStore extends DurableObject {

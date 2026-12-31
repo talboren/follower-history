@@ -1,5 +1,12 @@
-import type { HistoryResponse, SearchResponse } from "@follower-history/core";
-import { clientKey, sameSecret } from "./client";
+import {
+  type HistoryResponse,
+  MAX_ACCOUNTS,
+  MAX_RECENT,
+  type RecentResponse,
+  type RecordSearchRequest,
+  type SearchResponse,
+} from "@follower-history/core";
+import { clientKey, isSameOrigin, sameSecret } from "./client";
 import type { Store } from "./store";
 import type { Tracker } from "./tracker";
 
@@ -23,15 +30,30 @@ export async function handleApi(request: Request, context: ApiContext): Promise<
   const removal = /^\/api\/accounts\/([\w-]{1,40})$/.exec(url.pathname);
   if (removal) return removeAccount(request, removal[1] as string, context);
 
-  if (url.pathname !== "/api/history" && url.pathname !== "/api/search") {
+  if (!["/api/history", "/api/search", "/api/recent"].includes(url.pathname)) {
     return reply({ error: "not_found" }, 404);
   }
-  if (request.method !== "GET" && request.method !== "HEAD") {
-    return reply({ error: "method_not_allowed" }, 405, { allow: "GET, HEAD" });
+  const isRecord = url.pathname === "/api/recent" && request.method === "POST";
+  if (!isRecord && request.method !== "GET" && request.method !== "HEAD") {
+    const allow = url.pathname === "/api/recent" ? "GET, HEAD, POST" : "GET, HEAD";
+    return reply({ error: "method_not_allowed" }, 405, { allow });
   }
+  if (isRecord && !isSameOrigin(request)) return reply({ error: "forbidden" }, 403);
   const client = await clientKey(request, context.now());
   if (!(await context.allow(client))) {
     return reply({ error: "rate_limited" }, 429, { "retry-after": "60" });
+  }
+
+  if (isRecord) {
+    const ids = await searchedIds(request);
+    if (!ids) return reply({ error: "bad_request", message: "Send up to 10 ids" }, 400);
+    await context.store.recordSearch(ids);
+    return reply({ ok: true });
+  }
+  if (url.pathname === "/api/recent") {
+    // Not cached: whoever just searched expects to see it.
+    const results = await context.store.recentSearches(MAX_RECENT);
+    return reply({ results } satisfies RecentResponse);
   }
 
   if (url.pathname === "/api/search") {
@@ -49,6 +71,14 @@ export async function handleApi(request: Request, context: ApiContext): Promise<
   const body: HistoryResponse = await context.tracker.history(accounts.split(","), client);
   const settled = body.errors.every(({ code }) => code === "invalid_username");
   return reply(body, 200, settled ? { "cache-control": CACHE } : {});
+}
+
+/** The ids in the body, or null when it is not a `RecordSearchRequest`. */
+async function searchedIds(request: Request): Promise<string[] | null> {
+  const body = (await request.json().catch(() => null)) as Partial<RecordSearchRequest> | null;
+  const ids: unknown = body?.ids;
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > MAX_ACCOUNTS) return null;
+  return ids.every((id) => typeof id === "string" && /^[\w-]{1,40}$/.test(id)) ? ids : null;
 }
 
 /** For removal requests: `DELETE /api/accounts/:id` with the operator's token. */

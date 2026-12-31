@@ -6,6 +6,7 @@ import {
   ProviderFailure,
 } from "@follower-history/providers";
 import { beforeEach, expect, test } from "vitest";
+import { handleApi } from "../src/api";
 import { Store } from "../src/store";
 import { type Job, Tracker, type TrackerOptions } from "../src/tracker";
 import { sqliteDatabase } from "./sqlite";
@@ -157,6 +158,23 @@ test("only backfilled counts are from before tracking started", async () => {
     ["new_demo", "done", 1, 0],
     ["talboren", "done", 801, 800],
   ]);
+});
+
+test("recording and listing searches never reads from X", async () => {
+  user("1", "a");
+  const service = tracker();
+  await look("a,typo", service);
+  // Old enough that opening its chart would read it again.
+  now += 2 * DAY;
+  x.calls = [];
+  const context = { store, tracker: service, now: () => now, allow: async () => true };
+  const headers = { "sec-fetch-site": "same-origin" };
+  const body = JSON.stringify({ ids: ["1", "2", "typo"] });
+  const url = "https://example.test/api/recent";
+  await handleApi(new Request(url, { method: "POST", headers, body }), context);
+  const list = await handleApi(new Request(url), context);
+  expect(await list.json()).toMatchObject({ results: [{ id: "1", username: "a" }] });
+  expect([x.calls, jobs]).toEqual([[], []]);
 });
 
 test("spelling, order and repeats cause no second read", async () => {

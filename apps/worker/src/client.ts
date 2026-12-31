@@ -27,6 +27,16 @@ export function network(address: string): string {
     .join(":");
 }
 
+/**
+ * True when the request comes from our own page. Browsers send these headers with every
+ * POST, and a page cannot change them. Old ones send only `Origin`.
+ */
+export function isSameOrigin(request: Request): boolean {
+  const site = request.headers.get("sec-fetch-site");
+  if (site) return site === "same-origin";
+  return request.headers.get("origin") === new URL(request.url).origin;
+}
+
 /** Compares secrets without revealing, through timing, how much of a guess was right. */
 export async function sameSecret(given: string, expected: string): Promise<boolean> {
   const encode = (text: string) => crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));

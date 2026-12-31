@@ -2,6 +2,7 @@ import { type AccountHistory, type HistoryResponse, usernameKey } from "@followe
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Entry, fetchEntries } from "./api";
 import { mergeEntry } from "./merge-entry";
+import { answered } from "./recent-searches";
 
 /** How long to wait before asking again whether earlier counts were found. */
 const BACKFILL_DELAYS = [4_000, 8_000, 16_000, 30_000, 60_000];
@@ -32,6 +33,8 @@ export function useHistory(usernames: string[]): HistoryData {
     for (const name of wanted) inFlight.current.add(usernameKey(name));
     const loaded = await fetchEntries(wanted);
     for (const name of wanted) inFlight.current.delete(usernameKey(name));
+    // Here too, because the visitor may have left the chart meanwhile.
+    answered(loaded);
     setNow(Date.now());
     setEntries((current) => {
       const next = new Map(current);
@@ -41,6 +44,8 @@ export function useHistory(usernames: string[]): HistoryData {
   }, []);
 
   useEffect(() => {
+    // A search for an account that is already loaded.
+    answered(entries);
     const missing = list.split(",").filter((name) => name && !entries.has(usernameKey(name)));
     void load(missing);
   }, [list, entries, load]);
