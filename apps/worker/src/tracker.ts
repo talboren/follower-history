@@ -172,6 +172,22 @@ export class Tracker {
   }
 
   /**
+   * Which of these have two stored counts, for the examples on the homepage. Never reads
+   * from X. It does count as viewing them, as opening their chart does: the homepage is
+   * what keeps its examples among the accounts that scheduled reads put first.
+   */
+  async ready(requested: string[]): Promise<string[]> {
+    const { names } = parseNames(requested);
+    const stored = await this.store.byUsername(names);
+    const active = [...stored.values()].filter(({ status }) => status === "active");
+    const [ready] = await Promise.all([
+      this.store.withTwoCounts(active.map(({ id }) => id)),
+      this.store.touch(active),
+    ]);
+    return names.filter((name) => ready.has(stored.get(name.toLowerCase())?.id ?? ""));
+  }
+
+  /**
    * Reads accounts now, on behalf of a visitor. Each key is read by one request at a
    * time, and passes the client's limit and the budget. Returns why keys failed.
    */

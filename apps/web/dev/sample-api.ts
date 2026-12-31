@@ -5,6 +5,7 @@ import type {
   HistoryResponse,
   Observation,
   ProviderLookup,
+  ReadyResponse,
   RecentResponse,
   SearchResponse,
 } from "@follower-history/core";
@@ -131,7 +132,7 @@ const result = (username: string): SearchResponse["results"][number] => ({
 /** The answer to a request, or null when it is not for the API. */
 export async function respond(
   url: URL,
-): Promise<HistoryResponse | SearchResponse | RecentResponse | null> {
+): Promise<HistoryResponse | ReadyResponse | SearchResponse | RecentResponse | null> {
   // Always the same ten, whatever is searched for: the browser tests share this server.
   if (url.pathname === "/api/recent") {
     const now = Date.now();
@@ -156,9 +157,15 @@ export async function respond(
     const names = KNOWN.filter((name) => name.includes(q)).slice(0, 6);
     return { results: names.map(result) };
   }
-  if (url.pathname !== "/api/history") return null;
+  if (url.pathname !== "/api/history" && url.pathname !== "/api/ready") return null;
   const { usernames } = parseUsernames(url.searchParams.get("accounts") ?? "");
   const results = await Promise.all(usernames.slice(0, MAX_ACCOUNTS).map(history));
+  if (url.pathname === "/api/ready") {
+    const ready = results.flatMap((r) =>
+      "account" in r && r.observations.length >= 2 ? r.requestedAs : [],
+    );
+    return { ready };
+  }
   const errors = results.filter((r): r is AccountError => "code" in r);
   for (const username of usernames) {
     const code = STORED_ERRORS[username.toLowerCase()];

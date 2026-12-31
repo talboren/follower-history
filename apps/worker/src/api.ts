@@ -2,6 +2,7 @@ import {
   type HistoryResponse,
   MAX_ACCOUNTS,
   MAX_RECENT,
+  type ReadyResponse,
   type RecentResponse,
   type RecordSearchRequest,
   type SearchResponse,
@@ -32,7 +33,7 @@ export async function handleApi(request: Request, context: ApiContext): Promise<
   const removal = /^\/api\/accounts\/([\w-]{1,40})$/.exec(url.pathname);
   if (removal) return removeAccount(request, removal[1] as string, context);
 
-  if (!["/api/history", "/api/search", "/api/recent"].includes(url.pathname)) {
+  if (!["/api/history", "/api/ready", "/api/search", "/api/recent"].includes(url.pathname)) {
     return reply({ error: "not_found" }, 404);
   }
   const isRecord = url.pathname === "/api/recent" && request.method === "POST";
@@ -69,6 +70,10 @@ export async function handleApi(request: Request, context: ApiContext): Promise<
   const accounts = url.searchParams.get("accounts") ?? "";
   if (accounts.trim() === "" || accounts.length > MAX_QUERY) {
     return reply({ error: "bad_request", message: "Use ?accounts=name,name" }, 400);
+  }
+  if (url.pathname === "/api/ready") {
+    const ready = await context.tracker.ready(accounts.split(","));
+    return reply({ ready } satisfies ReadyResponse, 200, { "cache-control": CACHE });
   }
   const body: HistoryResponse = await context.tracker.history(accounts.split(","), client);
   const settled = body.errors.every(({ code }) => code === "invalid_username");

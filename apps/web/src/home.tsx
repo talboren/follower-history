@@ -1,12 +1,11 @@
 import { formatCompact, type RecentResponse } from "@follower-history/core";
-import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { fetchRecent } from "./api";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { fetchReady, fetchRecent } from "./api";
 import { Avatar } from "./avatar";
 import { SampleBadge } from "./chart-section";
 import { onRecorded, recorded } from "./recent-searches";
 import { readySuggestions, SUGGESTIONS } from "./suggestions";
 import { readTrend, TrendCells } from "./trend";
-import { useHistory } from "./use-history";
 
 const EVERYONE = [...new Set(SUGGESTIONS.flat())];
 
@@ -14,9 +13,18 @@ type Open = (usernames: string[]) => void;
 
 /** Links to charts, below the search. The homepage itself never draws a chart. */
 export function Home({ onOpen }: { onOpen: Open }) {
-  // All in one request, so the links arrive together.
-  const { response } = useHistory(EVERYONE);
-  const offers = useMemo(() => readySuggestions(response.accounts), [response]);
+  const [offers, setOffers] = useState<(readonly string[])[]>([]);
+
+  useEffect(() => {
+    let here = true;
+    // All in one request, so the links arrive together.
+    void fetchReady(EVERYONE).then((ready) => {
+      if (here) setOffers(readySuggestions(ready));
+    });
+    return () => {
+      here = false;
+    };
+  }, []);
 
   return (
     <>

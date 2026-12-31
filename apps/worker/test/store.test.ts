@@ -2,10 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { Observation, ProviderLookup } from "@follower-history/core";
+import { selectProvider } from "@follower-history/providers";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
-import { d1Database, type SqlDatabase } from "../src/database";
+import type { SqlDatabase } from "../src/database";
 import type { Env } from "../src/index";
 import { Store } from "../src/store";
+import { Tracker } from "../src/tracker";
 import { type Runtime, startRuntime } from "./runtime";
 import { sqliteDatabase } from "./sqlite";
 
@@ -361,6 +363,15 @@ describe.each([
     expect([await recent(), await sample()]).toMatchObject([[], [{ id: "fixture-a" }]]);
   });
 
+  test("knows which accounts have two counts", async () => {
+    await store.saveProfiles([profile("1", "a"), profile("2", "b")], true);
+    await store.saveProfiles([profile("3", "c", 0, { observation: null })], true);
+    now += DAY;
+    await store.saveProfiles([profile("2", "b")], false);
+    expect(await store.withTwoCounts(["1", "2", "3", "4"])).toEqual(new Set(["2"]));
+    expect(await store.withTwoCounts([])).toEqual(new Set());
+  });
+
   test("only one caller reads a key at a time, and leases run out", async () => {
     const claims = await Promise.all([1, 2, 3].map(() => store.claimReads(["a", "b"], 1000)));
     expect(claims.map(({ size }) => size).sort()).toEqual([0, 0, 2]);
@@ -483,15 +494,13 @@ test("the migration for searches keeps every account, and lists none of them", (
   expect(db.prepare("SELECT followers FROM observations").all()).toEqual([{ followers: 5 }]);
 });
 
-// The free plan allows 5 million rows read a day, and every visit to the homepage does this.
-test("the recent searches read about 100 rows of D1, however often accounts are read", async () => {
+/** An empty D1, and a way to learn how many rows it reads. */
+async function countedD1() {
   const { d1, servers } = await cloudflare();
   await d1();
   const { DB } = await servers.d1.getWorker<Required<Env>>().getEnv();
-  let now = START - 8 * DAY;
   let read = 0;
-  const counting: SqlDatabase = {
-    ...d1Database(DB),
+  const db: SqlDatabase = {
     async all<Row>(sql: string, params: (string | number | null)[] = []) {
       const { results, meta } = await DB.prepare(sql)
         .bind(...params)
@@ -499,8 +508,26 @@ test("the recent searches read about 100 rows of D1, however often accounts are 
       read += meta.rows_read;
       return results;
     },
+    async batch(statements) {
+      const done = await DB.batch(
+        statements.map(({ sql, params }) => DB.prepare(sql).bind(...params)),
+      );
+      for (const { meta } of done) read += meta.rows_read;
+    },
   };
-  const store = new Store(counting, false, () => now);
+  const rowsRead = async (work: () => Promise<unknown>) => {
+    read = 0;
+    await work();
+    return read;
+  };
+  return { db, rowsRead };
+}
+
+// The free plan allows 5 million rows read a day, and every visit to the homepage does these.
+test("the recent searches read about 100 rows of D1, however often accounts are read", async () => {
+  const { db, rowsRead } = await countedD1();
+  let now = START - 8 * DAY;
+  const store = new Store(db, false, () => now);
   const ids = Array.from({ length: 12 }, (_, i) => `${i}`);
   const observation = () => ({
     at: new Date(now).toISOString(),
@@ -529,9 +556,56 @@ test("the recent searches read about 100 rows of D1, however often accounts are 
   await save();
   await store.recordSearch(ids);
 
-  read = 0;
-  const { results } = await store.recentSearches(10);
-  expect(results).toHaveLength(10);
+  const read = await rowsRead(async () => {
+    expect((await store.recentSearches(10)).results).toHaveLength(10);
+  });
   expect(read).toBeGreaterThan(20);
   expect(read).toBeLessThanOrEqual(100);
+}, 30_000);
+
+test("checking which examples are ready reads about 40 rows of D1, however long their histories", async () => {
+  const { db, rowsRead } = await countedD1();
+  let now = START;
+  const store = new Store(db, false, () => now);
+  const tracker = new Tracker({
+    store,
+    active: selectProvider({}),
+    dailyBudget: 0,
+    clientDailyReads: 0,
+    enqueue: async () => {},
+  });
+  const ids = Array.from({ length: 50 }, (_, i) => `${i}`);
+  await store.saveProfiles(
+    ids.map((id) => ({
+      id,
+      username: `user_${id}`,
+      displayName: id,
+      avatarUrl: null,
+      status: "active" as const,
+      observation: null,
+    })),
+    true,
+  );
+  const examples = ids.slice(0, 6);
+  const history = (length: number): Observation[] =>
+    Array.from({ length }, (_, i) => ({
+      at: new Date(START - (i + 1) * 2 * HOUR).toISOString(),
+      followers: 2_000_000,
+      kind: "observed" as const,
+      source: "x-api",
+    }));
+  const names = examples.map((id) => `user_${id}`);
+  const check = () => rowsRead(async () => expect(await tracker.ready(names)).toEqual(names));
+
+  for (const id of examples) await store.saveBackfill(id, history(2));
+  const short = await check();
+  for (const id of examples) await store.saveBackfill(id, history(1000));
+  expect(await check()).toBe(short);
+  expect(short).toBeGreaterThanOrEqual(12);
+  expect(short).toBeLessThanOrEqual(40);
+  // Once an hour it also notes that the accounts were viewed.
+  now += 2 * HOUR;
+  const noting = await check();
+  expect(noting).toBeGreaterThan(short);
+  expect(noting).toBeLessThanOrEqual(60);
 }, 30_000);

@@ -94,6 +94,15 @@ export interface HistoryResponse {
   generatedAt: string;
 }
 
+/**
+ * GET /api/ready?accounts=github,gitlab: which of these have enough stored counts to draw
+ * a line, two or more. Never reads from X.
+ */
+export interface ReadyResponse {
+  /** Usernames as requested. One that is not stored, or is withdrawn, is left out. */
+  ready: string[];
+}
+
 /** GET /api/search?q=tal — autocomplete over accounts we already track. */
 export interface SearchResponse {
   results: Pick<Account, "id" | "username" | "displayName" | "avatarUrl">[];

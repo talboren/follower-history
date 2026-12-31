@@ -2,6 +2,7 @@ import {
   type AccountError,
   type AccountHistory,
   type HistoryResponse,
+  type ReadyResponse,
   type RecentResponse,
   type RecordSearchRequest,
   type SearchResponse,
@@ -65,6 +66,18 @@ export async function searchAccounts(
   if (!response.ok) return [];
   const body = (await response.json()) as Partial<SearchResponse>;
   return Array.isArray(body.results) ? body.results : [];
+}
+
+/** Which of these can draw a line. None when there is no usable answer. */
+export async function fetchReady(usernames: string[]): Promise<string[]> {
+  try {
+    const response = await fetch(`/api/ready?accounts=${usernames.join(",")}`);
+    // Around a deployment the answer can come from a version without this address.
+    const body = (await response.json()) as Partial<ReadyResponse>;
+    return Array.isArray(body.ready) ? body.ready : [];
+  } catch {
+    return [];
+  }
 }
 
 /** Null when there is no usable answer. */

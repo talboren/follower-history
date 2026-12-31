@@ -38,6 +38,20 @@ test("serves labelled fixtures with no credentials", async () => {
   expect(search).toMatchObject({ results: [{ username: "talboren" }] });
 });
 
+test("says which accounts can draw a line, and leaves the recent searches alone", async () => {
+  const ready = async () => (await call("/api/ready?accounts=talboren,new_demo,Github")).json();
+  // Nothing is stored yet, and asking does not change that.
+  expect(await ready()).toEqual({ ready: [] });
+  expect(await ready()).toEqual({ ready: [] });
+  await call("/api/history?accounts=talboren,new_demo,github");
+  expect(await ready()).toEqual({ ready: ["talboren", "Github"] });
+  expect(await recent()).toEqual([]);
+  expect((await call("/api/ready")).status).toBe(400);
+  expect((await call("/api/ready?accounts=a", { method: "POST" })).status).toBe(405);
+  const limited = await call("/api/ready?accounts=a", {}, { allow: async () => false });
+  expect(limited.status).toBe(429);
+});
+
 test("search answers any text", async () => {
   await call("/api/history?accounts=talboren");
   const texts = ["a", "%", "_", "\\", "א", "あ", "😀", "\0"].flatMap((text) =>

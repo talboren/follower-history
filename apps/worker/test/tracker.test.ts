@@ -183,6 +183,48 @@ test("recording and listing searches never reads from X", async () => {
   expect([x.calls, jobs]).toEqual([[], []]);
 });
 
+test("only stored, active accounts with two counts are ready, and asking reads nothing", async () => {
+  for (const [id, name] of ["Two", "one", "gone"].entries()) user(`${id}`, name);
+  await look("two,gone");
+  now += DAY;
+  await poll();
+  await look("one");
+  await store.withdraw("2", "suspended");
+  // Old enough that opening their charts would read them again.
+  now += 2 * DAY;
+  x.calls = [];
+  expect(await tracker().ready(["TWO", "one", "gone", "unknown", "not a name"])).toEqual(["TWO"]);
+  expect([x.calls, jobs]).toEqual([[], []]);
+});
+
+test("visits to the homepage keep its examples read when the budget is short", async () => {
+  user("1", "example", 2_000_000);
+  user("2", "other", 2_000_000);
+  await look("example");
+  now += HOUR;
+  await look("other");
+  // Enough for one scheduled account a day.
+  const service = tracker({ dailyBudget: 2 * CENT });
+  const days = async (count: number, visited: boolean) => {
+    now = (Math.floor(now / DAY) + 1) * DAY;
+    x.calls = [];
+    for (let hour = 0; hour < count * 24; hour++, now += HOUR) {
+      const before = x.calls.length;
+      if (visited) await service.ready(["example"]);
+      expect(x.calls).toHaveLength(before);
+      await poll(service);
+    }
+    return x.calls;
+  };
+  // Every two hours, which X charges for once a day.
+  const calls = await days(10, true);
+  expect(new Set(calls.flat())).toEqual(new Set(["1"]));
+  expect(calls.length).toBeGreaterThan(100);
+  // Without visits, once a day.
+  await days(7, false);
+  expect(await days(3, false)).toHaveLength(3);
+});
+
 test("spelling, order and repeats cause no second read", async () => {
   user("1", "a");
   user("2", "b");

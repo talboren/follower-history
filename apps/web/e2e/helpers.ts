@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import type { AccountHistory, HistoryResponse } from "@follower-history/core";
+import type { AccountHistory, HistoryResponse, ReadyResponse } from "@follower-history/core";
 import { expect, type Page } from "@playwright/test";
 
 export const field = (page: Page) => page.getByRole("combobox", { name: /X usernames/ });
@@ -27,8 +27,14 @@ type Reply = Partial<Omit<HistoryResponse, "accounts">> & {
     Partial<Pick<AccountHistory, "requestedAs" | "backfill">>)[];
 };
 
-/** Answers `/api/history` with these accounts instead of the sample data. */
+/** Answers `/api/history` and `/api/ready` with these accounts instead of the sample data. */
 export async function mockHistory(page: Page, reply: Reply): Promise<void> {
+  await page.route("**/api/ready?*", (route) => {
+    const ready = reply.accounts
+      .filter(({ observations }) => observations.length >= 2)
+      .map(({ account }) => account.username);
+    return route.fulfill({ json: { ready } satisfies ReadyResponse });
+  });
   await page.route("**/api/history?*", (route) => {
     const asked = (new URL(route.request().url()).searchParams.get("accounts") ?? "").split(",");
     const accounts = reply.accounts

@@ -119,7 +119,7 @@ test("nothing on home moves when the links arrive", async ({ page, isMobile }) =
   const held = new Promise<void>((resolve) => {
     answer = resolve;
   });
-  await page.route("**/api/history?*", async (route) => {
+  await page.route("**/api/ready?*", async (route) => {
     await held;
     await route.continue();
   });
@@ -247,7 +247,7 @@ test('"Try" follows the width of the window', async ({ page }) => {
 
 test("home works when no pair is ready", async ({ page }) => {
   await mockHistory(page, { accounts: suggested({ talboren: 1, shaharglazner: 2, github: 3 }) });
-  const answered = page.waitForResponse("**/api/history?*");
+  const answered = page.waitForResponse("**/api/ready?*");
   await watchForChart(page);
   await page.goto("/");
   await answered;
@@ -258,7 +258,7 @@ test("home works when no pair is ready", async ({ page }) => {
 
 test("home works when the API is down", async ({ page }) => {
   await page.route("**/api/**", (route) => route.fulfill({ status: 500, body: "" }));
-  const answered = page.waitForResponse("**/api/history?*");
+  const answered = page.waitForResponse("**/api/ready?*");
   await watchForChart(page);
   await page.goto("/");
   await answered;
@@ -268,6 +268,22 @@ test("home works when the API is down", async ({ page }) => {
   await field(page).fill("github");
   await page.getByRole("button", { name: "Show history" }).click();
   await expect(page).toHaveURL("/github");
+});
+
+test("home asks for no history, and works with a server that cannot say what is ready", async ({
+  page,
+}) => {
+  const asked: string[] = [];
+  page.on("request", (request) => asked.push(new URL(request.url()).pathname));
+  await page.route("**/api/ready?*", (route) =>
+    route.fulfill({ status: 404, json: { error: "not_found" } }),
+  );
+  const answered = page.waitForResponse("**/api/ready?*");
+  await page.goto("/");
+  await answered;
+  await expect(page.locator(".recent a")).toHaveCount(10);
+  await expect(page.locator(".try")).toHaveText("");
+  expect(asked).not.toContain("/api/history");
 });
 
 test("the theme choice is kept and applied before the page is drawn", async ({ page }) => {
