@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { download, field, mockHistory, open, plot } from "./helpers";
+import { download, field, mockHistory, open, plot, tries } from "./helpers";
 
 const STATES = {
   home: "/",
@@ -92,9 +92,9 @@ test("home shows no chart even when every suggested pair is ready", async ({ pag
   await watchForChart(page);
   await page.goto("/");
   await expect(page.locator(".try a")).toHaveText([
-    "talboren vs shaharglazner",
     "github vs gitlab",
     "vercel vs cloudflare",
+    "talboren vs shaharglazner",
   ]);
   await expect(page.locator(CHART)).toHaveCount(0);
   expect(await sawChart(page)).toBe(false);
@@ -155,13 +155,17 @@ for (const width of [320, 375, 390, 393, 412, 430, 639, 640]) {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expect(page.locator(".try a")).toHaveCount(3);
     const fontLoaded = () => page.evaluate(() => document.fonts.check('450 20px "Geist Variable"'));
-    // Words differ in width between fonts, so only the vertical places can be the same.
+    // Words differ in width between fonts, so only the vertical places can be the same, and
+    // the last link may fit in one font only. Two links fit in both.
+    await expect(tries(page).nth(1)).toBeVisible();
     const places = () =>
       page.evaluate(() =>
-        [...document.querySelectorAll("h1, .search, .try, .try a")].map((element) => {
-          const box = element.getBoundingClientRect();
-          return [box.y, box.height];
-        }),
+        [...document.querySelectorAll("h1, .search, .try, .try li:nth-child(-n + 2) a")].map(
+          (element) => {
+            const box = element.getBoundingClientRect();
+            return [box.y, box.height];
+          },
+        ),
       );
     expect(await fontLoaded()).toBe(false);
     const before = await places();
@@ -170,6 +174,76 @@ for (const width of [320, 375, 390, 393, 412, 430, 639, 640]) {
     expect(await places()).toEqual(before);
   });
 }
+
+const PAIRS = [
+  ["github", "gitlab"],
+  ["vercel", "cloudflare"],
+  ["talboren", "shaharglazner"],
+];
+/** For each number of links on offer, how many fit. */
+const FIT: Record<number, [number, number, number]> = {
+  320: [1, 2, 2],
+  375: [1, 2, 2],
+  390: [1, 2, 2],
+  430: [1, 2, 2],
+  640: [1, 2, 3],
+  1440: [1, 2, 3],
+};
+for (const [width, fit] of Object.entries(FIT)) {
+  for (const [i, expected] of fit.entries()) {
+    test(`${i + 1} of the "Try" links on one line at ${width}px`, async ({ page, browserName }) => {
+      await page.setViewportSize({ width: Number(width), height: 844 });
+      const offered = PAIRS.slice(0, i + 1);
+      await mockHistory(page, {
+        accounts: suggested(Object.fromEntries(offered.flat().map((name) => [name, 2]))),
+      });
+      await page.goto("/");
+      await expect(tries(page)).toHaveText(
+        offered.slice(0, expected).map((names) => names.join(" vs ")),
+      );
+      await page.evaluate(() => document.fonts.ready);
+      const row = await page.locator(".try").boundingBox();
+      const search = await page.locator(".search").boundingBox();
+      const touch = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
+      expect(row?.height).toBe(Number(width) < 640 || touch ? 44 : 36);
+      expect([row?.x, row?.width]).toEqual([search?.x, search?.width]);
+      const word = await page.locator(".try .muted").boundingBox();
+      const links = await tries(page).evaluateAll((all) =>
+        all.map((link) => link.getBoundingClientRect().toJSON()),
+      );
+      // Whole, 16px apart, on one line and in the middle.
+      let end = (word?.x ?? 0) + (word?.width ?? 0);
+      for (const link of links) {
+        expect(link.x - end).toBeCloseTo(16, 0);
+        expect([link.y, link.height]).toEqual([row?.y, row?.height]);
+        end = link.right;
+      }
+      const left = (word?.x ?? 0) - (row?.x ?? 0);
+      const right = (row?.x ?? 0) + (row?.width ?? 0) - end;
+      expect(left).toBeGreaterThanOrEqual(0);
+      expect(Math.abs(left - right)).toBeLessThan(1);
+
+      // Links that do not fit cannot be reached. Safari skips links unless a setting is on.
+      if (browserName === "webkit") return;
+      await tries(page).last().focus();
+      await page.keyboard.press("Tab");
+      await expect(page.locator(".try :focus")).toHaveCount(0);
+    });
+  }
+}
+
+test('"Try" follows the width of the window', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 844 });
+  await page.goto("/");
+  await expect(tries(page)).toHaveCount(3);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(tries(page)).toHaveCount(2);
+  await page.setViewportSize({ width: 200, height: 844 });
+  // The first one always shows.
+  await expect(tries(page)).toHaveText(["github vs gitlab"]);
+  await page.setViewportSize({ width: 1000, height: 844 });
+  await expect(tries(page)).toHaveCount(3);
+});
 
 test("home works when no pair is ready", async ({ page }) => {
   await mockHistory(page, { accounts: suggested({ talboren: 1, shaharglazner: 2, github: 3 }) });

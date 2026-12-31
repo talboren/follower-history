@@ -1,5 +1,5 @@
 import { formatCompact, type RecentResponse } from "@follower-history/core";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { fetchRecent } from "./api";
 import { Avatar } from "./avatar";
 import { SampleBadge } from "./chart-section";
@@ -19,16 +19,46 @@ export function Home({ onOpen }: { onOpen: Open }) {
 
   return (
     <>
-      <div className="try">
-        {offers.length > 0 && <span className="muted">Try</span>}
-        {offers.map((names) => (
-          <ChartLink key={names.join()} usernames={names} onOpen={onOpen}>
-            {names.join(" vs ")}
-          </ChartLink>
-        ))}
-      </div>
+      <Try offers={offers} onOpen={onOpen} />
       <Recent onOpen={onOpen} />
     </>
+  );
+}
+
+/**
+ * One line of examples: those that fit whole. The others wrap onto lines below it, which
+ * the row cuts off, so the browser keeps this right by itself. All that is left to do
+ * here is to take them away from keyboards and screen readers as well.
+ */
+function Try({ offers, onOpen }: { offers: (readonly string[])[]; onOpen: Open }) {
+  const row = useRef<HTMLUListElement>(null);
+  const [fitting, setFitting] = useState(offers.length);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: measures the links on the page
+  useLayoutEffect(() => {
+    const items = [...(row.current?.children ?? [])] as HTMLElement[];
+    const measure = () => {
+      const top = items[0]?.offsetTop;
+      setFitting(items.filter((item) => item.offsetTop === top).length);
+    };
+    measure();
+    // The links change size when the font loads.
+    const observer = new ResizeObserver(measure);
+    for (const element of [row.current, ...items]) if (element) observer.observe(element);
+    return () => observer.disconnect();
+  }, [offers]);
+
+  return (
+    <ul ref={row} className="try">
+      {offers.map((names, i) => (
+        <li key={names.join()} className={i < fitting ? undefined : "over"}>
+          {i === 0 && <span className="muted">Try</span>}
+          <ChartLink usernames={names} onOpen={onOpen}>
+            {names.join(" vs ")}
+          </ChartLink>
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -11,6 +11,8 @@ export const toggle = (page: Page, username: string) =>
   chips(page)
     .locator("button.chip-toggle")
     .filter({ hasText: `@${username}` });
+/** The examples under the search that a visitor can see and use. */
+export const tries = (page: Page) => page.locator(".try").getByRole("link");
 export const tooltip = (page: Page) => page.locator(".tooltip");
 
 /** Waits until every account has settled and the chart, if there is one, is drawn. */
@@ -48,10 +50,11 @@ export async function mockHistory(page: Page, reply: Reply): Promise<void> {
 }
 
 export async function download(page: Page, format: "PNG" | "SVG" | "CSV"): Promise<Buffer> {
-  await page.getByRole("button", { name: "Download" }).click();
+  if (format !== "PNG") await page.getByRole("button", { name: "Other formats" }).click();
+  const name = format === "PNG" ? "Save image" : new RegExp(`^${format} `);
   const [file] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("button", { name: new RegExp(`^${format} `) }).click(),
+    page.getByRole("button", { name }).click(),
   ]);
   return readFile(await file.path());
 }

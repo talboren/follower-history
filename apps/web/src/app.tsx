@@ -18,7 +18,7 @@ import { findHistory } from "./legend";
 import { backfillLines, CHIP_TEXT } from "./messages";
 import { searched } from "./recent-searches";
 import { Search } from "./search";
-import { Actions, ShareButtons } from "./share";
+import { Actions, FirstPointActions } from "./share";
 import { assignSlots } from "./slots";
 import { Blank, LoadingChart, Notice } from "./states";
 import { type HistoryData, useHistory } from "./use-history";
@@ -153,6 +153,11 @@ function ChartPage({
   const [only] = model.series;
   const [history] = accounts;
   const isFirstPoint = model.series.length === 1 && only?.isFirstObservation && !only.hidden;
+  // Range and mode have nothing to act on, whatever the link asks for.
+  const firstModel = useMemo(
+    () => buildChart(data.response, { ...view, range: "all", mode: "total" }, data.now, slots),
+    [data.response, data.now, view, slots],
+  );
   const isBlank = model.series.length === 0;
   // The only account's problem is explained in the chart's place, not twice.
   const isExplained = isBlank && problems.length === 1;
@@ -185,23 +190,8 @@ function ChartPage({
         )
       ) : isFirstPoint && history ? (
         <>
-          <FirstPoint
-            // Range and mode have nothing to act on, whatever the link asks for.
-            model={buildChart(
-              data.response,
-              { ...view, range: "all", mode: "total" },
-              data.now,
-              slots,
-            )}
-            history={history}
-            now={data.now}
-          />
-          <div className="actions">
-            <ShareButtons view={view} />
-            <button type="button" className="btn quiet" onClick={onSearch}>
-              Compare with another account
-            </button>
-          </div>
+          <FirstPoint model={firstModel} history={history} now={data.now} />
+          <FirstPointActions view={view} model={firstModel} now={data.now} onCompare={onSearch} />
         </>
       ) : (
         <>

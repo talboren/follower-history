@@ -27,7 +27,7 @@ for (const file of readdirSync(folder).filter((name) => /^\d\d-.*\.json$/.test(n
 
     for (const { range, mode, expected } of data.cases) {
       await open(page, chartPath({ usernames, range, mode, hidden: [] }));
-      // A lone first observation has its own page without a download.
+      // A lone first observation has its own page without a CSV.
       if (await page.locator(".first").count()) continue;
       const [header = "", ...lines] = (await download(page, "CSV")).toString().trim().split("\r\n");
       const names = header.split(",");

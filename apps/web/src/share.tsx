@@ -1,5 +1,5 @@
 import { type ChartModel, type ChartState, chartPath, DARK_THEME } from "@follower-history/core";
-import { useCallback, useId, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import { useChartTheme } from "./chart-theme";
 import { download, embedCode, type Format, shareUrl } from "./export";
 import { Icon } from "./icons";
@@ -13,14 +13,13 @@ import { Toast } from "./toast";
  */
 const EMBEDS = import.meta.env.VITE_EMBEDS === "true";
 
-const FORMATS: [Format, string, string][] = [
-  ["png", "PNG", "1200 x 630 image"],
+const OTHER_FORMATS: [Format, string, string][] = [
   ["svg", "SVG", "Scalable image"],
   ["csv", "CSV", "Every reading in range"],
 ];
 
 /** Copy link and Share to X, which every chart has. */
-export function ShareButtons({ view }: { view: ChartState }) {
+function ShareButtons({ view }: { view: ChartState }) {
   const url = location.origin + chartPath(view);
   const [state, setState] = useState<"idle" | "copied" | "refused">("idle");
   const reset = useCallback(() => setState("idle"), []);
@@ -61,6 +60,66 @@ export function ShareButtons({ view }: { view: ChartState }) {
   );
 }
 
+/** Saves files of this chart, one at a time. */
+function useSave(model: ChartModel, now: number, imageError: string) {
+  const theme = useChartTheme();
+  const isBusy = useRef(false);
+  const [error, setError] = useState("");
+  const save = async (format: Format) => {
+    if (isBusy.current) return;
+    isBusy.current = true;
+    setError("");
+    try {
+      await download(format, model, theme, now);
+    } catch {
+      setError(
+        format === "png"
+          ? imageError
+          : `Couldn’t make the ${format.toUpperCase()} file. Try another format.`,
+      );
+    } finally {
+      isBusy.current = false;
+    }
+  };
+  return { save, error };
+}
+
+function SaveImage({ onSave }: { onSave: () => void }) {
+  return (
+    <button type="button" className="btn outline" onClick={onSave}>
+      <Icon name="save" />
+      Save image
+    </button>
+  );
+}
+
+/** One count has no other formats: there is a single number. */
+export function FirstPointActions({
+  view,
+  model,
+  now,
+  onCompare,
+}: {
+  view: ChartState;
+  model: ChartModel;
+  now: number;
+  onCompare: () => void;
+}) {
+  const { save, error } = useSave(model, now, "Couldn’t make the image. Try again.");
+  return (
+    <div className="actions">
+      <ShareButtons view={view} />
+      <SaveImage onSave={() => void save("png")} />
+      <button type="button" className="btn quiet" onClick={onCompare}>
+        Compare with another account
+      </button>
+      <p className="error" role="alert">
+        {error}
+      </p>
+    </div>
+  );
+}
+
 export function Actions({
   view,
   model,
@@ -70,20 +129,14 @@ export function Actions({
   model: ChartModel;
   now: number;
 }) {
-  const theme = useChartTheme();
+  const { save, error } = useSave(
+    model,
+    now,
+    "Couldn’t make the image. Try SVG under Other formats.",
+  );
   const tableId = useId();
   const [isEmbedOpen, setEmbedOpen] = useState(false);
   const [isTableOpen, setTableOpen] = useState(false);
-  const [error, setError] = useState("");
-
-  const save = async (format: Format) => {
-    setError("");
-    try {
-      await download(format, model, theme, now);
-    } catch {
-      setError(`Couldn’t make the ${format.toUpperCase()} file. Try another format.`);
-    }
-  };
 
   return (
     <>
@@ -94,25 +147,32 @@ export function Actions({
             Embed
           </button>
         )}
-        <Popover label="Download" title="Download" className="btn outline has-arrow">
-          {(close) => (
-            <ul className="menu">
-              {FORMATS.map(([format, name, hint]) => (
-                <li key={format}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      close();
-                      void save(format);
-                    }}
-                  >
-                    {name} <span className="muted">{hint}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Popover>
+        <div className="button-group">
+          <SaveImage onSave={() => void save("png")} />
+          <Popover
+            label={<Icon name="down" />}
+            title="Other formats"
+            className="btn outline icon-only"
+          >
+            {(close) => (
+              <ul className="menu">
+                {OTHER_FORMATS.map(([format, name, hint]) => (
+                  <li key={format}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        close();
+                        void save(format);
+                      }}
+                    >
+                      {name} <span className="muted">{hint}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Popover>
+        </div>
         <button
           type="button"
           className="btn quiet"
