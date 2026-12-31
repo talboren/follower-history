@@ -54,8 +54,8 @@ export async function handleApi(request: Request, context: ApiContext): Promise<
   }
   if (url.pathname === "/api/recent") {
     // Not cached: whoever just searched expects to see it.
-    const results = await context.store.recentSearches(MAX_RECENT);
-    return reply({ results, fixture: context.fixture } satisfies RecentResponse);
+    const recent = await context.store.recentSearches(MAX_RECENT);
+    return reply({ ...recent, fixture: context.fixture } satisfies RecentResponse);
   }
 
   if (url.pathname === "/api/search") {

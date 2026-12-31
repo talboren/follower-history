@@ -116,10 +116,14 @@ test("the list has the latest stored counts, and says when they are fixtures", a
   const followers = observations.at(-1)?.followers;
   expect(followers).toBeGreaterThan(0);
   // Exactly these fields: the time of a search is not public.
-  const results = [{ id, username, displayName, avatarUrl, followers }];
-  expect(await (await call("/api/recent")).json()).toEqual({ results, fixture: true });
+  const trend = expect.arrayContaining([followers]);
+  const results = [{ id, username, displayName, avatarUrl, followers, trend }];
+  const today = expect.stringMatching(/^\d{4}-\d\d-\d\d$/);
+  const body = (await (await call("/api/recent")).json()) as RecentResponse;
+  expect(body).toEqual({ results, today, fixture: true });
+  expect(body.results[0]?.trend).toHaveLength(8);
   const real = await call("/api/recent", {}, { fixture: false });
-  expect(await real.json()).toEqual({ results, fixture: false });
+  expect(await real.json()).toEqual({ results, today, fixture: false });
 });
 
 test("a search is recorded only for our own page, within the rate limit", async () => {

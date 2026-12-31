@@ -5,6 +5,7 @@ import {
   chartCsv,
   DARK_THEME,
   formatCompact,
+  formatCompactChange,
   formatShortDate,
   formatTick,
   formatValue,
@@ -199,6 +200,7 @@ describe("compact text", () => {
       [1_500_000_000, "1.5B"],
     ];
     expect(cases.map(([value]) => formatCompact(value))).toEqual(cases.map(([, text]) => text));
+    expect([7, -59, 0, 18_540].map(formatCompactChange)).toEqual(["+7", "−59", "0", "+18.5K"]);
   });
 
   it("names the year only when it is not this one", () => {

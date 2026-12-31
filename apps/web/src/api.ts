@@ -75,7 +75,12 @@ export async function fetchRecent(): Promise<RecentResponse | null> {
     if (!Array.isArray(body.results)) return null;
     return {
       // Around a deployment the answer can come from a version without these fields.
-      results: body.results.map((item) => ({ ...item, followers: item.followers ?? null })),
+      results: body.results.map((item) => ({
+        ...item,
+        followers: item.followers ?? null,
+        trend: Array.isArray(item.trend) ? item.trend : [],
+      })),
+      today: typeof body.today === "string" ? body.today : "",
       fixture: body.fixture === true,
     };
   } catch {

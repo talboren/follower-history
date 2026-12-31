@@ -104,8 +104,17 @@ export interface SearchResponse {
  * POST /api/recent with a `RecordSearchRequest` puts accounts at the top.
  */
 export interface RecentResponse {
-  /** `followers` is the latest stored count, or null when it is over 48 hours old. */
-  results: (SearchResponse["results"][number] & { followers: number | null })[];
+  results: (SearchResponse["results"][number] & {
+    /** The latest stored count, or null when it is over 48 hours old. */
+    followers: number | null;
+    /**
+     * The last observed count of each of the `TREND_DAYS` UTC days up to `today`, oldest
+     * first. Null for a day without one, and for every day when `followers` is null.
+     */
+    trend: (number | null)[];
+  })[];
+  /** The UTC date of the last value in every `trend`, so that page and server agree. */
+  today: string;
   /** True when the accounts are development fixtures. The UI must say so. */
   fixture: boolean;
 }
@@ -116,6 +125,9 @@ export interface RecordSearchRequest {
 }
 
 export const MAX_RECENT = 10;
+
+/** From seven days ago to today. */
+export const TREND_DAYS = 8;
 
 export const MAX_ACCOUNTS = 10;
 

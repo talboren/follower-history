@@ -5,6 +5,7 @@ import { Avatar } from "./avatar";
 import { SampleBadge } from "./chart-section";
 import { onRecorded, recorded } from "./recent-searches";
 import { readySuggestions, SUGGESTIONS } from "./suggestions";
+import { readTrend, TrendCells } from "./trend";
 import { useHistory } from "./use-history";
 
 const EVERYONE = [...new Set(SUGGESTIONS.flat())];
@@ -64,10 +65,13 @@ function Try({ offers, onOpen }: { offers: (readonly string[])[]; onOpen: Open }
 
 /** What anyone searched for last. Its space is kept, so nothing moves when it arrives. */
 function Recent({ onOpen }: { onOpen: Open }) {
-  const [{ results, fixture }, setRecent] = useState<RecentResponse>({
+  const [{ results, today, fixture }, setRecent] = useState<RecentResponse>({
     results: [],
+    today: "",
     fixture: false,
   });
+  const rows = results.map((account) => ({ ...account, trend: readTrend(account, today) }));
+  const hasTrend = rows.some(({ trend }) => trend !== null);
 
   useEffect(() => {
     let latest = 0;
@@ -94,13 +98,17 @@ function Recent({ onOpen }: { onOpen: Open }) {
             <h2 id="recent-title">Recent searches</h2>
             {fixture && <SampleBadge />}
             {results.some(({ followers }) => followers !== null) && (
-              <span className="recent-unit" aria-hidden="true">
-                Followers
+              <span className="recent-units" aria-hidden="true">
+                {hasTrend && <span className="recent-week">Last 7 days</span>}
+                <span className="recent-unit">
+                  Followers
+                  {hasTrend && !fixture && <span className="recent-brief">, 7 days</span>}
+                </span>
               </span>
             )}
           </div>
           <ol>
-            {results.map(({ id, username, displayName, avatarUrl, followers }) => (
+            {rows.map(({ id, username, displayName, avatarUrl, followers, trend }) => (
               <li key={id}>
                 <ChartLink usernames={[username]} onOpen={onOpen}>
                   <Avatar size={20} name={displayName || username} url={avatarUrl} />
@@ -109,10 +117,11 @@ function Recent({ onOpen }: { onOpen: Open }) {
                     <bdi className="recent-name">{displayName || username}</bdi>{" "}
                     <span className="recent-handle">@{username}</span>
                   </span>{" "}
+                  <TrendCells trend={trend} />
                   {followers !== null && (
                     <span className="recent-count numbers">
                       {formatCompact(followers)}
-                      <span className="sr-only"> followers</span>
+                      <span className="sr-only"> followers{trend?.words}</span>
                     </span>
                   )}
                 </ChartLink>
