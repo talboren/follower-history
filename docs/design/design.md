@@ -116,7 +116,7 @@ Try / chips suggestions and recent searches on home, account chips on a chart pa
 Heading     dates               Sample data   range  mode  calendar
 Chart       300px tall on phones, 420px from 640px
 Key         Observed  Estimated  No data  ...  Last reading
-Actions     Copy link  Share to X  Download  View as table
+Actions     Copy link  Share to X  Save image  View as table
 Footer      license, affiliation, remove an account, source
 ```
 
@@ -154,7 +154,8 @@ so that requests stay private.
   link. Rows are 36px, or 44px under 640px and on touch screens; under 640px the
   username goes below the name. The username is never cut off; the name is. A count over
   48 hours old is left out. We do not show when a search was made. With no entries there
-  is no header. The space for the rows is always kept, so nothing moves when they
+  is no header. The rows have no link to X: the chart they open has it, and a second
+  target would compete with the row. The space for the rows is always kept, so nothing moves when they
   arrive.
 - Only the rows scroll. The header, search and footer stay where they are, and the list
   takes the height left in the window, up to ten rows. In a window too low for that (under
@@ -187,17 +188,37 @@ muted text. Enter submits what was typed unless a suggestion is highlighted.
 
 ### Account chips
 
-The chips are the chart's legend. Each is one 48px outline group with two buttons:
+The chips are the chart's legend. Each is one 48px outline group with three parts:
 
 1. **Toggle**: line key, 28px round avatar, then two lines: display name (14/16,
    500), and `@username` (12/16, muted) with the latest count (12/16, 500).
    `aria-pressed` is true while the line is on the chart. Off: name struck through
    and muted, key at 30%.
-2. **Remove**: 16px cross in a target 32px wide, 40px on phones, labelled "Remove
-   @username".
+2. **View on X**: a link to `https://x.com/<username>` in a new tab, with
+   `rel="noopener"`. See below.
+3. **Remove**: 16px cross in a target 32px wide, 40px on phones and touch screens,
+   labelled "Remove @username".
+
+**View on X.** A 1px `--border` line separates the link from the toggle, which has 8px
+of padding before it. The link never changes the chart.
+
+- **One chip:** the words "View on X" (14/20, 500, text colour), a 4px gap and a 16px
+  arrow pointing up and right, with 8px at each side. Below 375px only the arrow fits.
+- **Several chips:** only the arrow, muted, in a target as wide as the remove button.
+  Its tooltip says "View on X". Every chip has it, so the order is always toggle, link,
+  remove.
+- **Accessible name**, with or without the words: "View on X: @username (opens in a new
+  tab)".
+- Do not use X's logo. Beside the remove cross it would look like a second one.
+- **Which accounts:** those with a toggle, hidden ones included, so also stored accounts
+  while X cannot be reached. A renamed account links to its current username, never the
+  old one. A chip that is loading or has a reason instead of a count (suspended,
+  protected, not found, not available here, not read yet) has no link, and neither has
+  the message in the plot's place.
 
 If an avatar is missing or fails, show the first letter on `--muted`. Truncate the
-display name at 20 characters; never truncate a username. Isolate display names
+display name at 20 characters; never truncate a username: the count goes below it, and a
+name wider than the chip breaks onto a second line. Isolate display names
 with `<bdi>`, since they may be right-to-left.
 
 Hovering or focusing a toggle fades the other lines to 20%. Toggling writes `hide`
@@ -409,8 +430,8 @@ the result and the chart as something that has begun.
   "Tracking started" line. One Y label (the exact count), one X label (the
   date), a baseline and no gridlines.
 - Hide range and mode: they have nothing to act on.
-- Actions: "Copy link", "Share to X", then "Compare with another account", which
-  focuses search.
+- Actions: "Copy link", "Share to X", "Save image", then "Compare with another account",
+  which focuses search. "Save image" has no other formats here: there is one number.
 - One new account beside others with history uses the normal chart; it is simply a
   point at the right with its label.
 
@@ -512,15 +533,24 @@ embed and export. It cannot be dismissed.
 
 ## 8. Sharing
 
-Mockup: [`share.html`](./mockups/share.html), with `?open=download`, `copied` or
-`readme`.
+Mockup: [`share.html`](./mockups/share.html), with `?open=download` (the other formats),
+`copied` or `readme`.
 
 | Control | Component | Behaviour |
 | --- | --- | --- |
 | Copy link | Primary `Button` | Copies the address, then a `Sonner` toast: "Link copied". If refused, a `Dialog` shows the link selected |
 | Share to X | Outline `Button`, words only, no logo | Opens a draft: "Follower history for @a and @b" and the link. It makes no claim about growth |
-| Download | `DropdownMenu` | PNG, SVG, CSV. Under 640px the menu spans the full width |
+| Save image | Outline `Button` with a download icon | One click saves the PNG. No menu, dialog or toast: the browser shows the download |
+| Other formats | `DropdownMenu` on an arrow `Button`, joined to Save image in a `ButtonGroup` | "SVG Scalable image" and "CSV Every reading in range" |
 | View as table | Ghost `Button` | Opens the table below the chart |
+
+**Save image.** The two buttons share one outline with a 1px line between them. The arrow
+is 36px wide, 44px on phones and touch screens, and named "Other formats". Its menu opens
+above it. Under 640px it opens below the row at full width. A second click while the PNG is
+being made does nothing. If it fails: "Couldn’t make the image. Try SVG under Other
+formats." On the first point, where there is no menu: "Couldn’t make the image. Try again."
+Below 375px the action buttons lose their icons, except the arrow, so the row takes two
+lines at 320px as it does at 390px.
 
 **Embeds are on hold.** The [X data rules](../architecture.md#x-data-rules) keep both
 embeds off the public site. Do not show an Embed button, a disabled one or a
@@ -563,7 +593,7 @@ switched on.
   naming up to three, then "and 2 more". For `rate_limited`: "No counts for @name yet",
   because the visitor who used up the allowance is not the one who sees the image.
 - **Theme:** link previews are always light, because the reader's theme is
-  unknown. "Download PNG" uses this same frame in the theme on screen.
+  unknown. "Save image" uses this same frame in the theme on screen.
 - For a mode other than Total or a range other than All, add it before the date:
   "Net growth, last 90 days. Last reading 30 Dec 2026". If the dates are under the
   names, it stands alone.
@@ -597,11 +627,11 @@ Follower History" at the bottom right opens a new tab. It follows
   control at least 3:1. The faint `--border` on chips, range and mode controls is
   decoration: their text identifies them. Do not use it for the search field.
 - Focus is a 2px `--ring` outline, 2px away, on everything that can take it.
-- Tab order: wordmark, Star, theme, search, chips (toggle, then remove), controls,
+- Tab order: wordmark, Star, theme, search, chips (toggle, View on X, remove), controls,
   chart, actions, footer. Range is one stop with arrow keys inside, as `ToggleGroup`
   does. Removing a chip moves focus to the next chip, or to search if none is left.
-- Under 640px every target is at least 44px tall; chip remove buttons are 40px wide
-  by 48px tall.
+- Under 640px every target is at least 44px tall; chip remove buttons and
+  View on X arrows are 40px wide by 48px tall.
 - Announce politely: account added, loading finished, link copied.
 - At 200% zoom and at 320px nothing scrolls sideways except the chip row.
 
