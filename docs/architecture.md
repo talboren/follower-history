@@ -20,6 +20,7 @@ pnpm workspaces, Node 24, strict TypeScript, Vitest, Playwright.
 | --- | --- |
 | `/` and `/:accounts` | The app, with Open Graph tags for that exact chart |
 | `/api/history?accounts=a,b` | `HistoryResponse` |
+| `/api/ready?accounts=a,b` | `ReadyResponse`: which of these have two stored counts, for "Try" on the homepage |
 | `/api/search?q=` | `SearchResponse` |
 | `/api/recent` | `RecentResponse`: the last 10 accounts searched for, with their latest stored count and the last 7 days. `POST` records a search |
 | `/og/:accounts.png` | 1200x630 social image; accepts `range`, `from`, `to`, `mode`, `hide` |
@@ -66,6 +67,25 @@ after them; a bare `/api` is still a username.
 - **Locks and limits** are single SQL statements, so they hold across Workers on
   either storage option.
 
+## "Try" on the homepage
+
+The homepage offers a pair from `apps/web/src/suggestions.ts` once both accounts have two
+stored counts. It asks `/api/ready` for all of them at once.
+
+- **Cost.** At most two counts of each account are looked up, so the cost does not grow
+  with the history: about 36 rows of D1 for six accounts, and 54 when it also notes the
+  view, at most once an hour. A test holds these to 40 and 60. `/api/history` reads every
+  stored count.
+- **Staying read.** The request sets `last_requested_at`, as opening the chart does. So
+  visits to the homepage keep these accounts on the schedule of viewed accounts, and among
+  the first when the budget is short. Those reads are cron's, within the scheduled half of
+  the budget.
+- **It never reads from X itself**, so it starts tracking nothing. An account that is not
+  stored is not ready. After adding a pair, open its chart once. The same goes for a new
+  copy of the site, and for an account in the list that changes its username.
+- The page shows no pairs when the answer is missing or not understood, for example from
+  an older Worker during a deployment.
+
 ## Recent searches
 
 The homepage lists the last 10 different accounts that anyone searched for, newest first.
@@ -74,7 +94,8 @@ The homepage lists the last 10 different accounts that anyone searched for, newe
   chart, including one picked from its suggestions. The page reports it with
   `POST /api/recent` once `/api/history` has found the account. Nothing else calls that:
   not "Try", the list itself, links, reloads, images, crawlers or scheduled reads.
-  `last_requested_at` is a different thing: it is set by every chart, "Try" included.
+  `last_requested_at` is a different thing: it is set by every chart, and by the
+  homepage for its "Try" accounts.
 - **What is stored.** One time per account, `accounts.searched_at`. Nothing about who
   searched, and no text that was typed. Deleting an account deletes it.
 - **What is listed.** Stored, active accounts, by X user id, under their current name. An

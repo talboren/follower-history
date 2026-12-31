@@ -340,6 +340,16 @@ export class Store {
     return result;
   }
 
+  /** Which of these ids have two counts or more. Reads two rows of each, however many it has. */
+  async withTwoCounts(ids: string[]): Promise<Set<string>> {
+    const rows = await this.db.all<{ id: string }>(
+      `SELECT value AS id FROM json_each(?)
+       WHERE EXISTS (SELECT 1 FROM observations WHERE account_id = value LIMIT 1 OFFSET 1)`,
+      [json(ids)],
+    );
+    return new Set(rows.map(({ id }) => id));
+  }
+
   async saveBackfill(id: string, observations: Observation[]): Promise<void> {
     await this.db.batch([
       this.insertObservations(id, observations),
