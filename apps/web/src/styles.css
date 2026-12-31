@@ -757,6 +757,11 @@ h1:not(.sr-only) {
   font-variant-numeric: tabular-nums;
   font-weight: var(--weight-label);
 }
+/* Not read at the crosshair: quieter than a number that was. */
+.tooltip .away b {
+  color: var(--muted-foreground);
+  font-weight: var(--weight-body);
+}
 .tooltip small {
   grid-column: 2 / 4;
   margin: -2px 0 2px;

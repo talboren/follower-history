@@ -143,9 +143,11 @@ so that requests stay private.
   not open the keyboard.
 - "Try" has three to five text links, from a config file. Offer only accounts with
   at least two stored observations. With none, hide the row.
-- The example is a real, interactive chart from that same list, with its line
-  keys as the heading. It uses stored observations and shows their last date. If
-  few accounts qualify, show fewer. Only a fixture build shows sample accounts,
+- The example is a real, interactive chart of the first comparison offered under
+  "Try", with its line keys as the heading. It uses stored observations and shows
+  their last date. Never show part of a comparison: when none qualifies, show no
+  chart. Choose once every account has loaded, and do not switch to another
+  comparison while the page is open. Only a fixture build shows sample accounts,
   and then with the **Sample data** badge.
 - No Share actions here: there is nothing of the reader's to share yet.
 
@@ -316,8 +318,22 @@ The key under the chart lists only the treatments in view, then the last reading
 - **Pointer:** a 1px crosshair snaps to the nearest reading. One tooltip lists
   every visible account, highest first: line key, `@username`, exact value.
   A second line says "Observed" or "Estimated", plus "web archive" for that source.
-  An account with no reading within 8px says "No data". Never interpolate. Dates
-  are UTC.
+  Dates are UTC. Never interpolate.
+- **Accounts read at other times:** accounts are not all read at once. The row shows
+  the account's nearest reading within 8px of the crosshair, or else its latest
+  earlier one. Unless that was read in the minute in the heading, its value is muted
+  and regular weight, and the second line gives its own time: "Observed, read 30 Dec,
+  21:40 UTC", with the year when it is not the heading's. From a day apart it adds
+  the distance: ", 4 days earlier". The marker sits on the reading itself, not on the
+  crosshair. Net growth and percentage growth work the same way.
+  - *Before the first reading:* "Not tracked yet", then "Tracking started 30 Dec,
+    15:30 UTC". When tracking had started but the range has no reading so far: "No
+    reading yet", then "First in this range 2 Jan, 12:00 UTC".
+  - *Daily change* belongs to one day and is never carried to another, however close.
+    A day without one says "No daily change", then "Needs a reading on this day and
+    the day before", or "Not tracked yet" before the day tracking started.
+  - *Aligned* gives the day as well: "read on day 3, 2 Jan 2026, 12:00 UTC". A day the
+    account is too young to have says "Not reached yet", then "Last reading on day 3".
 - **Tooltip:** 184 to 260px wide, 10px 12px padding, 14px from the crosshair,
   flipping sides at the edge, never outside the plot. It ignores the pointer.
 - **Touch:** press or drag sideways to read; vertical drags scroll the page. The
@@ -327,7 +343,7 @@ The key under the chart lists only the treatments in view, then the last reading
   presets or custom dates. The wheel always scrolls the page.
 - **Keyboard:** the plot is one tab stop. Left and Right move one reading, Page Up
   and Page Down ten, Home and End to the ends, Escape closes the tooltip.
-  Announce the tooltip text through a polite live region. Custom dates is the
+  Announce the tooltip text, in the same words, through a polite live region. Custom dates is the
   keyboard route to zoom.
 - **Table:** "View as table" opens every visible reading as date, account,
   followers, type and source, with source links, newest first. It is the text

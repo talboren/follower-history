@@ -121,6 +121,52 @@ test("tooltip gives exact dates, counts and how they were obtained", async ({ pa
   }
 });
 
+test("an account read less often keeps its last count, with its own time", async ({
+  page,
+  isMobile,
+}) => {
+  await page.clock.setFixedTime("2026-01-02T08:30:00.000Z");
+  const at = (time: string, followers: number) => ({
+    ...reading(1, followers),
+    at: `2026-01-${time}:00.000Z`,
+  });
+  const often = [at("01T12:00", 900), at("01T20:00", 910), at("02T06:00", 920)];
+  const seldom = [at("01T12:00", 500), at("01T15:00", 505)];
+  await mockHistory(page, {
+    accounts: [
+      { account: account("often"), observations: often },
+      { account: account("seldom"), observations: seldom },
+    ],
+  });
+  await open(page, "/often,seldom");
+
+  await plot(page).focus();
+  await page.keyboard.press("End");
+  const text = async () => (await tooltip(page).innerText()).replace(/\s+/g, " ");
+  const last =
+    "2 Jan 2026, 06:00 UTC @often 920 Observed @seldom 505 Observed, read 1 Jan, 15:00 UTC";
+  expect(await text()).toBe(last);
+  await expect(plot(page).locator("[aria-live]")).toHaveText(
+    "2 Jan 2026, 06:00 UTC. @often 920, Observed. @seldom 505, Observed, read 1 Jan, 15:00 UTC",
+  );
+  // Its marker is at its own reading, left of the crosshair.
+  const line = await page.locator(".crosshair-line").boundingBox();
+  const marks = await page
+    .locator(".crosshair g > *")
+    .evaluateAll((all) => all.map((mark) => mark.getBoundingClientRect().right));
+  expect(marks).toHaveLength(2);
+  expect(Math.min(...marks)).toBeLessThan((line?.x ?? 0) - 5);
+  await page.keyboard.press("Escape");
+
+  const box = await plot(page).boundingBox();
+  if (!box) throw new Error("No chart");
+  const [x, y] = [box.x + box.width - 5, box.y + box.height / 2];
+  if (isMobile) await page.touchscreen.tap(x, y);
+  else await page.mouse.move(x, y);
+  await expect(tooltip(page)).toBeVisible();
+  expect(await text()).toBe(last);
+});
+
 test("estimates and gaps look different and the key says which is which", async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   await mockHistory(page, { accounts: [gapped] });

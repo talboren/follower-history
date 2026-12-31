@@ -1,49 +1,41 @@
 import { buildChart, type ChartState, usernameKey } from "@follower-history/core";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ChartSection } from "./chart-section";
 import { lastReadings } from "./last-reading";
 import { LoadingChart } from "./states";
-import { SUGGESTIONS } from "./suggestions";
+import { readySuggestions, SUGGESTIONS } from "./suggestions";
 import { Swatch } from "./swatch";
 import { useHistory } from "./use-history";
 
-const EXAMPLE = SUGGESTIONS[0] ?? [];
 const EVERYONE = [...new Set(SUGGESTIONS.flat())];
 
 /** Suggested comparisons and an example chart, both only from accounts with real history. */
 export function Home({ onOpen }: { onOpen: (usernames: string[]) => void }) {
-  // The example comes first. The rest only decides which links to offer, so it can wait.
-  const [wanted, setWanted] = useState<string[]>([...EXAMPLE]);
-  const data = useHistory(wanted);
-  const isExampleReady = EXAMPLE.every((name) => !data.loading.includes(name));
-  useEffect(() => {
-    if (isExampleReady) setWanted(EVERYONE);
-  }, [isExampleReady]);
+  // All in one request, so the example is chosen once, with everything known.
+  const data = useHistory(EVERYONE);
+  const isLoading = data.loading.length > 0;
+  const offers = useMemo(() => readySuggestions(data.response.accounts), [data.response]);
 
-  const ready = useMemo(
-    () =>
-      new Set(
-        data.response.accounts
-          .filter((item) => item.observations.length >= 2)
-          .flatMap((item) => item.requestedAs.map(usernameKey)),
-      ),
-    [data.response],
-  );
-  const isReady = (name: string) => ready.has(usernameKey(name));
-  const offers = SUGGESTIONS.filter((names) => names.every(isReady));
+  // Later answers can make an earlier suggestion ready. The chart on show stays,
+  // unless one of its own accounts is withdrawn.
+  const [shown, setShown] = useState<readonly string[] | null>(null);
+  const example = isLoading ? null : shown && offers.includes(shown) ? shown : (offers[0] ?? null);
+  if (example !== shown) setShown(example);
 
-  const [view, setView] = useState<ChartState>({
-    usernames: [...EXAMPLE],
+  const [settings, setSettings] = useState<ChartState>({
+    usernames: [],
     range: "all",
     mode: "total",
     hidden: [],
   });
+  const view = useMemo(
+    () => ({ ...settings, usernames: [...(example ?? [])] }),
+    [settings, example],
+  );
   const model = useMemo(() => {
-    const example = new Set(EXAMPLE.map(usernameKey));
-    const accounts = data.response.accounts.filter(
-      (item) =>
-        item.observations.length >= 2 &&
-        item.requestedAs.some((name) => example.has(usernameKey(name))),
+    const names = new Set(view.usernames.map(usernameKey));
+    const accounts = data.response.accounts.filter((item) =>
+      item.requestedAs.some((name) => names.has(usernameKey(name))),
     );
     return buildChart({ ...data.response, accounts }, view, data.now);
   }, [data.response, data.now, view]);
@@ -74,7 +66,7 @@ export function Home({ onOpen }: { onOpen: (usernames: string[]) => void }) {
           view={view}
           now={data.now}
           readings={readings}
-          onChange={setView}
+          onChange={setSettings}
           heading={model.series.map(({ account, slot }) => (
             <span key={account.id} className="line-name">
               <Swatch slot={slot} />@{account.username}
@@ -83,7 +75,7 @@ export function Home({ onOpen }: { onOpen: (usernames: string[]) => void }) {
           ))}
         />
       ) : (
-        !isExampleReady && <LoadingChart view={view} />
+        isLoading && <LoadingChart view={view} />
       )}
     </>
   );
