@@ -167,6 +167,87 @@ test("an account read less often keeps its last count, with its own time", async
   expect(await text()).toBe(last);
 });
 
+/** As many accounts as a chart takes, each with the longest name and last read on its own day. */
+const readApart = Array.from({ length: 10 }, (_, index) => ({
+  account: account(`longest_name_${String(index).padStart(2, "0")}`),
+  observations: [1, 20 - index].map((day) => ({
+    at: `2026-01-${String(day).padStart(2, "0")}T12:00:00.000Z`,
+    followers: 12_345_678 - index * 1000 + day,
+    kind: index % 3 === 1 ? ("estimated" as const) : ("observed" as const),
+    source: index % 3 === 1 ? "wayback" : "fixture",
+  })),
+}));
+
+for (const mode of ["total", "aligned"]) {
+  test(`the tooltip stays inside the plot, with every account readable: ${mode}`, async ({
+    page,
+    isMobile,
+  }) => {
+    await page.clock.setFixedTime("2026-02-20T18:00:00.000Z");
+    await mockHistory(page, { accounts: readApart });
+    for (const count of [4, 5, 6, 8, 10]) {
+      const names = readApart.slice(0, count).map((item) => item.account.username);
+      await open(page, `/${names.join(",")}?mode=${mode}`);
+      await plot(page).scrollIntoViewIfNeeded();
+      const box = await plot(page).boundingBox();
+      if (!box) throw new Error("No chart");
+      // The end of the lines, the middle and the start.
+      for (const part of [0.98, 0.5, 0.15]) {
+        const [x, y] = [box.x + box.width * part, box.y + box.height / 2];
+        if (isMobile) await page.touchscreen.tap(x, y);
+        else await page.mouse.move(x, y);
+        const at = `${count} accounts at ${part}`;
+        await expect(tooltip(page).locator("li"), at).toHaveCount(count);
+        const tip = await tooltip(page).boundingBox();
+        if (!tip) throw new Error("No tooltip");
+        expect(tip.x, at).toBeGreaterThanOrEqual(box.x - 0.5);
+        expect(tip.y, at).toBeGreaterThanOrEqual(box.y - 0.5);
+        expect(tip.x + tip.width, at).toBeLessThanOrEqual(box.x + box.width + 0.5);
+        expect(tip.y + tip.height, at).toBeLessThanOrEqual(box.y + box.height + 0.5);
+        // Nothing is cut off, inside the tooltip or by it.
+        const cut = await tooltip(page).evaluate((element) =>
+          [element, ...element.querySelectorAll<HTMLElement>("li, li *:not(svg, svg *)")]
+            .filter((part) => part.scrollWidth > part.clientWidth && part.clientWidth > 0)
+            .map((part) => part.textContent),
+        );
+        expect(cut, at).toEqual([]);
+      }
+    }
+  });
+}
+
+test("a full tooltip still says which counts are older or estimated", async ({
+  page,
+  isMobile,
+}) => {
+  await page.clock.setFixedTime("2026-02-20T18:00:00.000Z");
+  await mockHistory(page, { accounts: readApart });
+  const names = readApart.map((item) => item.account.username);
+  const rows = async () =>
+    (await tooltip(page).locator("li").allInnerTexts()).map((row) => row.replace(/\s+/g, " "));
+
+  await open(page, `/${names.join(",")}`);
+  await plot(page).focus();
+  await page.keyboard.press("End");
+  expect((await rows()).slice(0, 3)).toEqual(
+    isMobile
+      ? [
+          "@longest_name_00 12,345,698",
+          "@longest_name_01 Est. 19 Jan 12,344,697",
+          "@longest_name_02 18 Jan 12,343,696",
+        ]
+      : [
+          "@longest_name_00 12,345,698 Observed",
+          "@longest_name_01 12,344,697 Estimated, web archive, read 19 Jan, 12:00 UTC, 1 day earlier",
+          "@longest_name_02 12,343,696 Observed, read 18 Jan, 12:00 UTC, 2 days earlier",
+        ],
+  );
+  // Hearing it takes no room.
+  await expect(plot(page).locator("[aria-live]")).toContainText(
+    "@longest_name_01 12,344,697, Estimated, web archive, read 19 Jan, 12:00 UTC, 1\u00a0day\u00a0earlier.",
+  );
+});
+
 test("estimates and gaps look different and the key says which is which", async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   await mockHistory(page, { accounts: [gapped] });

@@ -339,6 +339,12 @@ The key under the chart lists only the treatments in view, then the last reading
     account is too young to have says "Not reached yet", then "Last reading on day 3".
 - **Tooltip:** 184 to 260px wide, 10px 12px padding, 14px from the crosshair,
   flipping sides at the edge, never outside the plot. It ignores the pointer.
+  With too many accounts for the height of the plot, it moves up, then grows as wide as
+  its longest line, up to the plot, so second lines need not wrap. If that is not enough,
+  as on a phone with 7 to 10 accounts, each account gets one line. Between name
+  and value it then keeps only what must not be missed: "Est." for an estimate, and
+  for a reading away from the crosshair its date ("30 Dec"), its time on the same day
+  ("21:40"), or its day when aligned ("day 3"). The live region and the table keep the rest.
 - **Touch:** press or drag sideways to read; vertical drags scroll the page. The
   tooltip stays until the next tap elsewhere.
 - **Zoom:** drag across the plot with a mouse to select dates (minimum 12px,
@@ -346,7 +352,7 @@ The key under the chart lists only the treatments in view, then the last reading
   presets or custom dates. The wheel always scrolls the page.
 - **Keyboard:** the plot is one tab stop. Left and Right move one reading, Page Up
   and Page Down ten, Home and End to the ends, Escape closes the tooltip.
-  Announce the tooltip text, in the same words, through a polite live region. Custom dates is the
+  Announce the tooltip text, always with its second lines in full, through a polite live region. Custom dates is the
   keyboard route to zoom.
 - **Table:** "View as table" opens every visible reading as date, account,
   followers, type and source, with source links, newest first. It is the text

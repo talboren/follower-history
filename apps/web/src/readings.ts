@@ -47,6 +47,8 @@ export interface Reading {
   value: string;
   /** How and when the value was obtained, or more about why there is none. */
   detail: string;
+  /** As much of `detail` as fits beside the value, when there is no room for a second line. */
+  brief: string;
   /** The value was not read at the crosshair, and must not look as if it was. */
   isAway: boolean;
 }
@@ -67,7 +69,7 @@ export function readingsAt(
       const { series } = track;
       const point = pointFor(track, at, mode === "daily" ? 0 : reach);
       if (!point || (mode === "aligned" && isUnreached(point, at, now))) {
-        return { series, point: null, ...absence(series, at, mode), isAway: true };
+        return { series, point: null, ...absence(series, at, mode), brief: "", isAway: true };
       }
       const when = whenRead(point, at, mode);
       return {
@@ -81,6 +83,7 @@ export function readingsAt(
         ]
           .filter(Boolean)
           .join(", "),
+        brief: [point.kind === "estimated" ? "Est." : null, when.brief].filter(Boolean).join(" "),
         isAway: when.isAway,
       };
     })
@@ -135,21 +138,29 @@ function whenRead(
   point: SeriesPoint,
   at: number,
   mode: ChartModel["mode"],
-): { text: string | null; isAway: boolean } {
-  if (mode === "daily") return { text: null, isAway: false };
+): { text: string | null; brief: string | null; isAway: boolean } {
+  if (mode === "daily") return { text: null, brief: null, isAway: false };
   if (mode === "aligned") {
     const day = formatElapsed(point.x);
     const isAway = day !== formatElapsed(at);
     const date = formatDateTime(point.t);
-    return { text: isAway ? `read on day ${day}, ${date}` : date, isAway };
+    return isAway
+      ? { text: `read on day ${day}, ${date}`, brief: `day ${day}`, isAway }
+      : { text: date, brief: null, isAway };
   }
-  if (formatDateTime(point.t) === formatDateTime(at)) return { text: null, isAway: false };
+  if (formatDateTime(point.t) === formatDateTime(at)) {
+    return { text: null, brief: null, isAway: false };
+  }
   const days = Math.floor(Math.abs(at - point.t) / DAY_MS);
   const age = [days.toLocaleString("en-US"), days === 1 ? "day" : "days"];
   // Kept on one line.
   const distance =
     days > 0 ? `, ${[...age, point.t < at ? "earlier" : "later"].join("\u00a0")}` : "";
-  return { text: `read ${dateTime(point.t, at)}${distance}`, isAway: true };
+  return {
+    text: `read ${dateTime(point.t, at)}${distance}`,
+    brief: dayIndex(point.t) === dayIndex(at) ? formatTime(point.t) : formatShortDate(point.t, at),
+    isAway: true,
+  };
 }
 
 /** "30 Dec, 21:40 UTC", with the year when it is not that of the crosshair. */

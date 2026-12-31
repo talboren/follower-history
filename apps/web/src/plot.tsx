@@ -263,15 +263,16 @@ export function Plot({
               }}
             />
           </svg>
-          <Tooltip x={x} top={layout.plot.y} width={size.width}>
+          <Tooltip x={x} top={layout.plot.y} {...size}>
             <p className="tooltip-date">{heading}</p>
             <ul>
-              {rows.map(({ series, value, detail, isAway }) => (
+              {rows.map(({ series, value, detail, brief, isAway }) => (
                 <li key={series.account.id} className={isAway ? "away" : undefined}>
                   <Swatch slot={series.slot} />
                   <span>@{series.account.username}</span>
+                  {brief && <small className="brief">{brief}</small>}
                   <b>{value}</b>
-                  {detail && <small>{detail}</small>}
+                  {detail && <small className="detail">{detail}</small>}
                 </li>
               ))}
             </ul>
@@ -291,29 +292,42 @@ export function Plot({
   );
 }
 
-/** Sits beside the crosshair, on whichever side has room, and never leaves the plot. */
+/** How a tooltip is set, roomiest first: styles.css has what each one does. */
+const FITS = ["regular", "wide", "compact"];
+
+/**
+ * Sits beside the crosshair, on whichever side has room, and never leaves the plot: with
+ * many accounts it moves up, then is set wider, then shorter, until it fits.
+ */
 function Tooltip({
   x,
   top,
   width,
+  height,
   children,
 }: {
   x: number;
   top: number;
   width: number;
+  height: number;
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [own, setOwn] = useState(184);
-  // Runs after every render, because the content decides the width.
+  // Runs after every render, because the content decides the size.
   useLayoutEffect(() => {
-    const measured = ref.current?.offsetWidth;
-    if (measured && measured !== own) setOwn(measured);
+    const element = ref.current;
+    if (!element) return;
+    for (const fit of FITS) {
+      element.dataset.fit = fit;
+      if (element.offsetHeight <= height) break;
+    }
+    const own = element.offsetWidth;
+    const beside = x + 14 + own > width ? x - 14 - own : x + 14;
+    element.style.left = `${Math.max(0, Math.min(width - own, beside))}px`;
+    element.style.top = `${Math.max(0, Math.min(height - element.offsetHeight, top))}px`;
   });
-  const beside = x + 14 + own > width ? x - 14 - own : x + 14;
-  const left = Math.max(0, Math.min(width - own, beside));
   return (
-    <div ref={ref} className="tooltip" style={{ left, top }} aria-hidden="true">
+    <div ref={ref} className="tooltip" aria-hidden="true">
       {children}
     </div>
   );

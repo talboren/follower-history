@@ -148,6 +148,33 @@ describe("readingsAt", () => {
     expect(read([often, seldom], at, { mode: "percent" }).seldom).toEqual(["+1.8%", when, true]);
   });
 
+  it("has a short form, which says when only for a reading away from the crosshair", () => {
+    const brief = (accounts: AccountHistory[], at: number, mode: ChartState["mode"]) => {
+      const model = buildChart(
+        { accounts, fixture: true },
+        { usernames: accounts.map((a) => a.account.username), hidden: [], range: "all", mode },
+        Date.parse(NOW),
+      );
+      const { tracks } = readingStops(model.series);
+      const rows = readingsAt(tracks, at, 0.01, { mode, now: Date.parse(NOW) });
+      return Object.fromEntries(rows.map((row) => [row.series.account.username, row.brief]));
+    };
+    const old = account("old", { "2025-12-01T12:00:00Z": 40 });
+    const [guess] = old.observations;
+    if (guess) guess.kind = "estimated";
+    const day = account("day", { "2026-12-26T12:00:00Z": 41 });
+    const at = Date.parse("2026-12-30T22:00:00Z");
+    expect(brief([often, seldom, day, old], at, "total")).toEqual({
+      often: "",
+      seldom: "21:40",
+      day: "26 Dec",
+      old: "Est. 1 Dec 2025",
+    });
+    const long = account("long", { "2026-12-01T12:00:00Z": 1, "2026-12-11T12:00:00Z": 2 });
+    const short = account("short", { "2026-12-10T12:00:00Z": 1, "2026-12-13T12:00:00Z": 2 });
+    expect(brief([long, short], 10, "aligned")).toEqual({ long: "", short: "day 3" });
+  });
+
   it("never shows one day's change on another day", () => {
     const daily = account("daily", {
       "2026-12-27T12:00:00Z": 10,
