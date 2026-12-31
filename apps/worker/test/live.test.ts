@@ -69,6 +69,37 @@ test("any other address redirects to the same chart on the public one", async ()
   }
 }, 60_000);
 
+test("http redirects to the same address on https, which does not redirect again", async () => {
+  const server = createTestHarness({ workers: [{ configPath, env, secrets }] });
+  try {
+    await server.listen();
+    // Asked directly: the harness's own address turns https back into http in redirects.
+    const worker = server.getWorker();
+    await worker.applyD1Migrations("DB");
+    const site = "followerhistory.tal.bo";
+    for (const path of [
+      "/",
+      "/talboren",
+      "/talboren,shaharglazner?range=90d&mode=growth",
+      "/og/talboren,shaharglazner.png?range=90d&mode=growth",
+      "/api/health",
+      "/favicon.svg",
+    ]) {
+      const response = await worker.fetch(`http://${site}${path}`, { redirect: "manual" });
+      expect([response.status, response.headers.get("location")]).toEqual([
+        301,
+        `https://${site}${path}`,
+      ]);
+    }
+    for (const path of ["/", "/api/health"]) {
+      const response = await worker.fetch(`https://${site}${path}`, { redirect: "manual" });
+      expect([path, response.status]).toEqual([path, 200]);
+    }
+  } finally {
+    await server.close();
+  }
+}, 60_000);
+
 test("no secret has a place in the configuration", () => {
   expect(readFileSync(configPath, "utf8")).not.toMatch(/BEARER|ADMIN_TOKEN|account_id/);
 });
