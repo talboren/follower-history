@@ -141,15 +141,6 @@ select {
   width: var(--control-height-touch);
   padding: 0;
 }
-.btn.has-arrow::after {
-  content: "";
-  width: 6px;
-  height: 6px;
-  margin: -3px 2px 0;
-  border: solid currentColor;
-  border-width: 0 1.5px 1.5px 0;
-  rotate: 45deg;
-}
 
 /* Header and footer */
 .site-head .wrap {
@@ -327,22 +318,40 @@ main.home {
 .home h1 {
   text-align: center;
 }
+/* One line high. Links that do not fit whole wrap below it, where they are cut off. */
 .try {
+  --try-height: 44px;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  min-height: 44px;
+  align-content: flex-start;
+  height: var(--try-height);
+  overflow: hidden;
   justify-content: center;
   margin-top: var(--space-2);
   column-gap: var(--space-4);
 }
+.try li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  height: var(--try-height);
+  white-space: nowrap;
+}
+/* Keeps its size, so that it can be measured again. */
+.try .over {
+  visibility: hidden;
+}
 .try a {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  height: 100%;
   text-decoration: underline;
   text-decoration-color: var(--input);
   text-underline-offset: 3px;
+}
+/* Inside the row, which would cut it off. */
+.try a:focus-visible {
+  outline-offset: -2px;
 }
 .try a:hover {
   text-decoration-color: currentColor;
@@ -416,17 +425,11 @@ main.home {
   flex: none;
   margin-left: var(--space-2);
 }
-/* Narrow enough that the heading and the links always take two lines, in Geist or in
-   the font shown until it loads. Otherwise the page jumps when it does. */
+/* Narrow enough that the heading always takes two lines, in Geist or in the font shown
+   until it loads. Otherwise the page jumps when it does. */
 @media (max-width: 639px) {
   .home h1 {
     max-width: 300px;
-  }
-  .home .try {
-    /* Both lines, also before the links arrive: the recent searches are below. */
-    align-content: flex-start;
-    min-height: 88px;
-    max-width: 260px;
   }
 }
 
@@ -441,7 +444,7 @@ main.home {
   }
   main.home {
     /* Everything but the space above the heading, with five or six rows. */
-    --home-content: 660px;
+    --home-content: 616px;
     display: flex;
     /* Grows, but never shrinks below its contents: then the page scrolls after all. */
     flex: 1 0 auto;
@@ -512,7 +515,8 @@ main.home {
   background: none;
   cursor: pointer;
 }
-.chip button:hover {
+.chip button:hover,
+.chip-profile:hover {
   background: var(--accent);
 }
 .chip-toggle {
@@ -520,11 +524,13 @@ main.home {
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-  padding: 4px 4px 4px 10px;
+  padding: 4px 8px 4px 10px;
   border-radius: 5px;
 }
 .chip-text {
   display: grid;
+  /* Never wider than the chip, whatever is in it. */
+  grid-template-columns: minmax(0, auto);
   min-width: 0;
   line-height: 16px;
   text-align: left;
@@ -545,6 +551,12 @@ main.home {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* Whole, even when it is wider than the chip. */
+.chip-username {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
 .chip-value b {
   color: var(--foreground);
   font-weight: var(--weight-label);
@@ -557,6 +569,35 @@ main.home {
   padding: 0;
   border-radius: 5px;
   color: var(--muted-foreground);
+}
+.chip-profile {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  width: 40px;
+  border-left: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-weight: var(--weight-label);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.chip-profile:hover {
+  color: var(--foreground);
+}
+.chip-profile span {
+  display: none;
+}
+@media (min-width: 375px) {
+  .chip:only-child .chip-profile {
+    width: auto;
+    padding-inline: var(--space-2);
+    color: var(--foreground);
+  }
+  .chip:only-child .chip-profile span {
+    display: inline;
+  }
 }
 .chip-toggle[aria-pressed="false"] .chip-name {
   color: var(--muted-foreground);
@@ -978,6 +1019,26 @@ main.home {
   align-items: center;
   margin-top: var(--space-6);
 }
+.button-group {
+  display: flex;
+}
+.button-group > .btn {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+.button-group .popover .btn {
+  margin-left: -1px;
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+/* The other button would cover part of it. */
+.button-group .btn:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+@media (max-width: 374px) {
+  .actions .btn:not(.icon-only) .icon {
+    display: none;
+  }
+}
 .copy-field {
   width: 100%;
   height: var(--control-height-touch);
@@ -1113,7 +1174,9 @@ th {
     position: static;
   }
   .actions .panel {
+    top: calc(100% + 6px);
     right: 0;
+    bottom: auto;
     left: 0;
   }
   dialog {
@@ -1162,12 +1225,12 @@ th {
   .btn.icon-only {
     width: var(--control-height);
   }
-  .chip-remove {
+  .chip-remove,
+  .chip-profile {
     width: 32px;
   }
-  .try,
-  .try a {
-    min-height: 36px;
+  .try {
+    --try-height: 36px;
   }
   .recent {
     --recent-row: 36px;
@@ -1212,6 +1275,13 @@ th {
 @media (min-width: 640px) and (pointer: coarse) {
   .recent {
     --recent-row: 44px;
+  }
+  .try {
+    --try-height: 44px;
+  }
+  .chip-remove,
+  .chip-profile {
+    width: 40px;
   }
   .btn,
   .select select,

@@ -145,9 +145,15 @@ so that requests stay private.
   not open the keyboard.
 - The page always starts empty: no chart, no loading chart, no space for one and no
   Share actions. Under the search there are only links.
-- "Try" has three to five text links, from a config file. Offer a comparison only
+- "Try" has up to five text links, from a config file. Offer a comparison only
   when every account in it has at least two stored observations. With none, the row
   is blank. A link opens the comparison at its own address.
+- "Try" is always one line: 44px tall under 640px and on touch screens, 36px otherwise,
+  centred, as wide as the search field, 16px between items. It shows the links that fit
+  whole, in the config's order, and stops at the first that does not; the first always
+  shows. A link that does not fit is out of the page for keyboards and screen readers too.
+  Nothing wraps, scrolls sideways or is cut off, and the line keeps its height with no
+  links. Put short pairs first, so that a phone has room for two.
 - "Recent searches" is a list of up to 10 rows, newest first, as wide as the search
   field: a 20px avatar, display name, @username and the latest stored count, under a
   12px muted header. A 1px `--border` line sits above each row. The whole row is the
@@ -164,9 +170,8 @@ so that requests stay private.
   the window's height below the header, or less in a low window to leave room for rows.
   The footer sits at the bottom of the window. The position does not depend on the links,
   so nothing moves when they arrive.
-- Below 640px the heading is at most 300px wide and the links 260px, so each takes two
-  lines in Geist and in the fallback font. Nothing moves when Geist loads. The space for
-  both lines of links is always kept.
+- Below 640px the heading is at most 300px wide, so it takes two lines in Geist and in
+  the fallback font. Nothing moves when Geist loads.
 
 ### Chart page: [`compare.html`](./mockups/compare.html)
 

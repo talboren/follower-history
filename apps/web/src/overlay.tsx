@@ -23,7 +23,10 @@ export function Popover({
 
   useEffect(() => {
     if (!isOpen) return;
-    root.current?.querySelector<HTMLElement>(".panel :is(button, input)")?.focus();
+    const panel = root.current?.querySelector<HTMLElement>(".panel");
+    panel?.querySelector<HTMLElement>("button, input")?.focus();
+    // All of it, not only the first control.
+    panel?.scrollIntoView({ block: "nearest" });
     const onPointer = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     };

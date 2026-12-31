@@ -140,7 +140,8 @@ The answers follow [Chart and URL rules](../architecture.md#chart-and-url-rules)
 - **S1** Copy link gives the exact address, confirms it, and offers the text to
   select if the clipboard is refused.
 - **S2** Share to X opens X's composer with the correctly encoded URL. Do not post.
-- **S3** PNG and SVG open outside the browser and match the chart on screen: same
+- **S3** Save image saves the PNG with one click; SVG and CSV are under the arrow beside
+  it. PNG and SVG open outside the browser and match the chart on screen: same
   accounts, range, mode, visible lines, labels and theme. Fonts and avatars do
   not go missing. The SVG is valid XML and loads nothing from the network.
 - **S4** The CSV opens in a spreadsheet with full counts and ISO UTC times, and
@@ -380,8 +381,9 @@ javascript:window.__xss=1
   onboarding, marketing section, feature card or sidebar.
 - **P2** `/` never shows a chart, a loading chart or space for one, even when every
   suggested comparison is ready.
-- **P3** Three to five comparisons each open a working chart at their own address. A
-  comparison is offered only when every account in it has two readings.
+- **P3** Up to five comparisons each open a working chart at their own address. A
+  comparison is offered only when every account in it has two readings. They take one
+  line at any width: those that do not fit whole are not shown, nor reached by keyboard.
 - **P4** With the provider or the API down, or no comparison ready, the page still loads
   and the search works. Nothing moves when the links arrive.
 - **P5** A searched account is first under "Recent searches" on returning to `/`, and for

@@ -1,6 +1,6 @@
 import type { RecentResponse } from "@follower-history/core";
 import { expect, type Page, test } from "@playwright/test";
-import { field, open } from "./helpers";
+import { field, open, tries } from "./helpers";
 
 /** A list like the server's, for one test. The page's own requests fill it. */
 async function mockRecent(page: Page, usernames: string[] = []) {
@@ -256,7 +256,7 @@ test("the list is reached and opened with the keyboard", async ({ page, browserN
   await mockRecent(page, ["gap_demo", "talboren"]);
   await page.goto("/");
   await expect(links(page)).toHaveCount(2);
-  await page.locator(".try a").last().focus();
+  await tries(page).last().focus();
   await page.keyboard.press("Tab");
   await expect(links(page).first()).toBeFocused();
   await page.keyboard.press("Enter");

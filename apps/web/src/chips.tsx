@@ -90,6 +90,10 @@ export function Chips({
           ) : (
             <MissingAccount username={username} data={data} />
           )}
+          {/* Without any count the chip gives a reason instead, and there is no link. */}
+          {series && series.note !== "no_observations" && (
+            <ProfileLink username={series.account.username} />
+          )}
           <button
             type="button"
             className="chip-remove"
@@ -152,7 +156,7 @@ function AccountToggle({
       <span className="chip-text">
         <bdi className="chip-name">{shorten(name)}</bdi>
         <span className="chip-value">
-          @{account.username} <b>{lines[0]}</b>
+          <span className="chip-username">@{account.username}</span> <b>{lines[0]}</b>
         </span>
         {lines[1] && (
           <span className="chip-value">
@@ -161,6 +165,23 @@ function AccountToggle({
         )}
       </span>
     </button>
+  );
+}
+
+/** The words only show when this is the only chip, and there is room for them. */
+function ProfileLink({ username }: { username: string }) {
+  return (
+    <a
+      className="chip-profile"
+      href={`https://x.com/${encodeURIComponent(username)}`}
+      target="_blank"
+      rel="noopener"
+      aria-label={`View on X: @${username} (opens in a new tab)`}
+      title="View on X"
+    >
+      <span>View on X</span>
+      <Icon name="out" />
+    </a>
   );
 }
 
