@@ -430,6 +430,64 @@ main.home {
   }
 }
 
+/*
+ * The homepage is as high as the window, and only the rows scroll. Below these heights
+ * too few rows would be left (a phone on its side, a zoomed page), so the page scrolls.
+ */
+@media (min-width: 640px) and (min-height: 480px), (max-width: 639px) and (min-height: 540px) {
+  #root:has(> .home) {
+    height: 100dvh;
+    min-height: 0;
+  }
+  main.home {
+    /* Everything but the space above the heading, with five or six rows. */
+    --home-content: 660px;
+    display: flex;
+    /* Grows, but never shrinks below its contents: then the page scrolls after all. */
+    flex: 1 0 auto;
+    flex-direction: column;
+    padding-block: max(var(--space-6), min(16vh, 180px, 100dvh - var(--home-content)))
+      var(--space-4);
+  }
+  .home > * {
+    flex: none;
+    width: 100%;
+  }
+  /* Its height does not depend on the rows: from two of them up to ten. */
+  .home > .recent {
+    display: flex;
+    flex: 1 1 calc(var(--space-8) + 2 * var(--recent-row));
+    flex-direction: column;
+    min-height: 0;
+    max-height: calc(var(--space-8) + 10 * var(--recent-row));
+  }
+  .recent-head {
+    flex: none;
+  }
+  .recent ol {
+    /* Holds the hidden text of its rows, which would make the page scroll. */
+    position: relative;
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+@media (max-width: 639px) and (min-height: 540px) {
+  /* The footer cuts a row off on common phones, which shows that there are more. */
+  main.home {
+    padding-bottom: 0;
+  }
+  .home ~ .site-foot {
+    padding-block: var(--space-2);
+  }
+}
+@media (min-width: 640px) and (min-height: 480px) {
+  main.home {
+    --home-content: 540px;
+  }
+}
+
 /* Account chips */
 .chips {
   display: flex;

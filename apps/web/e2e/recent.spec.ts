@@ -262,3 +262,68 @@ test("the list is reached and opened with the keyboard", async ({ page, browserN
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/gap_demo");
 });
+
+const SCREENS = [
+  { name: 'a 13.3" laptop', width: 1440, height: 789, rows: 8 },
+  { name: 'a small 13.3" laptop window', width: 1280, height: 620, rows: 5 },
+  { name: "an iPhone with Safari's bars", width: 390, height: 664, rows: 4 },
+  { name: "an iPhone SE with Safari's bars", width: 375, height: 548, rows: 2 },
+];
+for (const { name, width, height, rows } of SCREENS) {
+  test(`only the rows scroll on ${name}`, async ({ page, isMobile }) => {
+    await page.setViewportSize({ width, height });
+    await mockRecent(page, TEN);
+    await page.goto("/");
+    await expect(links(page)).toHaveCount(10);
+    await expect(page.locator(".try a")).toHaveCount(3);
+    await page.evaluate(() => document.fonts.ready);
+    const still = await places(page);
+    const list = page.locator(".recent ol");
+    const look = () =>
+      list.evaluate((el) => {
+        const root = document.documentElement;
+        const foot = document.querySelector(".site-foot") as HTMLElement;
+        return {
+          page: root.scrollHeight - root.clientHeight,
+          shown: el.clientHeight / (el.firstElementChild as HTMLElement).offsetHeight,
+          foot: Math.round(foot.getBoundingClientRect().bottom) - innerHeight,
+          apart: el.getBoundingClientRect().bottom <= foot.getBoundingClientRect().top,
+        };
+      });
+    const before = await look();
+    expect(before).toMatchObject({ page: 0, foot: 0, apart: true });
+    // Rows are higher on a wide touch screen, which these laptops are not.
+    if (!isMobile || width < 640) expect(before.shown).toBeGreaterThan(rows);
+
+    if (isMobile) await list.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    else {
+      await list.hover();
+      await page.mouse.wheel(0, 2000);
+    }
+    // Not 1: the list may end inside a pixel.
+    await expect(links(page).last()).toBeInViewport({ ratio: 0.98 });
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    expect(await places(page)).toEqual(still);
+  });
+}
+
+test("the page scrolls when there is no room for rows", async ({ page }) => {
+  await page.setViewportSize({ width: 740, height: 340 });
+  await mockRecent(page, TEN);
+  await page.goto("/");
+  await links(page).last().scrollIntoViewIfNeeded();
+  await expect(links(page).last()).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
+});
+
+test("a message above the rows takes their space, never covers them", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 548 });
+  await mockRecent(page, TEN);
+  await page.goto("/not-a-name!");
+  await expect(links(page)).toHaveCount(10);
+  const [list, foot] = await Promise.all(
+    [".recent ol", ".site-foot"].map((selector) => page.locator(selector).boundingBox()),
+  );
+  expect(list?.height).toBeGreaterThanOrEqual(80);
+  expect((list?.y ?? 0) + (list?.height ?? 0)).toBeLessThanOrEqual(foot?.y ?? 0);
+});

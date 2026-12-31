@@ -154,11 +154,15 @@ so that requests stay private.
   link. Rows are 36px, or 44px under 640px and on touch screens; under 640px the
   username goes below the name. The username is never cut off; the name is. A count over
   48 hours old is left out. We do not show when a search was made. With no entries there
-  is no header. The space for ten rows is always kept, so nothing moves when they
+  is no header. The space for the rows is always kept, so nothing moves when they
   arrive.
+- Only the rows scroll. The header, search and footer stay where they are, and the list
+  takes the height left in the window, up to ten rows. In a window too low for that (under
+  480px, or 540px when narrower than 640px) the whole page scrolls.
 - Heading, search and links share a centred column, 640px at most, that starts 16% of
-  the window's height below the header. The footer sits at the bottom of the window.
-  The position does not depend on the links, so nothing moves when they arrive.
+  the window's height below the header, or less in a low window to leave room for rows.
+  The footer sits at the bottom of the window. The position does not depend on the links,
+  so nothing moves when they arrive.
 - Below 640px the heading is at most 300px wide and the links 260px, so each takes two
   lines in Geist and in the fallback font. Nothing moves when Geist loads. The space for
   both lines of links is always kept.
