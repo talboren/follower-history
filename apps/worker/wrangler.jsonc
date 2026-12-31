@@ -57,8 +57,14 @@
     // the preview and keeps that name, because its history and its X credential are there.
     "live": {
       "name": "follower-history-preview",
-      "routes": [{ "pattern": "followerhistory.tal.bo", "custom_domain": true }],
-      // The preview's address, which now redirects.
+      // The first is SITE_HOST. The others redirect to it: www, and the site's first address,
+      // which is in links people have already shared.
+      "routes": [
+        { "pattern": "follower-history.com", "custom_domain": true },
+        { "pattern": "www.follower-history.com", "custom_domain": true },
+        { "pattern": "followerhistory.tal.bo", "custom_domain": true }
+      ],
+      // The preview's address, which also redirects.
       "workers_dev": true,
       "preview_urls": false,
       // $1.60 is 160 reads a day, which keeps a month under $50.
@@ -66,7 +72,7 @@
         "DAILY_BUDGET_USD": "1.6",
         "CLIENT_DAILY_READS": "20",
         "DATA_PROVIDER": "x-api",
-        "SITE_HOST": "followerhistory.tal.bo"
+        "SITE_HOST": "follower-history.com"
       },
       "d1_databases": [
         {
