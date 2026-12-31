@@ -22,6 +22,7 @@ h1{font-size:var(--text-lg);line-height:var(--leading-lg);font-weight:var(--weig
 .search input{flex:1;min-width:0;border:0;background:none;font-size:16px;outline:0;padding:0}.search input::placeholder{color:var(--muted-foreground);opacity:1}
 .search .btn{height:auto;margin:3px;border-radius:4px;padding:0 var(--space-4)}
 .try{display:flex;flex-wrap:wrap;align-items:center;margin-top:var(--space-1);column-gap:var(--space-4)}
+.home{max-width:640px;margin:0 auto;padding-top:12vh;min-height:70vh}.home h1{text-align:center}.home .try{justify-content:center;margin-top:var(--space-2)}
 .try a{display:inline-flex;align-items:center;min-height:36px;text-decoration:underline;text-decoration-color:var(--input);text-underline-offset:3px}.try a:hover{text-decoration-color:currentColor}
 .chips{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-3);align-items:center}
 .chip{display:flex;border:1px solid var(--border);border-radius:var(--radius);height:48px;max-width:100%}.av{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--muted);color:var(--muted-foreground);font-size:12px;font-weight:var(--weight-label);flex:none}.who{display:grid;text-align:left;line-height:16px}.who .v{font-size:12px}.who .v b{margin-left:8px;font-weight:var(--weight-label);color:var(--foreground)}

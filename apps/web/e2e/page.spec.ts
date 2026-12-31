@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
-import { download, mockHistory, open, plot } from "./helpers";
+import { expect, type Page, test } from "@playwright/test";
+import { download, field, mockHistory, open, plot } from "./helpers";
 
 const STATES = {
   home: "/",
@@ -25,8 +25,9 @@ for (const colorScheme of ["light", "dark"] as const) {
         if (!/^(http:\/\/localhost|data:|blob:)/.test(request.url())) problems.push(request.url());
       });
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-      await open(page, path);
-      const content = page.locator(".plot [data-series], .plot .blank").first();
+      if (path === "/") await page.goto(path);
+      else await open(page, path);
+      const content = page.locator(".plot [data-series], .plot .blank, .try a").first();
       await expect(content).toBeAttached();
       const { violations } = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
@@ -44,15 +45,6 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
   }
 }
-
-test("home has a working example and suggestions that open a chart", async ({ page }) => {
-  await open(page, "/");
-  await expect(page.locator(".badge")).toHaveText("Sample data");
-  await page.getByRole("radio", { name: "Last 30 days" }).click();
-  await expect(page).toHaveURL("/");
-  await page.getByRole("link", { name: "github vs gitlab" }).click();
-  await expect(page).toHaveURL("/github,gitlab");
-});
 
 /** Every suggested account, with this many readings each. */
 const suggested = (readings: Record<string, number>) =>
@@ -74,41 +66,102 @@ const suggested = (readings: Record<string, number>) =>
     })),
   }));
 
-test("home never shows part of a comparison", async ({ page }) => {
+/** Anything that is a chart, stands in for one, or belongs to one. */
+const CHART = ".plot, .chart-head, .controls, .key, .actions, .skeleton, .badge";
+
+/** Notes if a chart was ever on the page, even for a moment. */
+const watchForChart = (page: Page) =>
+  page.addInitScript((selector) => {
+    new MutationObserver(() => {
+      if (document.querySelector(selector)) Object.assign(window, { sawChart: true });
+    }).observe(document, { childList: true, subtree: true });
+  }, CHART);
+const sawChart = (page: Page) => page.evaluate(() => "sawChart" in window);
+
+test("home shows no chart even when every suggested pair is ready", async ({ page }) => {
+  await mockHistory(page, {
+    accounts: suggested({
+      talboren: 3,
+      shaharglazner: 3,
+      github: 3,
+      gitlab: 3,
+      vercel: 3,
+      cloudflare: 3,
+    }),
+  });
+  await watchForChart(page);
+  await page.goto("/");
+  await expect(page.locator(".try a")).toHaveText([
+    "talboren vs shaharglazner",
+    "github vs gitlab",
+    "vercel vs cloudflare",
+  ]);
+  await expect(page.locator(CHART)).toHaveCount(0);
+  expect(await sawChart(page)).toBe(false);
+
+  await page.getByRole("link", { name: "vercel vs cloudflare" }).click();
+  await expect(page).toHaveURL("/vercel,cloudflare");
+  await expect(plot(page)).toBeVisible();
+  // The observer does notice a chart.
+  expect(await sawChart(page)).toBe(true);
+});
+
+test("home offers a pair only when both accounts are ready", async ({ page }) => {
   await mockHistory(page, {
     accounts: suggested({ talboren: 1, shaharglazner: 2, github: 3, gitlab: 2 }),
   });
-  // Every heading the example ever had, to catch it changing while the page loads.
-  await page.addInitScript(() => {
-    const seen = new Set<string>();
-    Object.assign(window, { seen });
-    new MutationObserver(() => {
-      const names = [...document.querySelectorAll(".chart-head .line-name")];
-      if (names.length > 0) seen.add(names.map((name) => name.textContent).join());
-    }).observe(document, { childList: true, subtree: true, characterData: true });
-  });
-  await open(page, "/");
+  await page.goto("/");
   await expect(page.locator(".try a")).toHaveText(["github vs gitlab"]);
-  await expect(page.locator(".chart-head .line-name")).toContainText(["@github", "@gitlab"]);
-  await expect(plot(page).locator('[data-series="shaharglazner"]')).toHaveCount(0);
-  const seen = await page.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen]);
-  expect(seen).toHaveLength(1);
 });
 
-test("home shows no example when no comparison is ready", async ({ page }) => {
+test("nothing on home moves when the links arrive", async ({ page }) => {
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route("**/api/history?*", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  const places = () =>
+    page.evaluate(() =>
+      ["h1", ".search", ".site-foot"].map((selector) => {
+        const box = document.querySelector(selector)?.getBoundingClientRect();
+        return box && [box.x, box.y, box.width, box.height];
+      }),
+    );
+  await expect(page.locator(".site-foot")).toBeInViewport({ ratio: 1 });
+  const before = await places();
+  answer();
+  await expect(page.locator(".try a")).toHaveCount(3);
+  expect(await places()).toEqual(before);
+});
+
+test("home works when no pair is ready", async ({ page }) => {
   await mockHistory(page, { accounts: suggested({ talboren: 1, shaharglazner: 2, github: 3 }) });
+  const answered = page.waitForResponse("**/api/history?*");
+  await watchForChart(page);
   await page.goto("/");
-  await expect(page.locator(".skeleton")).toHaveCount(0);
-  await expect(page.locator(".plot")).toHaveCount(0);
-  await expect(page.locator(".try a")).toHaveCount(0);
+  await answered;
   await expect(page.getByRole("button", { name: "Show history" })).toBeVisible();
+  await expect(page.locator(".try")).toHaveText("");
+  expect(await sawChart(page)).toBe(false);
 });
 
-test("home still works when the API is down", async ({ page }) => {
+test("home works when the API is down", async ({ page }) => {
   await page.route("**/api/**", (route) => route.fulfill({ status: 500, body: "" }));
+  const answered = page.waitForResponse("**/api/history?*");
+  await watchForChart(page);
   await page.goto("/");
-  await expect(page.getByRole("button", { name: "Show history" })).toBeVisible();
-  await expect(page.locator(".plot")).toHaveCount(0);
+  await answered;
+  await expect(page.locator(".try")).toHaveText("");
+  await expect(page.locator(".notice")).toHaveCount(0);
+  expect(await sawChart(page)).toBe(false);
+  await field(page).fill("github");
+  await page.getByRole("button", { name: "Show history" }).click();
+  await expect(page).toHaveURL("/github");
 });
 
 test("the theme choice is kept and applied before the page is drawn", async ({ page }) => {

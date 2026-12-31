@@ -2,8 +2,7 @@ import { type AccountHistory, usernameKey } from "@follower-history/core";
 
 /**
  * Comparisons offered on the homepage. An entry is only shown once every account in it
- * has at least two stored counts. The first such entry is also the example chart.
- * Ten accounts at most in total.
+ * has at least two stored counts. Ten accounts at most in total.
  */
 export const SUGGESTIONS: readonly (readonly string[])[] = [
   ["talboren", "shaharglazner"],

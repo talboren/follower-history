@@ -245,7 +245,7 @@ and look in the database, not only at the page.
 ## Honesty
 
 - **H1** With `fixture: true`, the page, exports, embeds and social image all say
-  it is sample data. The homepage example does too, unless it is real.
+  it is sample data.
 - **H2** Estimates look different from observations without relying on colour, in
   the line, legend and tooltip. Tooltips name the source and link `sourceUrl`.
 - **H3** Gaps are visible as gaps at every zoom level.
@@ -378,11 +378,12 @@ javascript:window.__xss=1
 
 - **P1** `/` opens with a working search first, focused on desktop. No signup,
   onboarding, marketing section, feature card or sidebar.
-- **P2** The example chart uses real stored readings and says when they are from. It is
-  the first comparison in which every account has two readings. With none there is no
-  chart, not one account of a pair and not sample data.
-- **P3** Three to five comparisons each open a working chart.
-- **P4** With the provider down, the page still loads.
+- **P2** `/` never shows a chart, a loading chart or space for one, even when every
+  suggested comparison is ready.
+- **P3** Three to five comparisons each open a working chart at their own address. A
+  comparison is offered only when every account in it has two readings.
+- **P4** With the provider or the API down, or no comparison ready, the page still loads
+  and the search works. Nothing moves when the links arrive.
 
 ## Self-hosting
 
@@ -423,7 +424,7 @@ A criterion passes only when all its checks do.
 | Sharing | Checks | Failures | Checks | Homepage, quality | Checks |
 | --- | --- | --- | --- | --- | --- |
 | SH-1 ★ | M4, U1 | ER-1 ★ | A7 | HO-1 | P1 |
-| SH-2 | U2, U3, U5 | ER-2 | F2 | HO-2 | P2, H1 |
+| SH-2 | U2, U3, U5 | ER-2 | F2 | HO-2 | P2 |
 | SH-3 | U1 | ER-3 | F3 | HO-3 | P3 |
 | SH-4 | U1 | ER-4 | F4, D1 | HO-4 | P1 |
 | SH-5 ★ | S1 | ER-5 | F5, D1 | HO-5 | P4 |

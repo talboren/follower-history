@@ -212,7 +212,7 @@ describe("pages", () => {
     expect(page).not.toMatch(/alert|onerror|<b>/);
   });
 
-  test("open for usernames that look like routes, and share the example from home", async () => {
+  test("open for usernames that look like routes, and share an image from home", async () => {
     for (const name of ["api", "og", "embed", "assets"]) {
       expect(await html(`/${name}`)).toContain(`<title>@${name} \u00b7`);
     }

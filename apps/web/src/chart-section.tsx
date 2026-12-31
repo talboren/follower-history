@@ -7,7 +7,7 @@ import {
   formatDate,
   toDateString,
 } from "@follower-history/core";
-import { type ReactNode, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Controls } from "./controls";
 import type { LastReadings } from "./last-reading";
 import { Plot } from "./plot";
@@ -35,12 +35,11 @@ function spanText(model: ChartModel, now: number): string {
   return from === to ? `${from}` : `${from} to ${to}`;
 }
 
-/** Heading, controls, chart and key. Used by the chart page and the homepage example. */
+/** Heading, controls, chart and key. */
 export function ChartSection({
   model,
   view,
   now,
-  heading,
   emphasis = null,
   readings,
   onChange,
@@ -48,8 +47,6 @@ export function ChartSection({
   model: ChartModel;
   view: ChartState;
   now: number;
-  /** Replaces the dates. */
-  heading?: ReactNode;
   emphasis?: string | null;
   readings: LastReadings;
   onChange: (view: ChartState) => void;
@@ -60,7 +57,7 @@ export function ChartSection({
     <section aria-label="Follower chart">
       <div className="chart-head">
         <h2>
-          {heading ?? <span className="numbers">{spanText(model, now)}</span>}
+          <span className="numbers">{spanText(model, now)}</span>
           {model.fixture && <SampleBadge />}
         </h2>
         <Controls
