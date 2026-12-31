@@ -3,6 +3,8 @@
 <p align="center">Star History, but for X followers.<br>
 See how accounts grow, compare up to ten, and share the chart with a link.</p>
 
+<p align="center"><a href="https://followerhistory.tal.bo"><b>followerhistory.tal.bo</b></a></p>
+
 <p align="center">
 <a href="https://github.com/talboren/follower-history/actions/workflows/ci.yml"><img src="https://github.com/talboren/follower-history/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
@@ -26,8 +28,8 @@ See how accounts grow, compare up to ten, and share the chart with a link.</p>
 
 <img src="docs/images/social.png" width="600" alt="The preview image of a shared link: two sample accounts, their lines and the date of the last reading">
 
-> **Status: early development.** There is no public site yet. X does not offer past
-> counts, so a history starts on the day an account is first looked up.
+> X does not offer past counts, so a history starts on the day an account is first looked
+> up.
 
 ## Run it
 

@@ -11,8 +11,13 @@ export { FollowerHistoryStore } from "./durable-object";
 export type { Env } from "./service";
 export { ChartImage } from "./social-image";
 
-function route(request: Request, env: Env): Promise<Response> {
-  const { pathname } = new URL(request.url);
+async function route(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+  if (env.SITE_HOST && url.host !== env.SITE_HOST) {
+    const headers = { location: `https://${env.SITE_HOST}${url.pathname}${url.search}` };
+    return new Response(null, { status: 301, headers });
+  }
+  const { pathname } = url;
   // `/api`, `/og` and `/embed` alone are usernames.
   if (pathname.startsWith("/api/")) return answerApi(request, env);
   if (pathname.startsWith("/og/")) return handleSocialImage(request, env);

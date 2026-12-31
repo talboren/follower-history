@@ -52,14 +52,22 @@
       ]
     },
 
-    // The hosted preview, on Cloudflare's free plan: docs/deployment/preview.md. One
-    // Worker and one database. Without a queue, scheduled reads run in the cron job.
-    "preview": {
+    // The public site, on Cloudflare's free plan: docs/deployment/public-site.md. One Worker
+    // and one database. Without a queue, scheduled reads run in the cron job. It began as
+    // the preview and keeps that name, because its history and its X credential are there.
+    "live": {
       "name": "follower-history-preview",
+      "routes": [{ "pattern": "followerhistory.tal.bo", "custom_domain": true }],
+      // The preview's address, which now redirects.
       "workers_dev": true,
       "preview_urls": false,
       // $1.60 is 160 reads a day, which keeps a month under $50.
-      "vars": { "DAILY_BUDGET_USD": "1.6", "CLIENT_DAILY_READS": "20", "NOINDEX": "true" },
+      "vars": {
+        "DAILY_BUDGET_USD": "1.6",
+        "CLIENT_DAILY_READS": "20",
+        "DATA_PROVIDER": "x-api",
+        "SITE_HOST": "followerhistory.tal.bo"
+      },
       "d1_databases": [
         {
           "binding": "DB",
@@ -68,22 +76,6 @@
         }
       ],
       "durable_objects": { "bindings": [{ "name": "IMAGES", "class_name": "ChartImage" }] },
-      "ratelimits": [
-        { "name": "API_LIMITER", "namespace_id": "4722", "simple": { "limit": 120, "period": 60 } }
-      ]
-    },
-    // The same preview, under the same name, if the account's token does not allow D1.
-    "preview-durable-object": {
-      "name": "follower-history-preview",
-      "workers_dev": true,
-      "preview_urls": false,
-      "vars": { "DAILY_BUDGET_USD": "1.6", "CLIENT_DAILY_READS": "20", "NOINDEX": "true" },
-      "durable_objects": {
-        "bindings": [
-          { "name": "STORE", "class_name": "FollowerHistoryStore" },
-          { "name": "IMAGES", "class_name": "ChartImage" }
-        ]
-      },
       "ratelimits": [
         { "name": "API_LIMITER", "namespace_id": "4722", "simple": { "limit": 120, "period": 60 } }
       ]

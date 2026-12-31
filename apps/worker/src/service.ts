@@ -25,6 +25,8 @@ export interface Env {
   ADMIN_TOKEN?: string;
   /** "true" keeps the whole site out of search engines. */
   NOINDEX?: string;
+  /** The site's one address. Requests to any other are redirected to it. */
+  SITE_HOST?: string;
   /** "true" switches the embeds on. Never on a public site: docs/architecture.md, X data rules, 8. */
   EMBEDS?: string;
   /** "true" enables the test controls in dev.ts, with fixtures on localhost only. */
