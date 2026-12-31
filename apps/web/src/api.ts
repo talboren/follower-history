@@ -68,11 +68,16 @@ export async function searchAccounts(
 }
 
 /** Null when there is no usable answer. */
-export async function fetchRecent(): Promise<RecentResponse["results"] | null> {
+export async function fetchRecent(): Promise<RecentResponse | null> {
   try {
     const response = await fetch("/api/recent");
     const body = (await response.json()) as Partial<RecentResponse>;
-    return Array.isArray(body.results) ? body.results : null;
+    if (!Array.isArray(body.results)) return null;
+    return {
+      // Around a deployment the answer can come from a version without these fields.
+      results: body.results.map((item) => ({ ...item, followers: item.followers ?? null })),
+      fixture: body.fixture === true,
+    };
   } catch {
     return null;
   }

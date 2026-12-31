@@ -128,7 +128,14 @@ export async function respond(
 ): Promise<HistoryResponse | SearchResponse | RecentResponse | null> {
   // Always the same ten, whatever is searched for: the browser tests share this server.
   if (url.pathname === "/api/recent") {
-    return { results: KNOWN.slice(0, MAX_RECENT).map(result) };
+    const results = await Promise.all(
+      KNOWN.slice(0, MAX_RECENT).map(async (name) => {
+        const answer = await history(name);
+        const latest = "account" in answer ? answer.observations.at(-1) : undefined;
+        return { ...result(name), followers: latest?.followers ?? null };
+      }),
+    );
+    return { results, fixture: true };
   }
   if (url.pathname === "/api/search") {
     const q = (url.searchParams.get("q") ?? "").toLowerCase();

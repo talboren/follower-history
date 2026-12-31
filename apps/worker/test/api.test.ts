@@ -1,4 +1,4 @@
-import type { RecentResponse } from "@follower-history/core";
+import type { AccountHistory, HistoryResponse, RecentResponse } from "@follower-history/core";
 import { selectProvider } from "@follower-history/providers";
 import { beforeEach, expect, test } from "vitest";
 import { type ApiContext, handleApi } from "../src/api";
@@ -18,7 +18,7 @@ beforeEach(() => {
     clientDailyReads: 20,
     enqueue: async () => {},
   });
-  context = { store, tracker, now: Date.now, allow: async () => true };
+  context = { store, tracker, fixture: true, now: Date.now, allow: async () => true };
 });
 
 const call = (path: string, init?: RequestInit, over: Partial<ApiContext> = {}) =>
@@ -106,6 +106,20 @@ test("only a recorded search is listed, and removal takes it away", async () => 
   const init = { method: "DELETE", headers };
   await call("/api/accounts/fixture-shaharglazner", init, { adminToken: "token" });
   expect(await recent()).toEqual(["talboren"]);
+});
+
+test("the list has the latest stored counts, and says when they are fixtures", async () => {
+  const history = await (await call("/api/history?accounts=talboren")).json();
+  const { account, observations } = (history as HistoryResponse).accounts[0] as AccountHistory;
+  await record({ ids: [account.id] });
+  const { id, username, displayName, avatarUrl } = account;
+  const followers = observations.at(-1)?.followers;
+  expect(followers).toBeGreaterThan(0);
+  // Exactly these fields: the time of a search is not public.
+  const results = [{ id, username, displayName, avatarUrl, followers }];
+  expect(await (await call("/api/recent")).json()).toEqual({ results, fixture: true });
+  const real = await call("/api/recent", {}, { fixture: false });
+  expect(await real.json()).toEqual({ results, fixture: false });
 });
 
 test("a search is recorded only for our own page, within the rate limit", async () => {

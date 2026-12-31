@@ -103,7 +103,12 @@ export interface SearchResponse {
  * GET /api/recent: the last accounts that anyone searched for, newest first.
  * POST /api/recent with a `RecordSearchRequest` puts accounts at the top.
  */
-export type RecentResponse = SearchResponse;
+export interface RecentResponse {
+  /** `followers` is the latest stored count, or null when it is over 48 hours old. */
+  results: (SearchResponse["results"][number] & { followers: number | null })[];
+  /** True when the accounts are development fixtures. The UI must say so. */
+  fixture: boolean;
+}
 
 /** The accounts a visitor's search led to, by X user id, in the order typed. */
 export interface RecordSearchRequest {

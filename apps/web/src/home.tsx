@@ -1,7 +1,8 @@
-import type { RecentResponse } from "@follower-history/core";
+import { formatCompact, type RecentResponse } from "@follower-history/core";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { fetchRecent } from "./api";
 import { Avatar } from "./avatar";
+import { SampleBadge } from "./chart-section";
 import { onRecorded, recorded } from "./recent-searches";
 import { readySuggestions, SUGGESTIONS } from "./suggestions";
 import { useHistory } from "./use-history";
@@ -33,7 +34,10 @@ export function Home({ onOpen }: { onOpen: Open }) {
 
 /** What anyone searched for last. Its space is kept, so nothing moves when it arrives. */
 function Recent({ onOpen }: { onOpen: Open }) {
-  const [accounts, setAccounts] = useState<RecentResponse["results"]>([]);
+  const [{ results, fixture }, setRecent] = useState<RecentResponse>({
+    results: [],
+    fixture: false,
+  });
 
   useEffect(() => {
     let latest = 0;
@@ -41,8 +45,8 @@ function Recent({ onOpen }: { onOpen: Open }) {
       latest += 1;
       const turn = latest;
       await recorded();
-      const results = await fetchRecent();
-      if (results && turn === latest) setAccounts(results);
+      const recent = await fetchRecent();
+      if (recent && turn === latest) setRecent(recent);
     };
     void load();
     const stop = onRecorded(() => void load());
@@ -53,20 +57,38 @@ function Recent({ onOpen }: { onOpen: Open }) {
   }, []);
 
   return (
-    <section className="recent" aria-label={accounts.length > 0 ? "Recent searches" : undefined}>
-      {accounts.length > 0 && (
+    <section className="recent" aria-labelledby={results.length > 0 ? "recent-title" : undefined}>
+      {results.length > 0 && (
         <>
-          <h2 className="muted">Recent searches</h2>
-          <ul>
-            {accounts.map(({ id, username, displayName, avatarUrl }) => (
+          <div className="recent-head">
+            <h2 id="recent-title">Recent searches</h2>
+            {fixture && <SampleBadge />}
+            {results.some(({ followers }) => followers !== null) && (
+              <span className="recent-unit" aria-hidden="true">
+                Followers
+              </span>
+            )}
+          </div>
+          <ol>
+            {results.map(({ id, username, displayName, avatarUrl, followers }) => (
               <li key={id}>
                 <ChartLink usernames={[username]} onOpen={onOpen}>
                   <Avatar size={20} name={displayName || username} url={avatarUrl} />
-                  <span>@{username}</span>
+                  {/* The spaces do not show, but keep the link's name in separate words. */}
+                  <span className="recent-who">
+                    <bdi className="recent-name">{displayName || username}</bdi>{" "}
+                    <span className="recent-handle">@{username}</span>
+                  </span>{" "}
+                  {followers !== null && (
+                    <span className="recent-count numbers">
+                      {formatCompact(followers)}
+                      <span className="sr-only"> followers</span>
+                    </span>
+                  )}
                 </ChartLink>
               </li>
             ))}
-          </ul>
+          </ol>
         </>
       )}
     </section>

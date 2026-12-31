@@ -21,7 +21,7 @@ pnpm workspaces, Node 24, strict TypeScript, Vitest, Playwright.
 | `/` and `/:accounts` | The app, with Open Graph tags for that exact chart |
 | `/api/history?accounts=a,b` | `HistoryResponse` |
 | `/api/search?q=` | `SearchResponse` |
-| `/api/recent` | `RecentResponse`: the last 10 accounts searched for. `POST` records a search |
+| `/api/recent` | `RecentResponse`: the last 10 accounts searched for, with their latest stored count. `POST` records a search |
 | `/og/:accounts.png` | 1200x630 social image; accepts `range`, `from`, `to`, `mode`, `hide` |
 | `/embed/:accounts.svg` | Chart for READMEs; accepts the same, plus `theme`. Off by default: X data rules, 8 |
 | `/embed/:accounts` | Chart for an iframe; accepts the same, plus `theme`. Off by default, sample data only: X data rules, 8 |
@@ -80,6 +80,9 @@ The homepage lists the last 10 different accounts that anyone searched for, newe
 - **What is listed.** Stored, active accounts, by X user id, under their current name. An
   account is left out while its state is uncertain: not read for a week, as in
   autocomplete, or its username has gone to someone else and we do not know the new one.
+- **What is shown.** The profile and the latest stored count, `accounts.followers`. A count
+  over 48 hours old is `null`, because the list has no room for its date. The time of a
+  search is never returned.
 - **Cost.** Neither request ever reads from X.
 - **Abuse.** A search is accepted only from our own page (`Sec-Fetch-Site`, or `Origin` in
   old browsers), within the client's rate limit, and only for accounts already stored.

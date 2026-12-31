@@ -13,6 +13,8 @@ import type { Tracker } from "./tracker";
 export interface ApiContext {
   tracker: Tracker;
   store: Store;
+  /** True when the store holds development fixtures. */
+  fixture: boolean;
   now: () => number;
   /** False when this client is over its request rate. */
   allow: (client: string) => Promise<boolean>;
@@ -53,7 +55,7 @@ export async function handleApi(request: Request, context: ApiContext): Promise<
   if (url.pathname === "/api/recent") {
     // Not cached: whoever just searched expects to see it.
     const results = await context.store.recentSearches(MAX_RECENT);
-    return reply({ results } satisfies RecentResponse);
+    return reply({ results, fixture: context.fixture } satisfies RecentResponse);
   }
 
   if (url.pathname === "/api/search") {
