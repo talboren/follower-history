@@ -347,6 +347,16 @@ main.home {
 .try a:hover {
   text-decoration-color: currentColor;
 }
+/* Narrow enough that the heading and the links always take two lines, in Geist or in
+   the font shown until it loads. Otherwise the page jumps when it does. */
+@media (max-width: 639px) {
+  .home h1 {
+    max-width: 300px;
+  }
+  .home .try {
+    max-width: 260px;
+  }
+}
 
 /* Account chips */
 .chips {

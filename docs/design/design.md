@@ -151,6 +151,8 @@ so that requests stay private.
 - Heading, search and links share a centred column, 640px at most, that starts 16% of
   the window's height below the header. The footer sits at the bottom of the window.
   The position does not depend on the links, so nothing moves when they arrive.
+- Below 640px the heading is at most 300px wide and the links 260px, so each takes two
+  lines in Geist and in the fallback font. Nothing moves when Geist loads.
 
 ### Chart page: [`compare.html`](./mockups/compare.html)
 

@@ -139,6 +139,37 @@ test("nothing on home moves when the links arrive", async ({ page }) => {
   expect(await places()).toEqual(before);
 });
 
+for (const width of [320, 375, 390, 393, 412, 430, 639, 640]) {
+  test(`nothing on home moves when the font loads at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    let load = () => {};
+    const held = new Promise<void>((resolve) => {
+      load = resolve;
+    });
+    await page.route("**/*.woff2", async (route) => {
+      await held;
+      await route.continue();
+    });
+    // The load event waits for the font.
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".try a")).toHaveCount(3);
+    const fontLoaded = () => page.evaluate(() => document.fonts.check('450 20px "Geist Variable"'));
+    // Words differ in width between fonts, so only the vertical places can be the same.
+    const places = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll("h1, .search, .try, .try a")].map((element) => {
+          const box = element.getBoundingClientRect();
+          return [box.y, box.height];
+        }),
+      );
+    expect(await fontLoaded()).toBe(false);
+    const before = await places();
+    load();
+    await expect.poll(fontLoaded).toBe(true);
+    expect(await places()).toEqual(before);
+  });
+}
+
 test("home works when no pair is ready", async ({ page }) => {
   await mockHistory(page, { accounts: suggested({ talboren: 1, shaharglazner: 2, github: 3 }) });
   const answered = page.waitForResponse("**/api/history?*");
