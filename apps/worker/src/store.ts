@@ -120,7 +120,7 @@ export class Store {
         const followers = profile.observation?.followers ?? before?.followers ?? null;
         const lastRequestedAt = requested || !before ? iso(now) : before.lastRequestedAt;
         const next = nextPoll(
-          { ...profile, followers, lastRequestedAt: Date.parse(lastRequestedAt) },
+          { id: profile.id, status: profile.status, lastRequestedAt: Date.parse(lastRequestedAt) },
           now,
         );
         return {
