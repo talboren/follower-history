@@ -6,31 +6,35 @@ const DAY = 24 * HOUR;
 export interface PollInput {
   id: string;
   status: AccountStatus;
-  followers: number | null;
   /** Milliseconds. */
   lastRequestedAt: number;
 }
 
 /**
- * When to read an account next. Every account gets one reading per UTC day, at its
- * own time of day so that load is spread. Popular accounts that people are looking
- * at are read more often, which costs nothing extra where a source bills once a day.
+ * When to read an account next. An account whose chart was opened in the last week is read
+ * every two hours, whatever its size: where a source bills once per UTC day, that costs the
+ * same as one reading. Every other account gets one reading per UTC day. Not more often than
+ * this, because a chart loads every stored reading.
  */
 export function nextPoll(account: PollInput, now: number): number {
-  const daily = (Math.floor(now / DAY) + 1) * DAY + timeOfDay(account.id);
   // A withdrawn account is deleted or restored by a second read at least a day later.
   if (account.status !== "active") return now + DAY;
-
   const viewedThisWeek = now - account.lastRequestedAt < 7 * DAY;
-  const followers = account.followers ?? 0;
-  if (!viewedThisWeek || followers < 10_000) return daily;
-  const interval = followers >= 1_000_000 ? 2 : followers >= 100_000 ? 6 : 12;
-  return Math.min(daily, now + interval * HOUR);
+  if (viewedThisWeek) return nextSlot(now, 2 * HOUR, hash(account.id) % (2 * HOUR));
+  // In the first 20 hours, leaving time for retries before midnight.
+  return (Math.floor(now / DAY) + 1) * DAY + (hash(account.id) % (20 * HOUR));
 }
 
-/** A fixed offset in the first 20 hours, leaving time for retries before midnight. */
-function timeOfDay(id: string): number {
+/**
+ * Each account has its own fixed times, so that load is spread and stays spread after an
+ * outage makes many accounts due at once.
+ */
+function nextSlot(now: number, interval: number, offset: number): number {
+  return (Math.floor((now - offset) / interval) + 1) * interval + offset;
+}
+
+function hash(id: string): number {
   let hash = 0;
   for (let i = 0; i < id.length; i++) hash = (Math.imul(hash, 31) + id.charCodeAt(i)) >>> 0;
-  return hash % (20 * HOUR);
+  return hash;
 }

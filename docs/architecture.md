@@ -57,9 +57,10 @@ after them; a bare `/api` is still a username.
 - **Lookups.** An account we do not know is read once, stored, and tracked from
   then on. A name that X does not know is remembered for 6 hours.
 - **Schedule.** Cron runs every 10 minutes and queues the accounts that are due:
-  each one once per UTC day, and every 2 to 12 hours for accounts above 10,000
-  followers viewed in the last week. X charges once per account per UTC day, so the
-  extra reads are free (X calls this a soft guarantee).
+  every 2 hours for accounts viewed in the last week, and once per UTC day for the rest.
+  X charges once per account per UTC day, so the extra reads are free (X calls this a
+  soft guarantee). Every 2 hours is 4,380 readings a year for an account, and its chart
+  loads all of them: thin out old readings before reading more often.
 - **Budget.** `DAILY_BUDGET_USD` is split in half between visitors and scheduled
   reads. Withdrawn accounts (X data rules, 2) are read first, and other reads leave
   room for them. If the rest cannot cover every account, the most recently viewed are
