@@ -2,6 +2,8 @@ import type { RecentResponse } from "@follower-history/core";
 import { expect, type Page, test } from "@playwright/test";
 import { field, open, tries } from "./helpers";
 
+/** Every page of the list. */
+const RECENT = /\/api\/recent(\?|$)/;
 const TODAY = "2026-12-30";
 /** Each day's count, oldest first: up 7 in the week. */
 const WEEK = [48_206, 48_207, 48_207, 48_208, 48_210, 48_211, 48_212, 48_213];
@@ -10,7 +12,7 @@ const WEEK = [48_206, 48_207, 48_207, 48_208, 48_210, 48_211, 48_212, 48_213];
 async function mockRecent(page: Page, usernames: string[] = []) {
   const list = [...usernames];
   const posts: string[][] = [];
-  await page.route("**/api/recent", (route) => {
+  await page.route(RECENT, (route) => {
     if (route.request().method() === "POST") {
       const { ids } = route.request().postDataJSON() as { ids: string[] };
       posts.push(ids);
@@ -18,7 +20,11 @@ async function mockRecent(page: Page, usernames: string[] = []) {
       list.splice(0, list.length, ...names, ...list.filter((name) => !names.includes(name)));
       return route.fulfill({ json: { ok: true } });
     }
-    const results = list.slice(0, 10).map((username) => ({
+    const after = new URL(route.request().url()).searchParams.get("after");
+    const start = after ? list.indexOf(after.replace("fixture-", "")) + 1 : 0;
+    const names = list.slice(start, start + 20);
+    const next = names.length === 20 ? `fixture-${names.at(-1)}` : null;
+    const results = names.map((username) => ({
       id: `fixture-${username}`,
       username,
       displayName: username,
@@ -26,7 +32,7 @@ async function mockRecent(page: Page, usernames: string[] = []) {
       followers: 48_213,
       trend: WEEK,
     }));
-    const json = { results, today: TODAY, fixture: false } satisfies RecentResponse;
+    const json = { results, next, today: TODAY, fixture: false } satisfies RecentResponse;
     return route.fulfill({ json });
   });
   return posts;
@@ -65,7 +71,7 @@ test("a search is first in the list when the visitor returns", async ({ page }) 
   await expect(page.locator(".plot").first()).toBeVisible();
   await page.goBack();
   await expect(links(page).first()).toHaveText(says("github"));
-  await expect(links(page)).toHaveCount(10);
+  await expect(links(page)).toHaveCount(11);
 
   // Already listed, and its counts are in the browser's cache.
   await search(page, "@USER_5");
@@ -426,6 +432,72 @@ for (const { name, width, height, rows } of SCREENS) {
     expect(await places(page)).toEqual(still);
   });
 }
+
+const MANY = Array.from({ length: 65 }, (_, i) => `user_${i}`);
+const toEnd = (page: Page) =>
+  page.locator(".recent ol").evaluate((el) => {
+    el.scrollTo(0, el.scrollHeight);
+    if (el.scrollHeight === el.clientHeight) scrollTo(0, document.body.scrollHeight);
+  });
+
+for (const height of [844, 340]) {
+  test(`scrolling loads everyone ever searched for, in a window ${height}px high`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 740, height });
+    const asked: string[] = [];
+    page.on("request", (request) => {
+      if (RECENT.test(request.url())) asked.push(new URL(request.url()).search);
+    });
+    await mockRecent(page, MANY);
+    await page.goto("/");
+    await expect(links(page)).toHaveCount(20);
+    await page.waitForTimeout(300);
+    // Nothing more until someone scrolls.
+    expect(asked).toEqual([""]);
+    for (const count of [40, 60, 65]) {
+      await toEnd(page);
+      await expect(links(page)).toHaveCount(count);
+    }
+    await expect(links(page)).toHaveText(MANY.map(says));
+    await expect(page.locator(".recent-more")).toHaveCount(0);
+    expect(asked).toEqual([
+      "",
+      "?after=fixture-user_19",
+      "?after=fixture-user_39",
+      "?after=fixture-user_59",
+    ]);
+  });
+}
+
+test("a search made while scrolling repeats nobody", async ({ page }) => {
+  await mockRecent(page, MANY);
+  await page.goto("/");
+  await expect(links(page)).toHaveCount(20);
+  // Someone else searches for the account the next page starts after.
+  await page.evaluate(() =>
+    fetch("/api/recent", { method: "POST", body: JSON.stringify({ ids: ["fixture-user_19"] }) }),
+  );
+  for (let i = 0; i < 6; i++) {
+    await toEnd(page);
+    await page.waitForTimeout(150);
+  }
+  await expect(links(page)).toHaveText(MANY.map(says));
+});
+
+test("when more rows fail to load, the visitor can try again", async ({ page }) => {
+  await mockRecent(page, MANY);
+  await page.goto("/");
+  await expect(links(page)).toHaveCount(20);
+  const broken = /\/api\/recent\?after/;
+  await page.route(broken, (route) => route.fulfill({ status: 429, json: { error: "x" } }));
+  await toEnd(page);
+  await expect(page.locator(".recent-more")).toHaveText("Couldn’t load more.Try again");
+  await expect(links(page)).toHaveCount(20);
+  await page.unroute(broken);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(links(page)).toHaveCount(40);
+});
 
 test("the page scrolls when there is no room for rows", async ({ page }) => {
   await page.setViewportSize({ width: 740, height: 340 });

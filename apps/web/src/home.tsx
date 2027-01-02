@@ -71,24 +71,49 @@ function Try({ offers, onOpen }: { offers: (readonly string[])[]; onOpen: Open }
   );
 }
 
-/** What anyone searched for last. Its space is kept, so nothing moves when it arrives. */
+/** The next page is fetched when one of this many last rows comes into view. */
+const ROWS_AHEAD = 8;
+
+/**
+ * Everyone who was ever searched for, the latest search first. More rows come as the
+ * visitor scrolls. Its space is kept, so nothing moves when the first ones arrive.
+ */
 function Recent({ onOpen }: { onOpen: Open }) {
-  const [{ results, today, fixture }, setRecent] = useState<RecentResponse>({
+  const [{ results, next, today, fixture }, setRecent] = useState<RecentResponse>({
     results: [],
+    next: null,
     today: "",
     fixture: false,
   });
+  const [failed, setFailed] = useState(false);
+  const list = useRef<HTMLOListElement>(null);
+  const more = useRef<(() => Promise<void>) | null>(null);
+  const cursor = useRef(next);
+  cursor.current = next;
   const rows = results.map((account) => ({ ...account, trend: readTrend(account, today) }));
   const hasTrend = rows.some(({ trend }) => trend !== null);
 
   useEffect(() => {
     let latest = 0;
+    let busy = false;
     const load = async () => {
       latest += 1;
       const turn = latest;
       await recorded();
       const recent = await fetchRecent();
-      if (recent && turn === latest) setRecent(recent);
+      if (!recent || turn !== latest) return;
+      setRecent(recent);
+      setFailed(false);
+    };
+    more.current = async () => {
+      if (!cursor.current || busy) return;
+      busy = true;
+      const turn = latest;
+      const page = await fetchRecent(cursor.current);
+      busy = false;
+      if (turn !== latest) return;
+      setFailed(!page);
+      if (page) setRecent((recent) => append(recent, page));
     };
     void load();
     const stop = onRecorded(() => void load());
@@ -97,6 +122,16 @@ function Recent({ onOpen }: { onOpen: Open }) {
       stop();
     };
   }, []);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: watches the rows on the page
+  useEffect(() => {
+    if (next === null || failed) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some(({ isIntersecting }) => isIntersecting)) void more.current?.();
+    });
+    for (const row of [...(list.current?.children ?? [])].slice(-ROWS_AHEAD)) observer.observe(row);
+    return () => observer.disconnect();
+  }, [results, next, failed]);
 
   return (
     <section className="recent" aria-labelledby={results.length > 0 ? "recent-title" : undefined}>
@@ -115,7 +150,7 @@ function Recent({ onOpen }: { onOpen: Open }) {
               </span>
             )}
           </div>
-          <ol>
+          <ol ref={list}>
             {rows.map(({ id, username, displayName, avatarUrl, followers, trend }) => (
               <li key={id}>
                 <ChartLink usernames={[username]} onOpen={onOpen}>
@@ -135,11 +170,36 @@ function Recent({ onOpen }: { onOpen: Open }) {
                 </ChartLink>
               </li>
             ))}
+            {next !== null && (
+              <li className="recent-more muted">
+                {failed ? (
+                  <>
+                    Couldn’t load more.
+                    <button
+                      type="button"
+                      className="btn link"
+                      onClick={() => void more.current?.()}
+                    >
+                      Try again
+                    </button>
+                  </>
+                ) : (
+                  "Loading…"
+                )}
+              </li>
+            )}
           </ol>
         </>
       )}
     </section>
   );
+}
+
+/** A search made between two pages moves the rows, so a page can repeat some. */
+function append(recent: RecentResponse, page: RecentResponse): RecentResponse {
+  const known = new Set(recent.results.map(({ id }) => id));
+  const added = page.results.filter(({ id }) => !known.has(id));
+  return { ...page, results: [...recent.results, ...added] };
 }
 
 function ChartLink({

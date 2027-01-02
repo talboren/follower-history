@@ -22,7 +22,7 @@ pnpm workspaces, Node 24, strict TypeScript, Vitest, Playwright.
 | `/api/history?accounts=a,b` | `HistoryResponse` |
 | `/api/ready?accounts=a,b` | `ReadyResponse`: which of these have two stored counts, for "Try" on the homepage |
 | `/api/search?q=` | `SearchResponse` |
-| `/api/recent` | `RecentResponse`: the last 10 accounts searched for, with their latest stored count and the last 7 days. `POST` records a search |
+| `/api/recent` | `RecentResponse`: every account searched for, in pages of 20 (`?after=<next>`), with their latest stored count and the last 7 days. `POST` records a search |
 | `/og/:accounts.png` | 1200x630 social image; accepts `range`, `from`, `to`, `mode`, `hide` |
 | `/embed/:accounts.svg` | Chart for READMEs; accepts the same, plus `theme`. Off by default: X data rules, 8 |
 | `/embed/:accounts` | Chart for an iframe; accepts the same, plus `theme`. Off by default, sample data only: X data rules, 8 |
@@ -89,7 +89,8 @@ stored counts. It asks `/api/ready` for all of them at once.
 
 ## Recent searches
 
-The homepage lists the last 10 different accounts that anyone searched for, newest first.
+The homepage lists every account that anyone searched for, the latest search first. It asks
+for 20 at a time, and for the next 20 when the visitor scrolls near the end.
 
 - **What counts.** Only a username submitted in the search field, on the homepage or on a
   chart, including one picked from its suggestions. The page reports it with
@@ -100,8 +101,12 @@ The homepage lists the last 10 different accounts that anyone searched for, newe
 - **What is stored.** One time per account, `accounts.searched_at`. Nothing about who
   searched, and no text that was typed. Deleting an account deletes it.
 - **What is listed.** Stored, active accounts, by X user id, under their current name. An
-  account is left out while its state is uncertain: not read for a week, as in
-  autocomplete, or its username has gone to someone else and we do not know the new one.
+  account is left out while its username has gone to someone else and we do not know the
+  new one. One that the budget has not reached for a week stays, unlike in autocomplete.
+- **Pages** start after an account id, not after a number of rows. So a page reads the same
+  number of rows however far down it is, and nothing tells when a search was made. A search
+  between two pages can repeat rows, which the page skips. Returning to the homepage starts
+  at the top again.
 - **What is shown.** The profile and the latest stored count, `accounts.followers`. A count
   over 48 hours old is `null`, because the list has no room for its date. The time of a
   search is never returned.
@@ -112,8 +117,8 @@ The homepage lists the last 10 different accounts that anyone searched for, newe
   still shows the list when an answer has neither field.
 - **Cost.** Neither request ever reads from X. D1's free plan allows 5 million rows read a
   day and every visit to the homepage reads the list, so each day's last reading is one
-  lookup by primary key: about 90 rows for ten accounts, about 55,000 visits a day. A
-  test holds it to 100. Reading every reading of those days would take up to 990.
+  lookup by primary key: about 180 rows for a page of 20, about 27,000 pages a day. A
+  test holds it to 200. Reading every reading of those days would take up to 1,980.
 - **Abuse.** A search is accepted only from our own page (`Sec-Fetch-Site`, or `Origin` in
   old browsers), within the client's rate limit, and only for accounts already stored.
   A script can still forge those headers and reorder the list, but not put anything else

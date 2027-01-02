@@ -9,13 +9,7 @@ import type {
   RecentResponse,
   SearchResponse,
 } from "@follower-history/core";
-import {
-  MAX_ACCOUNTS,
-  MAX_RECENT,
-  parseUsernames,
-  TREND_DAYS,
-  toDateString,
-} from "@follower-history/core";
+import { MAX_ACCOUNTS, parseUsernames, TREND_DAYS, toDateString } from "@follower-history/core";
 import { createFixture } from "@follower-history/providers";
 
 /*
@@ -137,7 +131,7 @@ export async function respond(
   if (url.pathname === "/api/recent") {
     const now = Date.now();
     const results = await Promise.all(
-      KNOWN.slice(0, MAX_RECENT).map(async (name) => {
+      KNOWN.slice(0, 10).map(async (name) => {
         const answer = await history(name);
         const observations = "account" in answer ? answer.observations : [];
         const trend = Array.from({ length: TREND_DAYS }, (_, i) => {
@@ -150,7 +144,7 @@ export async function respond(
         return { ...result(name), followers: observations.at(-1)?.followers ?? null, trend };
       }),
     );
-    return { results, today: toDateString(now), fixture: true };
+    return { results, next: null, today: toDateString(now), fixture: true };
   }
   if (url.pathname === "/api/search") {
     const q = (url.searchParams.get("q") ?? "").toLowerCase();

@@ -80,10 +80,10 @@ export async function fetchReady(usernames: string[]): Promise<string[]> {
   }
 }
 
-/** Null when there is no usable answer. */
-export async function fetchRecent(): Promise<RecentResponse | null> {
+/** The first page, or the one after `after`. Null when there is no usable answer. */
+export async function fetchRecent(after?: string): Promise<RecentResponse | null> {
   try {
-    const response = await fetch("/api/recent");
+    const response = await fetch(after ? `/api/recent?after=${after}` : "/api/recent");
     const body = (await response.json()) as Partial<RecentResponse>;
     if (!Array.isArray(body.results)) return null;
     return {
@@ -93,6 +93,7 @@ export async function fetchRecent(): Promise<RecentResponse | null> {
         followers: item.followers ?? null,
         trend: Array.isArray(item.trend) ? item.trend : [],
       })),
+      next: typeof body.next === "string" ? body.next : null,
       today: typeof body.today === "string" ? body.today : "",
       fixture: body.fixture === true,
     };

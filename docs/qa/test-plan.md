@@ -388,7 +388,7 @@ javascript:window.__xss=1
   and the search works. Nothing moves when the links arrive.
 - **P5** A searched account is first under "Recent searches" on returning to `/`, and for
   other visitors on their next load. Searching it again moves it up without a second
-  entry. There are never more than 10. Before the first search there is no label.
+  entry. Scrolling down loads everyone ever searched for, each once. Before the first search there is no label.
   Each row has the latest stored count, left blank when that is over 48 hours old, and
   the last 7 days: a graph of each day's last observed count, and the change. An account
   first read today has a dot and no change. Days without a reading are dashed.

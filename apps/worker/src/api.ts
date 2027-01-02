@@ -1,7 +1,7 @@
 import {
   type HistoryResponse,
   MAX_ACCOUNTS,
-  MAX_RECENT,
+  RECENT_PAGE,
   type ReadyResponse,
   type RecentResponse,
   type RecordSearchRequest,
@@ -55,7 +55,11 @@ export async function handleApi(request: Request, context: ApiContext): Promise<
   }
   if (url.pathname === "/api/recent") {
     // Not cached: whoever just searched expects to see it.
-    const recent = await context.store.recentSearches(MAX_RECENT);
+    const after = url.searchParams.get("after");
+    if (after !== null && !isId(after)) {
+      return reply({ error: "bad_request", message: "Use ?after=id" }, 400);
+    }
+    const recent = await context.store.recentSearches(RECENT_PAGE, after);
     return reply({ ...recent, fixture: context.fixture } satisfies RecentResponse);
   }
 
@@ -85,8 +89,10 @@ async function searchedIds(request: Request): Promise<string[] | null> {
   const body = (await request.json().catch(() => null)) as Partial<RecordSearchRequest> | null;
   const ids: unknown = body?.ids;
   if (!Array.isArray(ids) || ids.length === 0 || ids.length > MAX_ACCOUNTS) return null;
-  return ids.every((id) => typeof id === "string" && /^[\w-]{1,40}$/.test(id)) ? ids : null;
+  return ids.every(isId) ? ids : null;
 }
+
+const isId = (id: unknown): id is string => typeof id === "string" && /^[\w-]{1,40}$/.test(id);
 
 /** For removal requests: `DELETE /api/accounts/:id` with the operator's token. */
 async function removeAccount(

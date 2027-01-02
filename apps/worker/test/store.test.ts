@@ -275,9 +275,41 @@ describe.each([
     await store.saveProfiles([profile("1", "user_1")], false);
     expect(await recent()).toEqual(["user_1", "user_4"]);
 
-    // Not read for a week: it may have been suspended since.
-    now += 8 * DAY;
-    expect(await recent()).toEqual([]);
+    // Everyone ever searched for, also when the budget has not reached them for a month.
+    now += 30 * DAY;
+    expect(await recent()).toEqual(["user_1", "user_4"]);
+  });
+
+  test("the recent searches come in pages that together have everyone once", async () => {
+    const ids = Array.from({ length: 7 }, (_, i) => `${i}`);
+    await store.saveProfiles(
+      ids.map((id) => profile(id, `user_${id}`)),
+      true,
+    );
+    // In one batch, a millisecond apart, and two at the same moment.
+    await store.recordSearch(ids.slice(0, 5));
+    now += 1000;
+    await store.recordSearch(["5"]);
+    await store.recordSearch(["6"]);
+    const page = async (after: string | null) => {
+      const { results, next } = await store.recentSearches(3, after);
+      return [results.map(({ id }) => id).join(), next];
+    };
+    expect(await page(null)).toEqual(["5,6,0", "0"]);
+    expect(await page("5")).toEqual(["6,0,1", "1"]);
+    expect(await page("0")).toEqual(["1,2,3", "3"]);
+    expect(await page("3")).toEqual(["4", null]);
+
+    // Hidden since the last page: the next one still starts in the same place.
+    await store.withdraw("3", "suspended");
+    expect(await page("3")).toEqual(["4", null]);
+    // Searched for again, it is on top, and nobody is missed.
+    now += 1000;
+    await store.recordSearch(["0"]);
+    expect(await page("0")).toEqual(["5,6,1", "1"]);
+    // Deleted, or never there: from the top.
+    await store.remove("2", true);
+    expect(await page("2")).toEqual(["0,5,6", "6"]);
   });
 
   test("a recent search has its latest count, unless that is over 48 hours old", async () => {
@@ -524,11 +556,11 @@ async function countedD1() {
 }
 
 // The free plan allows 5 million rows read a day, and every visit to the homepage does these.
-test("the recent searches read about 100 rows of D1, however often accounts are read", async () => {
+test("a page of recent searches reads about 10 rows of D1 an account, however far down", async () => {
   const { db, rowsRead } = await countedD1();
   let now = START - 8 * DAY;
   const store = new Store(db, false, () => now);
-  const ids = Array.from({ length: 12 }, (_, i) => `${i}`);
+  const ids = Array.from({ length: 60 }, (_, i) => `${i}`);
   const observation = () => ({
     at: new Date(now).toISOString(),
     followers: 2_000_000,
@@ -554,13 +586,21 @@ test("the recent searches read about 100 rows of D1, however often accounts are 
   for (const id of ids) await store.saveBackfill(id, history);
   now = START;
   await save();
-  await store.recordSearch(ids);
+  for (let i = 0; i < 60; i += 10) {
+    await store.recordSearch(ids.slice(i, i + 10));
+    now -= 1000;
+  }
+  now = START;
 
   const read = await rowsRead(async () => {
-    expect((await store.recentSearches(10)).results).toHaveLength(10);
+    expect((await store.recentSearches(20)).results).toHaveLength(20);
   });
-  expect(read).toBeGreaterThan(20);
-  expect(read).toBeLessThanOrEqual(100);
+  expect(read).toBeGreaterThan(40);
+  expect(read).toBeLessThanOrEqual(200);
+  const further = await rowsRead(async () => {
+    expect((await store.recentSearches(20, "39")).results).toHaveLength(20);
+  });
+  expect(further).toBeLessThanOrEqual(205);
 }, 30_000);
 
 test("checking which examples are ready reads about 40 rows of D1, however long their histories", async () => {
