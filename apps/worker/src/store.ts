@@ -281,26 +281,42 @@ export class Store {
   }
 
   /**
-   * The last accounts searched for, newest first. Leaves out those that `search` leaves
-   * out, and those whose username is someone else's now, until we know the new one. A
+   * Every account searched for, the latest search first, in pages. Leaves out withdrawn
+   * accounts, and those whose username is someone else's now, until we know the new one. A
    * count over 48 hours old is null, and so are the days before it.
+   *
+   * A page starts after an account, not after a number of rows: that reads no more rows
+   * further down, and does not show when the search was. If the account was searched for
+   * again it is on top now, and if it was deleted the list starts over. Either way the page
+   * gets accounts it already has, which it skips, and misses none.
    *
    * Every visit to the homepage runs this, and D1 has a daily limit of rows read. So each
    * day is one lookup of its last reading, not a scan of a day's 12 or so, and the
    * account's own row already has the latest.
    */
-  async recentSearches(limit: number): Promise<Pick<RecentResponse, "results" | "today">> {
+  async recentSearches(
+    limit: number,
+    after: string | null = null,
+  ): Promise<Omit<RecentResponse, "fixture">> {
     const now = this.now();
+    const [last] = after
+      ? await this.db.all<{ searched_at: string | null }>(
+          "SELECT searched_at FROM accounts WHERE id = ? AND fixture = ?",
+          [after, this.fixture],
+        )
+      : [];
+    // Above every time there is, for the first page.
+    const from = last?.searched_at ? { at: last.searched_at, id: after } : { at: "9", id: "" };
     const days = Array.from({ length: TREND_DAYS }, (_, i) =>
       day(now - (TREND_DAYS - 1 - i) * DAY),
     );
     const columns = days.map((_, i) => {
-      const from = `?${i + 5}`;
+      const start = `?${i + 6}`;
       return `CASE
-        WHEN last_observed_at < ?4 OR ${from} > date(last_observed_at) THEN NULL
-        WHEN ${from} = date(last_observed_at) THEN followers
+        WHEN last_observed_at < ?4 OR ${start} > date(last_observed_at) THEN NULL
+        WHEN ${start} = date(last_observed_at) THEN followers
         ELSE (SELECT o.followers FROM observations o
-              WHERE o.account_id = recent.id AND o.at >= ${from} AND o.at < ?${i + 6}
+              WHERE o.account_id = recent.id AND o.at >= ${start} AND o.at < ?${i + 7}
                 AND o.kind = 'observed'
               ORDER BY o.at DESC LIMIT 1)
         END AS day_${i}`;
@@ -309,10 +325,11 @@ export class Store {
       `SELECT *, ${columns.join(", ")} FROM (
          SELECT * FROM accounts
          WHERE fixture = ?1 AND searched_at IS NOT NULL AND status = 'active'
-           AND username_key IS NOT NULL AND last_observed_at >= ?2
+           AND username_key IS NOT NULL
+           AND searched_at <= ?2 AND (searched_at < ?2 OR id > ?5)
          ORDER BY searched_at DESC, id LIMIT ?3
        ) AS recent ORDER BY searched_at DESC, id`,
-      [this.fixture, iso(now - 7 * DAY), limit, iso(now - STALE), ...days, day(now + DAY)],
+      [this.fixture, from.at, limit, iso(now - STALE), from.id, ...days, day(now + DAY)],
     );
     const fresh = iso(now - STALE);
     return {
@@ -321,6 +338,7 @@ export class Store {
         followers: (row.last_observed_at ?? "") >= fresh ? row.followers : null,
         trend: days.map((_, i) => row[`day_${i}`] ?? null),
       })),
+      next: rows.length === limit ? (rows.at(-1)?.id ?? null) : null,
       today: day(now),
     };
   }

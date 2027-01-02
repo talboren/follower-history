@@ -154,7 +154,7 @@ so that requests stay private.
   shows. A link that does not fit is out of the page for keyboards and screen readers too.
   Nothing wraps, scrolls sideways or is cut off, and the line keeps its height with no
   links. Put short pairs first, so that a phone has room for two.
-- "Recent searches" is a list of up to 10 rows, newest first, as wide as the search
+- "Recent searches" lists everyone ever searched for, the latest search first, as wide as the search
   field: a 20px avatar, display name, @username, a graph of the last 7 days, the change
   in that time and the latest stored count, under a 12px muted header. A 1px `--border` line sits above each row. The whole row is the
   link. Rows are 36px, or 44px under 640px and on touch screens; under 640px the
@@ -164,7 +164,9 @@ so that requests stay private.
   target would compete with the row. The space for the rows is always kept, so nothing moves when they
   arrive.
 - Only the rows scroll. The header, search and footer stay where they are, and the list
-  takes the height left in the window, up to ten rows. In a window too low for that (under
+  takes the height left in the window, up to ten rows at once. More load before the end is
+  reached. Until they arrive the last row says "Loading…", or "Couldn’t load more." with a
+  "Try again" button. In a window too low for that (under
   480px, or 540px when narrower than 640px) the whole page scrolls.
 - Heading, search and links share a centred column, 640px at most, that starts 16% of
   the window's height below the header, or less in a low window to leave room for rows.

@@ -109,7 +109,8 @@ export interface SearchResponse {
 }
 
 /**
- * GET /api/recent: the last accounts that anyone searched for, newest first.
+ * GET /api/recent: every account that anyone searched for, the latest search first, a page
+ * at a time. `?after=<next>` gives the page after one with that `next`.
  * POST /api/recent with a `RecordSearchRequest` puts accounts at the top.
  */
 export interface RecentResponse {
@@ -122,6 +123,8 @@ export interface RecentResponse {
      */
     trend: (number | null)[];
   })[];
+  /** Where the next page starts, or null at the end of the list. */
+  next: string | null;
   /** The UTC date of the last value in every `trend`, so that page and server agree. */
   today: string;
   /** True when the accounts are development fixtures. The UI must say so. */
@@ -133,7 +136,8 @@ export interface RecordSearchRequest {
   ids: string[];
 }
 
-export const MAX_RECENT = 10;
+/** Accounts in one page of the recent searches. */
+export const RECENT_PAGE = 20;
 
 /** From seven days ago to today. */
 export const TREND_DAYS = 8;

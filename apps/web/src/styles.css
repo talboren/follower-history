@@ -436,6 +436,15 @@ main.home {
   text-align: right;
   white-space: nowrap;
 }
+.recent-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: var(--recent-row);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-xs);
+}
 /* In the middle of the row, until there is a change to go below it. */
 .recent-count {
   grid-area: 1 / count / 3 / count;
